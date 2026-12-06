@@ -33,6 +33,8 @@ class Translation_Lookup_REST {
 
 	/**
 	 * Hooks.
+	 *
+	 * @return void
 	 */
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
@@ -40,6 +42,8 @@ class Translation_Lookup_REST {
 
 	/**
 	 * Registers the route.
+	 *
+	 * @return void
 	 */
 	public static function register_routes() {
 		register_rest_route(

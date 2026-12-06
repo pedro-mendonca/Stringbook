@@ -18,6 +18,8 @@ class Translation_Lookup_Block_Projects {
 
 	/**
 	 * Hooks.
+	 *
+	 * @return void
 	 */
 	public static function init() {
 		add_action( 'wp_after_insert_post', array( __CLASS__, 'post_saved' ), 10, 2 );
@@ -60,6 +62,7 @@ class Translation_Lookup_Block_Projects {
 	 *
 	 * @param array $blocks Parsed blocks.
 	 * @param array $found  Definitions found so far.
+	 * @return void
 	 */
 	protected static function collect( array $blocks, array &$found ) {
 		foreach ( $blocks as $block ) {
@@ -89,8 +92,9 @@ class Translation_Lookup_Block_Projects {
 	/**
 	 * Registers the projects of a saved post and updates which posts use what.
 	 *
-	 * @param int     $post_id Post id.
-	 * @param WP_Post $post    Post.
+	 * @param int   $post_id Post id.
+	 * @param mixed $post    Post, from the save_post hook.
+	 * @return void
 	 */
 	public static function post_saved( $post_id, $post ) {
 		if ( ! $post instanceof WP_Post || 'revision' === $post->post_type ) {
@@ -127,6 +131,7 @@ class Translation_Lookup_Block_Projects {
 	 * A trashed or deleted post stops using its projects.
 	 *
 	 * @param int $post_id Post id.
+	 * @return void
 	 */
 	public static function post_removed( $post_id ) {
 		$block   = Translation_Lookup_Projects::get_block();
@@ -153,6 +158,7 @@ class Translation_Lookup_Block_Projects {
 	 * @param bool $adopt Also add, as block projects, projects that blocks use
 	 *                    but no project covers. Used when an administrator
 	 *                    removes a settings project that blocks still show.
+	 * @return void
 	 */
 	public static function rebuild_usage( $adopt = false ) {
 		$block = Translation_Lookup_Projects::get_block();

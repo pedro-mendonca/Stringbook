@@ -20,6 +20,8 @@ class Translation_Lookup_Abilities {
 
 	/**
 	 * Hooks.
+	 *
+	 * @return void
 	 */
 	public static function init() {
 		add_action( 'wp_abilities_api_categories_init', array( __CLASS__, 'register_category' ) );
@@ -28,6 +30,8 @@ class Translation_Lookup_Abilities {
 
 	/**
 	 * The category all the abilities belong to.
+	 *
+	 * @return void
 	 */
 	public static function register_category() {
 		if ( ! function_exists( 'wp_register_ability_category' ) ) {
@@ -132,6 +136,8 @@ class Translation_Lookup_Abilities {
 
 	/**
 	 * Registers every ability.
+	 *
+	 * @return void
 	 */
 	public static function register() {
 		if ( ! function_exists( 'wp_register_ability' ) ) {

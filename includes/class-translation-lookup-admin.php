@@ -16,6 +16,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Hooks.
+	 *
+	 * @return void
 	 */
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
@@ -29,6 +31,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Adds the page under Settings.
+	 *
+	 * @return void
 	 */
 	public static function menu() {
 		add_options_page(
@@ -55,6 +59,8 @@ class Translation_Lookup_Admin {
 	 * Registers the options. Each tab of the page saves its own group:
 	 * options.php sets every option of the submitted group, so one group for
 	 * all would clear the options of the other tabs.
+	 *
+	 * @return void
 	 */
 	public static function register_settings() {
 		register_setting(
@@ -97,6 +103,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Runs a sync from the "Sync now" buttons.
+	 *
+	 * @return void
 	 */
 	public static function handle_sync() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -110,6 +118,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Downloads one project again, from the "Update" action of its row.
+	 *
+	 * @return void
 	 */
 	public static function handle_sync_project() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -126,6 +136,8 @@ class Translation_Lookup_Admin {
 	 * REST routes of the settings page's actions, used by assets/admin.js so
 	 * they run without reloading the page:
 	 * POST /admin/projects/{id}/sync and DELETE /admin/projects/{id}.
+	 *
+	 * @return void
 	 */
 	public static function register_routes() {
 		$permission = function () {
@@ -202,6 +214,8 @@ class Translation_Lookup_Admin {
 	/**
 	 * Removes a settings page project and its strings at once, from the trash
 	 * action of its row (after the browser's confirmation).
+	 *
+	 * @return void
 	 */
 	public static function handle_remove_project() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -219,6 +233,7 @@ class Translation_Lookup_Admin {
 	 *
 	 * @param string $id    Project id.
 	 * @param string $label Project name.
+	 * @return void
 	 */
 	protected static function update_link( $id, $label ) {
 		$url = wp_nonce_url( admin_url( 'admin-post.php?action=translation_lookup_sync_project&project=' . rawurlencode( $id ) ), 'translation_lookup_sync_project_' . $id );
@@ -232,6 +247,7 @@ class Translation_Lookup_Admin {
 	 * Loads the script and styles of the settings page.
 	 *
 	 * @param string $hook Admin page hook.
+	 * @return void
 	 */
 	public static function enqueue( $hook ) {
 		if ( 'settings_page_' . self::PAGE !== $hook ) {
@@ -271,6 +287,7 @@ class Translation_Lookup_Admin {
 	 *
 	 * @param int|string $i   Row index, or "__i__" in the template.
 	 * @param array      $row Project, with id ('' for a new one).
+	 * @return void
 	 */
 	protected static function render_project_row( $i, $row ) {
 		$name  = Translation_Lookup_Projects::OPTION . '[' . $i . ']';
@@ -348,6 +365,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Renders the page.
+	 *
+	 * @return void
 	 */
 	public static function render() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -379,6 +398,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Projects tab: the projects table and the projects added from blocks.
+	 *
+	 * @return void
 	 */
 	protected static function render_projects_tab() {
 		$projects = Translation_Lookup_Projects::get_manual();
@@ -460,6 +481,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Advanced tab: allowed addresses and the uninstall option.
+	 *
+	 * @return void
 	 */
 	protected static function render_advanced_tab() {
 		$hosts = Translation_Lookup_Projects::allowed_hosts();
@@ -492,6 +515,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Synchronisation tab: frequency, Sync now and the status of each project.
+	 *
+	 * @return void
 	 */
 	protected static function render_sync_tab() {
 		?>
@@ -530,6 +555,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Notice after a project was removed without JavaScript (admin-post).
+	 *
+	 * @return void
 	 */
 	protected static function render_removed_notice() {
 		?>
@@ -545,6 +572,8 @@ class Translation_Lookup_Admin {
 
 	/**
 	 * Projects added from blocks, with the posts that use them.
+	 *
+	 * @return void
 	 */
 	protected static function render_block_projects() {
 		?>
@@ -595,6 +624,8 @@ class Translation_Lookup_Admin {
 	/**
 	 * Synchronisation status: next run, projects and the log of the last run.
 	 * admin.js reloads it after an action.
+	 *
+	 * @return void
 	 */
 	protected static function render_sync_status() {
 		$catalogs  = Translation_Lookup_DB::get_catalogs();
@@ -672,6 +703,7 @@ class Translation_Lookup_Admin {
 	 * @param object     $catalog   Catalog row.
 	 * @param array|null $project   Its project; null when it is gone.
 	 * @param string     $date_time Date and time format.
+	 * @return void
 	 */
 	protected static function render_status_row( $catalog, $project, $date_time ) {
 		$provider = $project ? Translation_Lookup_Projects::provider( $project ) : null;
@@ -721,6 +753,7 @@ class Translation_Lookup_Admin {
 	 *
 	 * @param array  $log       Log: { time, messages: [{ level, message }] }.
 	 * @param string $date_time Date and time format.
+	 * @return void
 	 */
 	protected static function render_last_run( $log, $date_time ) {
 		if ( empty( $log['messages'] ) && empty( $log['time'] ) ) {

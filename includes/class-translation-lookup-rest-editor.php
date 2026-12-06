@@ -34,6 +34,8 @@ class Translation_Lookup_REST_Editor {
 
 	/**
 	 * Hooks.
+	 *
+	 * @return void
 	 */
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
@@ -41,6 +43,8 @@ class Translation_Lookup_REST_Editor {
 
 	/**
 	 * Registers the routes.
+	 *
+	 * @return void
 	 */
 	public static function register_routes() {
 		$permission = function () {

@@ -20,6 +20,8 @@ class Translation_Lookup_DB {
 
 	/**
 	 * Hooks.
+	 *
+	 * @return void
 	 */
 	public static function init() {
 		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ) );
@@ -47,6 +49,8 @@ class Translation_Lookup_DB {
 
 	/**
 	 * Runs the installer when the schema version changed.
+	 *
+	 * @return void
 	 */
 	public static function maybe_upgrade() {
 		$version = get_option( 'translation_lookup_db_version' );
@@ -61,6 +65,8 @@ class Translation_Lookup_DB {
 	 *
 	 * The site's default collation (utf8mb4_unicode_ci or _520_ci) makes LIKE
 	 * searches case and accent insensitive: "accao" finds "acção".
+	 *
+	 * @return void
 	 */
 	public static function install() {
 		global $wpdb;
@@ -109,6 +115,8 @@ CREATE TABLE {$strings} (
 
 	/**
 	 * Drops both tables.
+	 *
+	 * @return void
 	 */
 	public static function uninstall() {
 		global $wpdb;
@@ -200,6 +208,7 @@ CREATE TABLE {$strings} (
 	 * Deletes catalogs and their strings.
 	 *
 	 * @param int[] $catalog_ids Catalog ids.
+	 * @return void
 	 */
 	public static function delete_catalogs( array $catalog_ids ) {
 		global $wpdb;
@@ -275,7 +284,8 @@ CREATE TABLE {$strings} (
 		$terms = array();
 		preg_match_all( '/(?<!\S)"(.*?)"(?!\S)|(?<!\S)"(.*)$|(\S+)/us', $search, $matches, PREG_SET_ORDER );
 		foreach ( $matches as $match ) {
-			$term = isset( $match[3] ) && '' !== $match[3]
+			// Group 3, the last one, is only set when it matched a word.
+			$term = isset( $match[3] )
 				? $match[3]
 				: trim( preg_replace( '/\s+/u', ' ', isset( $match[2] ) && '' !== $match[2] ? $match[2] : $match[1] ) );
 			if ( '' !== $term && ! in_array( $term, $terms, true ) ) {

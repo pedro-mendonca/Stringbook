@@ -149,6 +149,17 @@ class Test_Translation_Lookup_Sync_Integration extends Translation_Lookup_TestCa
 	}
 
 	/**
+	 * Test the cron hook runs the sync and saves its log.
+	 */
+	public function test_scheduled_run() {
+		set_transient( Translation_Lookup_Sync::LOCK, time() );
+		do_action( Translation_Lookup_Sync::HOOK, false );
+		$log = Translation_Lookup_Sync::get_log();
+		$this->assertFalse( $log['completed'] );
+		$this->assertSame( 'warning', $log['messages'][0]['level'] );
+	}
+
+	/**
 	 * Test unschedule() removes the automatic sync and the sync soon.
 	 */
 	public function test_unschedule() {

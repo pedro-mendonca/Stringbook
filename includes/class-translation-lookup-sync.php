@@ -31,9 +31,11 @@ class Translation_Lookup_Sync {
 
 	/**
 	 * Hooks.
+	 *
+	 * @return void
 	 */
 	public static function init() {
-		add_action( self::HOOK, array( __CLASS__, 'run' ) );
+		add_action( self::HOOK, array( __CLASS__, 'scheduled_run' ) );
 		add_action( 'update_option_' . Translation_Lookup_Projects::OPTION, array( __CLASS__, 'manual_projects_updated' ), 10, 2 );
 		add_action( 'update_option_' . Translation_Lookup_Projects::BLOCK_OPTION, array( __CLASS__, 'block_projects_updated' ), 10, 2 );
 		add_action( 'add_option_' . Translation_Lookup_Projects::OPTION, array( __CLASS__, 'schedule_soon' ) );
@@ -83,6 +85,8 @@ class Translation_Lookup_Sync {
 
 	/**
 	 * Replaces the automatic sync with one at the chosen frequency.
+	 *
+	 * @return void
 	 */
 	public static function reschedule() {
 		self::unschedule_recurring();
@@ -94,6 +98,7 @@ class Translation_Lookup_Sync {
 	 *
 	 * @param mixed $old_value Before.
 	 * @param mixed $value     After.
+	 * @return void
 	 */
 	public static function manual_projects_updated( $old_value, $value ) {
 		// Blocks keep showing projects just removed from the settings page.
@@ -110,6 +115,7 @@ class Translation_Lookup_Sync {
 	 *
 	 * @param mixed $old_value Before.
 	 * @param mixed $value     After.
+	 * @return void
 	 */
 	public static function block_projects_updated( $old_value, $value ) {
 		$manual = Translation_Lookup_Projects::get_manual();
@@ -130,6 +136,7 @@ class Translation_Lookup_Sync {
 	 *
 	 * @param array $old_all All projects before the change.
 	 * @param array $new_all All projects after the change.
+	 * @return void
 	 */
 	protected static function projects_updated( array $old_all, array $new_all ) {
 		$stale = array();
@@ -163,6 +170,8 @@ class Translation_Lookup_Sync {
 	/**
 	 * Schedules the automatic sync at the chosen frequency, unless it is
 	 * manual. A sync soon (schedule_soon()) has its own event.
+	 *
+	 * @return void
 	 */
 	public static function schedule() {
 		$frequency = self::frequency();
@@ -184,6 +193,8 @@ class Translation_Lookup_Sync {
 
 	/**
 	 * Removes the automatic sync, but not a sync scheduled soon.
+	 *
+	 * @return void
 	 */
 	protected static function unschedule_recurring() {
 		wp_clear_scheduled_hook( self::HOOK );
@@ -191,6 +202,8 @@ class Translation_Lookup_Sync {
 
 	/**
 	 * Removes every scheduled sync.
+	 *
+	 * @return void
 	 */
 	public static function unschedule() {
 		wp_clear_scheduled_hook( self::HOOK );
@@ -199,11 +212,24 @@ class Translation_Lookup_Sync {
 
 	/**
 	 * Runs a sync soon in the background, for example after the projects changed.
+	 *
+	 * @return void
 	 */
 	public static function schedule_soon() {
 		if ( ! wp_next_scheduled( self::HOOK, array( false ) ) ) {
 			wp_schedule_single_event( time() + 10, self::HOOK, array( false ) );
 		}
+	}
+
+	/**
+	 * Syncs every project from the cron: the automatic sync, or the sync soon
+	 * after the projects changed. Actions return nothing; the log is saved.
+	 *
+	 * @param bool $force Download every catalog even if the platform reports no change.
+	 * @return void
+	 */
+	public static function scheduled_run( $force = false ) {
+		self::run( (bool) $force );
 	}
 
 	/**
@@ -261,6 +287,7 @@ class Translation_Lookup_Sync {
 	 * @param string $id      Project id.
 	 * @param array  $project Project.
 	 * @param bool   $force   Ignore the platform's last-modified date.
+	 * @return void
 	 */
 	protected static function sync_project( $id, array $project, $force ) {
 		$provider = self::provider_of( $project );
@@ -320,6 +347,7 @@ class Translation_Lookup_Sync {
 	 *
 	 * @param string $id   Project id.
 	 * @param int[]  $keep Ids of the catalogs it lists.
+	 * @return void
 	 */
 	protected static function drop_unlisted( $id, array $keep ) {
 		$gone = array();
@@ -545,6 +573,7 @@ class Translation_Lookup_Sync {
 	 *
 	 * @param string $level   success, warning or error.
 	 * @param string $message Message.
+	 * @return void
 	 */
 	protected static function log( $level, $message ) {
 		self::$messages[] = array(

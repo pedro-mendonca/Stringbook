@@ -24,6 +24,8 @@ class Translation_Lookup_Block {
 
 	/**
 	 * Hooks.
+	 *
+	 * @return void
 	 */
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register' ) );
@@ -45,6 +47,8 @@ class Translation_Lookup_Block {
 
 	/**
 	 * Registers the block from its metadata.
+	 *
+	 * @return void
 	 */
 	public static function register() {
 		register_block_type(
@@ -56,6 +60,8 @@ class Translation_Lookup_Block {
 
 	/**
 	 * Gives the editor what it cannot get from the REST API.
+	 *
+	 * @return void
 	 */
 	public static function editor_data() {
 		$data = array(
@@ -169,6 +175,7 @@ class Translation_Lookup_Block {
 	 * @param array    $attributes Block attributes.
 	 * @param string   $project    Project id of the block.
 	 * @param object[] $catalogs   Catalogs the block shows.
+	 * @return void
 	 */
 	protected static function render_header( array $attributes, $project, array $catalogs ) {
 		$heading     = self::heading( $attributes, $project );
@@ -226,6 +233,7 @@ class Translation_Lookup_Block {
 	 *
 	 * @param array $heading See heading().
 	 * @param int   $level   Heading level, 2 to 6.
+	 * @return void
 	 */
 	protected static function render_title( array $heading, $level ) {
 		?>
@@ -245,6 +253,7 @@ class Translation_Lookup_Block {
 	 *
 	 * @param array $details Language ('' for none), percent (null for none)
 	 *                       and the update timestamp (0 for none).
+	 * @return void
 	 */
 	protected static function render_details( array $details ) {
 		?>
@@ -682,6 +691,7 @@ class Translation_Lookup_Block {
 	 * Search options, as in GlotPress's filter: case, term scope and "with".
 	 *
 	 * @param array $state Table state, see state().
+	 * @return void
 	 */
 	protected static function render_search_options( $state ) {
 		$scopes = array_intersect_key(
@@ -748,6 +758,7 @@ class Translation_Lookup_Block {
 	 * @param array    $state         Table state, see state().
 	 * @param string   $uid           Prefix of the field ids.
 	 * @param bool     $show_progress Whether to add the percentages.
+	 * @return void
 	 */
 	protected static function render_project_filter( $catalogs, $labels, $state, $uid, $show_progress ) {
 		$all = _x( 'All', 'every project', 'translation-lookup' );
@@ -772,6 +783,7 @@ class Translation_Lookup_Block {
 	 * @param object[] $catalogs Catalogs the block shows.
 	 * @param array    $state    Table state, see state().
 	 * @param string   $uid      Prefix of the field ids.
+	 * @return void
 	 */
 	protected static function render_sort_field( $catalogs, $state, $uid ) {
 		$sorts = array(
@@ -803,6 +815,7 @@ class Translation_Lookup_Block {
 	 *
 	 * @param array  $state Table state, see state().
 	 * @param string $uid   Prefix of the field ids.
+	 * @return void
 	 */
 	protected static function render_per_page_field( $state, $uid ) {
 		?>

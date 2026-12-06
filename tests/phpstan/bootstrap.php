@@ -5,6 +5,8 @@
  * @package Translation_Lookup
  */
 
+define( 'WPINC', 'wp-includes' );
+
 define( 'TRANSLATION_LOOKUP_VERSION', '0.0.0' );
 define( 'TRANSLATION_LOOKUP_DB_VERSION', '1' );
 define( 'TRANSLATION_LOOKUP_FILE', __DIR__ . '/../../translation-lookup.php' );

@@ -58,6 +58,8 @@ class Translation_Lookup_Plugin {
 
 	/**
 	 * Creates the tables and schedules the daily sync.
+	 *
+	 * @return void
 	 */
 	public static function activate() {
 		Translation_Lookup_DB::install();
@@ -66,6 +68,8 @@ class Translation_Lookup_Plugin {
 
 	/**
 	 * Removes the scheduled sync. Data is kept until uninstall.
+	 *
+	 * @return void
 	 */
 	public static function deactivate() {
 		Translation_Lookup_Sync::unschedule();

@@ -75,12 +75,18 @@ abstract class Translation_Lookup_Provider {
 			'translation_lookup_providers',
 			array( Translation_Lookup_Provider_GlotPress::ID => 'Translation_Lookup_Provider_GlotPress' )
 		);
-		return array_filter(
-			$providers,
-			function ( $class_name ) {
-				return is_string( $class_name ) && is_subclass_of( $class_name, __CLASS__ );
-			}
-		);
+		return array_filter( $providers, array( __CLASS__, 'is_provider_class' ) );
+	}
+
+	/**
+	 * Whether a value from the translation_lookup_providers filter names a
+	 * class extending this one.
+	 *
+	 * @param mixed $class_name Value from the filter.
+	 * @return bool
+	 */
+	public static function is_provider_class( $class_name ) {
+		return is_string( $class_name ) && is_subclass_of( $class_name, __CLASS__ );
 	}
 
 	/**
