@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
  * When a post is saved, the projects its blocks use are added (if the user
  * may add projects) and the post is recorded as using them. A block project
  * that no post uses any more is removed, and with it its strings.
+ *
+ * @phpstan-import-type Project from Translation_Lookup_Projects
  */
 class Translation_Lookup_Block_Projects {
 
@@ -47,6 +49,7 @@ class Translation_Lookup_Block_Projects {
 	 *
 	 * @param string $content Post content.
 	 * @return array[] Normalized definitions, keyed by Translation_Lookup_Projects::key().
+	 * @phpstan-return array<string, Project>
 	 */
 	public static function definitions_in( $content ) {
 		if ( false === strpos( (string) $content, '<!-- wp:' . Translation_Lookup_Block::NAME ) ) {
@@ -63,17 +66,23 @@ class Translation_Lookup_Block_Projects {
 	 * @param array $blocks Parsed blocks.
 	 * @param array $found  Definitions found so far.
 	 * @return void
+	 * @phpstan-param array<mixed> $blocks
+	 * @phpstan-param array<string, Project> $found
 	 */
 	protected static function collect( array $blocks, array &$found ) {
 		foreach ( $blocks as $block ) {
-			if ( Translation_Lookup_Block::NAME === $block['blockName'] && ! empty( $block['attrs']['projects'] ) && is_array( $block['attrs']['projects'] ) ) {
+			if ( ! is_array( $block ) ) {
+				continue;
+			}
+			$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+			if ( Translation_Lookup_Block::NAME === ( $block['blockName'] ?? null ) && ! empty( $attrs['projects'] ) && is_array( $attrs['projects'] ) ) {
 				// A block shows one project: the first definition.
-				$project = Translation_Lookup_Projects::normalize( reset( $block['attrs']['projects'] ) );
+				$project = Translation_Lookup_Projects::normalize( reset( $attrs['projects'] ) );
 				if ( ! is_wp_error( $project ) ) {
 					$found[ Translation_Lookup_Projects::key( $project ) ] = $project;
 				}
 			}
-			if ( ! empty( $block['innerBlocks'] ) ) {
+			if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
 				self::collect( $block['innerBlocks'], $found );
 			}
 		}
@@ -183,9 +192,10 @@ class Translation_Lookup_Block_Projects {
 	 * The blocks' projects in all posts that hold the block.
 	 *
 	 * @return array array( usage: post ids by project key, definitions by key ).
+	 * @phpstan-return array{0: array<string, list<int>>, 1: array<string, Project>}
 	 */
 	protected static function usage_in_posts() {
-		global $wpdb;
+		$wpdb = Translation_Lookup_DB::wpdb();
 		$like = '%' . $wpdb->esc_like( '<!-- wp:' . Translation_Lookup_Block::NAME ) . '%';
 		$ids  = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_content LIKE %s AND post_type <> 'revision' AND post_status NOT IN ('trash','auto-draft','inherit')", $like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
@@ -212,6 +222,10 @@ class Translation_Lookup_Block_Projects {
 	 * @param array $manual      Manual projects.
 	 * @param bool  $changed     Set to true when a project is added.
 	 * @return array Block projects.
+	 * @phpstan-param array<Project> $block
+	 * @phpstan-param array<string, Project> $definitions
+	 * @phpstan-param array<Project> $manual
+	 * @phpstan-return array<Project>
 	 */
 	public static function adopt( array $block, array $definitions, array $manual, &$changed ) {
 		foreach ( $definitions as $key => $definition ) {
@@ -230,6 +244,9 @@ class Translation_Lookup_Block_Projects {
 	 * @param array $usage   Post ids by project key.
 	 * @param bool  $changed Set to true when a project's posts change.
 	 * @return array Block projects.
+	 * @phpstan-param array<Project> $block
+	 * @phpstan-param array<string, list<int>> $usage
+	 * @phpstan-return array<Project>
 	 */
 	public static function apply_usage( array $block, array $usage, &$changed ) {
 		foreach ( $block as $id => $project ) {
@@ -253,6 +270,8 @@ class Translation_Lookup_Block_Projects {
 	 * @param int   $post_id Post ID.
 	 * @param bool  $changed Set to true when a project was used in the post.
 	 * @return array Block projects.
+	 * @phpstan-param array<Project> $block
+	 * @phpstan-return array<Project>
 	 */
 	public static function forget_post( array $block, $post_id, &$changed ) {
 		foreach ( $block as $id => $project ) {
@@ -271,6 +290,8 @@ class Translation_Lookup_Block_Projects {
 	 *
 	 * @param array $project Block project.
 	 * @return int[]
+	 * @phpstan-param Project $project
+	 * @phpstan-return list<int>
 	 */
 	public static function used_in( array $project ) {
 		return array_map( 'intval', (array) ( $project['used_in'] ?? array() ) );
@@ -291,15 +312,15 @@ class Translation_Lookup_Block_Projects {
 	 *
 	 * @param array $definition Definition from the block.
 	 * @return array
+	 * @phpstan-param Project $definition
+	 * @phpstan-return Project
 	 */
 	public static function new_project( array $definition ) {
-		return array_merge(
-			array_diff_key( $definition, array( 'include' => true ) ),
-			array(
-				'used_in' => array(),
-				'added'   => time(),
-			)
-		);
+		$project = $definition;
+		unset( $project['include'] );
+		$project['used_in'] = array();
+		$project['added']   = time();
+		return $project;
 	}
 
 	/**
@@ -309,6 +330,8 @@ class Translation_Lookup_Block_Projects {
 	 * @param array  $manual Manual projects.
 	 * @param array  $block  Block projects.
 	 * @return string|null Id.
+	 * @phpstan-param array<Project> $manual
+	 * @phpstan-param array<Project> $block
 	 */
 	protected static function find_in( $key, array $manual, array $block ) {
 		foreach ( Translation_Lookup_Projects::merge( $manual, $block ) as $id => $project ) {
@@ -325,6 +348,8 @@ class Translation_Lookup_Block_Projects {
 	 * @param array $block   Block projects.
 	 * @param bool  $changed Set to true if any was dropped.
 	 * @return array
+	 * @phpstan-param array<Project> $block
+	 * @phpstan-return array<Project>
 	 */
 	protected static function without_unused( array $block, &$changed ) {
 		foreach ( $block as $id => $project ) {

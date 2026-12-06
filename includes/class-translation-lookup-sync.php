@@ -12,6 +12,11 @@ defined( 'ABSPATH' ) || exit;
  * the platform reports a change since the last sync.
  *
  * @phpstan-import-type Catalog_Row from Translation_Lookup_DB
+ * @phpstan-import-type Project from Translation_Lookup_Projects
+ * @phpstan-import-type Catalog_Info from Translation_Lookup_Provider
+ * @phpstan-import-type Po_Row from Translation_Lookup_DB
+ * @phpstan-type Log_Message array{level: string, message: string}
+ * @phpstan-type Sync_Log array{time: int, completed: bool, messages: list<Log_Message>}
  */
 class Translation_Lookup_Sync {
 
@@ -28,6 +33,7 @@ class Translation_Lookup_Sync {
 	 * Messages of the current run.
 	 *
 	 * @var array[]
+	 * @phpstan-var list<Log_Message>
 	 */
 	protected static $messages = array();
 
@@ -107,8 +113,8 @@ class Translation_Lookup_Sync {
 		Translation_Lookup_Block_Projects::rebuild_usage( true );
 		$block = Translation_Lookup_Projects::get_block();
 		self::projects_updated(
-			Translation_Lookup_Projects::merge( is_array( $old_value ) ? $old_value : array(), $block ),
-			Translation_Lookup_Projects::merge( is_array( $value ) ? $value : array(), $block )
+			Translation_Lookup_Projects::merge( Translation_Lookup_Projects::typed_list( $old_value ), $block ),
+			Translation_Lookup_Projects::merge( Translation_Lookup_Projects::typed_list( $value ), $block )
 		);
 	}
 
@@ -122,8 +128,8 @@ class Translation_Lookup_Sync {
 	public static function block_projects_updated( $old_value, $value ) {
 		$manual = Translation_Lookup_Projects::get_manual();
 		self::projects_updated(
-			Translation_Lookup_Projects::merge( $manual, is_array( $old_value ) ? $old_value : array() ),
-			Translation_Lookup_Projects::merge( $manual, is_array( $value ) ? $value : array() )
+			Translation_Lookup_Projects::merge( $manual, Translation_Lookup_Projects::typed_list( $old_value ) ),
+			Translation_Lookup_Projects::merge( $manual, Translation_Lookup_Projects::typed_list( $value ) )
 		);
 	}
 
@@ -139,6 +145,8 @@ class Translation_Lookup_Sync {
 	 * @param array $old_all All projects before the change.
 	 * @param array $new_all All projects after the change.
 	 * @return void
+	 * @phpstan-param array<Project> $old_all
+	 * @phpstan-param array<Project> $new_all
 	 */
 	protected static function projects_updated( array $old_all, array $new_all ) {
 		$stale = array();
@@ -164,6 +172,8 @@ class Translation_Lookup_Sync {
 	 * @param array  $old_all All projects before the change.
 	 * @param array  $new_all All projects after the change.
 	 * @return bool
+	 * @phpstan-param array<Project> $old_all
+	 * @phpstan-param array<Project> $new_all
 	 */
 	public static function changed( $id, array $old_all, array $new_all ) {
 		return ! isset( $new_all[ $id ], $old_all[ $id ] ) || Translation_Lookup_Projects::key( $old_all[ $id ] ) !== Translation_Lookup_Projects::key( $new_all[ $id ] );
@@ -240,6 +250,7 @@ class Translation_Lookup_Sync {
 	 * @param bool        $force Download every catalog even if the platform reports no change.
 	 * @param string|null $only  Sync only this project id.
 	 * @return array Log of this run.
+	 * @phpstan-return Sync_Log
 	 */
 	public static function run( $force = false, $only = null ) {
 		self::$messages = array();
@@ -290,6 +301,7 @@ class Translation_Lookup_Sync {
 	 * @param array  $project Project.
 	 * @param bool   $force   Ignore the platform's last-modified date.
 	 * @return void
+	 * @phpstan-param Project $project
 	 */
 	protected static function sync_project( $id, array $project, $force ) {
 		$provider = self::provider_of( $project );
@@ -336,9 +348,10 @@ class Translation_Lookup_Sync {
 	 *                                              was removed from the
 	 *                                              allowed addresses after
 	 *                                              the project was added.
+	 * @phpstan-param Project $project
 	 */
 	protected static function provider_of( array $project ) {
-		if ( ! Translation_Lookup_Projects::is_allowed_url( $project['base_url'] ?? '' ) ) {
+		if ( ! Translation_Lookup_Projects::is_allowed_url( $project['base_url'] ) ) {
 			return new WP_Error( 'translation_lookup_host', __( 'the address is not in the allowed addresses list.', 'translation-lookup' ) );
 		}
 		return Translation_Lookup_Projects::provider( $project );
@@ -373,6 +386,8 @@ class Translation_Lookup_Sync {
 	 * @param bool                        $force       Rewrite even if the file is unchanged.
 	 * @return int Catalog id, or 0 on failure.
 	 * @phpstan-param Catalog_Row|null $stored
+	 * @phpstan-param Project $project
+	 * @phpstan-param Catalog_Info $catalog
 	 */
 	protected static function sync_catalog( Translation_Lookup_Provider $provider, $id, array $project, array $catalog, $stored, $fingerprint, $force ) {
 		$label = $project['label'] . ' › ' . $catalog['path'];
@@ -475,6 +490,8 @@ class Translation_Lookup_Sync {
 	 * @param array $headers PO headers.
 	 * @param array $catalog Catalog from the platform.
 	 * @return string
+	 * @phpstan-param array<string> $headers
+	 * @phpstan-param Catalog_Info $catalog
 	 */
 	public static function catalog_name( array $headers, array $catalog ) {
 		$name = trim( $headers['Project-Id-Version'] ?? '' );
@@ -491,6 +508,8 @@ class Translation_Lookup_Sync {
 	 * @param int|null $translated Strings in the file, used when the platform gave
 	 *                             no counts.
 	 * @return array
+	 * @phpstan-param Catalog_Info $catalog
+	 * @phpstan-return array<string, int|string>
 	 */
 	public static function progress( array $catalog, $translated = null ) {
 		$data = array(
@@ -515,6 +534,11 @@ class Translation_Lookup_Sync {
 	 * @return string
 	 */
 	public static function language_name( $set_name, $wp_locale ) {
+		/**
+		 * WordPress.org's languages, read once per request.
+		 *
+		 * @var array<string, array<string, mixed>>|null $translations
+		 */
 		static $translations = null;
 		if ( '' === $wp_locale ) {
 			return $set_name;
@@ -524,7 +548,7 @@ class Translation_Lookup_Sync {
 			// Cached by WordPress for a few hours; empty when it cannot connect.
 			$translations = wp_get_available_translations();
 		}
-		$name = isset( $translations[ $wp_locale ]['native_name'] ) ? (string) $translations[ $wp_locale ]['native_name'] : '';
+		$name = Translation_Lookup_Input::to_string( $translations[ $wp_locale ]['native_name'] ?? '' );
 		if ( '' === $name && 'en_US' === $wp_locale ) {
 			$name = 'English (United States)';
 		}
@@ -543,21 +567,22 @@ class Translation_Lookup_Sync {
 	 *
 	 * @param PO $po Parsed file.
 	 * @return array[]
+	 * @phpstan-return list<Po_Row>
 	 */
 	public static function rows_from_po( PO $po ) {
 		$rows = array();
 		foreach ( $po->entries as $entry ) {
-			$translations = array_map( 'strval', (array) $entry->translations );
+			$translations = array_map( array( 'Translation_Lookup_Input', 'to_string' ), array_values( (array) $entry->translations ) );
 			if ( '' === $entry->singular || '' === implode( '', $translations ) ) {
 				continue;
 			}
 			$rows[] = array(
-				'context'      => null !== $entry->context ? (string) $entry->context : null,
-				'singular'     => (string) $entry->singular,
-				'plural'       => $entry->is_plural && null !== $entry->plural ? (string) $entry->plural : null,
+				'context'      => null !== $entry->context ? Translation_Lookup_Input::to_string( $entry->context ) : null,
+				'singular'     => Translation_Lookup_Input::to_string( $entry->singular ),
+				'plural'       => $entry->is_plural && null !== $entry->plural ? Translation_Lookup_Input::to_string( $entry->plural ) : null,
 				'translations' => $translations,
-				'comments'     => '' !== trim( (string) $entry->extracted_comments ) ? trim( (string) $entry->extracted_comments ) : null,
-				'refs'         => $entry->references ? implode( "\n", array_map( 'strval', (array) $entry->references ) ) : null,
+				'comments'     => '' !== trim( Translation_Lookup_Input::to_string( $entry->extracted_comments ) ) ? trim( Translation_Lookup_Input::to_string( $entry->extracted_comments ) ) : null,
+				'refs'         => $entry->references ? implode( "\n", array_map( array( 'Translation_Lookup_Input', 'to_string' ), (array) $entry->references ) ) : null,
 			);
 		}
 		return $rows;
@@ -566,11 +591,27 @@ class Translation_Lookup_Sync {
 	/**
 	 * The last run's log.
 	 *
-	 * @return array { time, completed, messages }
+	 * @return array { time, completed, messages }, with time 0 before the
+	 *               first run.
+	 * @phpstan-return Sync_Log
 	 */
 	public static function get_log() {
-		$log = get_option( self::LOG_OPTION, array() );
-		return is_array( $log ) ? $log : array();
+		$log      = get_option( self::LOG_OPTION, array() );
+		$log      = is_array( $log ) ? $log : array();
+		$messages = array();
+		foreach ( is_array( $log['messages'] ?? null ) ? $log['messages'] : array() as $message ) {
+			if ( is_array( $message ) ) {
+				$messages[] = array(
+					'level'   => Translation_Lookup_Input::to_string( $message['level'] ?? '' ),
+					'message' => Translation_Lookup_Input::to_string( $message['message'] ?? '' ),
+				);
+			}
+		}
+		return array(
+			'time'      => (int) Translation_Lookup_Input::to_string( $log['time'] ?? 0 ),
+			'completed' => ! empty( $log['completed'] ),
+			'messages'  => $messages,
+		);
 	}
 
 	/**
@@ -592,6 +633,7 @@ class Translation_Lookup_Sync {
 	 *
 	 * @param bool $completed Whether the run finished.
 	 * @return array
+	 * @phpstan-return Sync_Log
 	 */
 	protected static function save_log( $completed ) {
 		$log = array(

@@ -11,6 +11,10 @@ defined( 'ABSPATH' ) || exit;
  * Settings › Translation Lookup.
  *
  * @phpstan-import-type Catalog_Row from Translation_Lookup_DB
+ * @phpstan-import-type Project from Translation_Lookup_Projects
+ * @phpstan-import-type Sync_Log from Translation_Lookup_Sync
+ * @phpstan-import-type Option_Field from Translation_Lookup_Provider
+ * @phpstan-type Project_Row array{id: string, label: string, provider: string, base_url: string, path: string, locale: string, options: array<string>, subprojects: bool}
  */
 class Translation_Lookup_Admin {
 
@@ -290,6 +294,7 @@ class Translation_Lookup_Admin {
 	 * @param int|string $i   Row index, or "__i__" in the template.
 	 * @param array      $row Project, with id ('' for a new one).
 	 * @return void
+	 * @phpstan-param Project_Row $row
 	 */
 	protected static function render_project_row( $i, $row ) {
 		$name  = Translation_Lookup_Projects::OPTION . '[' . $i . ']';
@@ -312,7 +317,7 @@ class Translation_Lookup_Admin {
 			<td><input type="text" name="<?php echo esc_attr( $name ); ?>[path]" value="<?php echo esc_attr( $row['path'] ); ?>" placeholder="<?php esc_attr_e( 'Search or type: wp/dev', 'translation-lookup' ); ?>" aria-label="<?php esc_attr_e( 'Project path', 'translation-lookup' ); ?>" /></td>
 			<td class="translation-lookup-code"><input type="text" size="8" name="<?php echo esc_attr( $name ); ?>[locale]" value="<?php echo esc_attr( $row['locale'] ); ?>" placeholder="pt" aria-label="<?php esc_attr_e( 'Locale', 'translation-lookup' ); ?>" /></td>
 			<?php foreach ( self::option_fields( $row['provider'] ) as $option => $field ) : ?>
-				<td class="translation-lookup-code translation-lookup-option"><input type="text" size="8" name="<?php echo esc_attr( $name ); ?>[options][<?php echo esc_attr( $option ); ?>]" value="<?php echo esc_attr( (string) ( $row['options'][ $option ] ?? $field['default'] ) ); ?>" data-option="<?php echo esc_attr( $option ); ?>" data-default="<?php echo esc_attr( $field['default'] ); ?>" aria-label="<?php echo esc_attr( $field['label'] ); ?>" /></td>
+				<td class="translation-lookup-code translation-lookup-option"><input type="text" size="8" name="<?php echo esc_attr( $name ); ?>[options][<?php echo esc_attr( $option ); ?>]" value="<?php echo esc_attr( $row['options'][ $option ] ?? $field['default'] ); ?>" data-option="<?php echo esc_attr( $option ); ?>" data-default="<?php echo esc_attr( $field['default'] ); ?>" aria-label="<?php echo esc_attr( $field['label'] ); ?>" /></td>
 			<?php endforeach; ?>
 			<td class="translation-lookup-language-cell" hidden><input type="text" class="translation-lookup-language" placeholder="<?php esc_attr_e( 'Search: Portuguese, pt/default', 'translation-lookup' ); ?>" aria-label="<?php esc_attr_e( 'Language', 'translation-lookup' ); ?>" /></td>
 			<td class="column-subprojects"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[subprojects]" value="1" <?php checked( ! empty( $row['subprojects'] ) ); ?> aria-label="<?php esc_attr_e( 'Sub-projects', 'translation-lookup' ); ?>" /></td>
@@ -359,6 +364,7 @@ class Translation_Lookup_Admin {
 	 *
 	 * @param string $provider Provider id.
 	 * @return array[] See Translation_Lookup_Provider::option_fields().
+	 * @phpstan-return array<string, Option_Field>
 	 */
 	protected static function option_fields( $provider ) {
 		$class_name = Translation_Lookup_Provider::class_of( $provider );
@@ -419,8 +425,26 @@ class Translation_Lookup_Admin {
 		);
 		$rows     = array_merge(
 			array_map(
+				/**
+				 * A project as a row of the table.
+				 *
+				 * @param int|string $id      Project id.
+				 * @param array      $project Project.
+				 * @return array
+				 * @phpstan-param Project $project
+				 * @phpstan-return Project_Row
+				 */
 				function ( $id, $project ) {
-					return array_merge( $project, array( 'id' => $id ) );
+					return array(
+						'id'          => (string) $id,
+						'label'       => $project['label'],
+						'provider'    => $project['provider'],
+						'base_url'    => $project['base_url'],
+						'path'        => $project['path'],
+						'locale'      => $project['locale'],
+						'options'     => $project['options'],
+						'subprojects' => $project['subprojects'],
+					);
 				},
 				array_keys( $projects ),
 				$projects
@@ -605,7 +629,7 @@ class Translation_Lookup_Admin {
 									<td>
 										<?php
 										$links = array();
-										foreach ( (array) $block_project['used_in'] as $post_id ) {
+										foreach ( $block_project['used_in'] ?? array() as $post_id ) {
 											$title   = get_the_title( $post_id );
 											$title   = '' !== $title ? $title : '#' . $post_id;
 											$edit    = get_edit_post_link( $post_id );
@@ -669,11 +693,12 @@ class Translation_Lookup_Admin {
 	 *
 	 * @param array[] $projects Projects, keyed by id.
 	 * @return string
+	 * @phpstan-param array<Project> $projects
 	 */
 	public static function catalog_heading( array $projects ) {
 		$labels = array();
 		foreach ( $projects as $project ) {
-			$class_name = Translation_Lookup_Provider::class_of( $project['provider'] ?? '' );
+			$class_name = Translation_Lookup_Provider::class_of( $project['provider'] );
 			if ( null !== $class_name ) {
 				$labels[ $class_name::catalog_label() ] = true;
 			}
@@ -708,6 +733,7 @@ class Translation_Lookup_Admin {
 	 * @param string     $date_time Date and time format.
 	 * @return void
 	 * @phpstan-param Catalog_Row $catalog
+	 * @phpstan-param Project|null $project
 	 */
 	protected static function render_status_row( $catalog, $project, $date_time ) {
 		$provider = $project ? Translation_Lookup_Projects::provider( $project ) : null;
@@ -759,9 +785,10 @@ class Translation_Lookup_Admin {
 	 * @param array  $log       Log: { time, messages: [{ level, message }] }.
 	 * @param string $date_time Date and time format.
 	 * @return void
+	 * @phpstan-param Sync_Log $log
 	 */
 	protected static function render_last_run( $log, $date_time ) {
-		if ( empty( $log['messages'] ) && empty( $log['time'] ) ) {
+		if ( ! $log['messages'] && ! $log['time'] ) {
 			return;
 		}
 		?>
@@ -771,10 +798,10 @@ class Translation_Lookup_Admin {
 			printf( esc_html__( 'Last run: %s', 'translation-lookup' ), esc_html( (string) wp_date( $date_time, $log['time'] ) ) );
 			?>
 		</h3>
-		<?php if ( empty( $log['messages'] ) ) : ?>
+		<?php if ( ! $log['messages'] ) : ?>
 			<p><?php esc_html_e( 'No changes since the last download.', 'translation-lookup' ); ?></p>
 		<?php endif; ?>
-		<?php foreach ( (array) $log['messages'] as $message ) : ?>
+		<?php foreach ( $log['messages'] as $message ) : ?>
 			<div class="notice notice-<?php echo esc_attr( $message['level'] ); ?> inline"><p><?php echo esc_html( $message['message'] ); ?></p></div>
 		<?php endforeach; ?>
 		<?php

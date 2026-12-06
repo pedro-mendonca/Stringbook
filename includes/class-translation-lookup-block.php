@@ -12,6 +12,14 @@ defined( 'ABSPATH' ) || exit;
  * JSON, and view.js handles searching and paging through the REST endpoint.
  *
  * @phpstan-import-type Catalog_Row from Translation_Lookup_DB
+ * @phpstan-import-type Project from Translation_Lookup_Projects
+ * @phpstan-type Resolved array{id: string|null, include: list<string>|null, requested: bool}
+ * @phpstan-type Heading array{title: string, link: string}
+ * @phpstan-type Details array{language: string, percent: int|null, updated: int}
+ * @phpstan-type Scope_State array{scope: string, default_scope: string, enabled_scopes: list<string>}
+ * @phpstan-type Sort_State array{sortable: bool, orderby: string, order: string}
+ * @phpstan-type Page_Size array{default_size: int, per_page: int, page_sizes: list<int>, show_per_page: bool}
+ * @phpstan-type State array{param: string, search: string, enabled_withs: list<string>, with: list<string>, allow_case: bool, case: bool, project: int, page: int, scope: string, default_scope: string, enabled_scopes: list<string>, sortable: bool, orderby: string, order: string, default_size: int, per_page: int, page_sizes: list<int>, show_per_page: bool}
  */
 class Translation_Lookup_Block {
 
@@ -84,6 +92,8 @@ class Translation_Lookup_Block {
 	 *               where id is null when the project is not on the site yet,
 	 *               include holds the catalog paths to show (null for all)
 	 *               and requested says whether the block names a project.
+	 * @phpstan-param array<mixed> $attributes
+	 * @phpstan-return Resolved
 	 */
 	public static function resolve_project( array $attributes ) {
 		$resolved   = array(
@@ -91,7 +101,8 @@ class Translation_Lookup_Block {
 			'include'   => null,
 			'requested' => false,
 		);
-		$definition = isset( $attributes['projects'][0] ) && is_array( $attributes['projects'][0] ) ? $attributes['projects'][0] : null;
+		$projects   = $attributes['projects'] ?? null;
+		$definition = is_array( $projects ) && isset( $projects[0] ) && is_array( $projects[0] ) ? $projects[0] : null;
 		if ( null === $definition ) {
 			return $resolved;
 		}
@@ -101,7 +112,7 @@ class Translation_Lookup_Block {
 			return $resolved;
 		}
 		$resolved['id']      = Translation_Lookup_Projects::find_id( $project );
-		$resolved['include'] = $project['include'] ? array_values( $project['include'] ) : null;
+		$resolved['include'] = ! empty( $project['include'] ) ? $project['include'] : null;
 		return $resolved;
 	}
 
@@ -114,7 +125,7 @@ class Translation_Lookup_Block {
 	 * @return string
 	 */
 	public static function param_prefix( $attributes ) {
-		$key    = isset( $attributes['key'] ) ? (string) preg_replace( '/[^0-9]/', '', (string) $attributes['key'] ) : '';
+		$key    = (string) preg_replace( '/[^0-9]/', '', Translation_Lookup_Input::to_string( $attributes['key'] ?? '' ) );
 		$prefix = 'lookup' . substr( $key, 0, 4 );
 		// Tables without their own key (made outside the editor), or with a
 		// key already used, get the next free number, in the order they appear.
@@ -197,7 +208,7 @@ class Translation_Lookup_Block {
 		<div class="translation-lookup-header">
 			<?php
 			if ( '' !== $heading['title'] ) {
-				self::render_title( $heading, min( 6, max( 2, (int) ( $attributes['titleLevel'] ?? 2 ) ) ) );
+				self::render_title( $heading, min( 6, max( 2, (int) Translation_Lookup_Input::to_string( $attributes['titleLevel'] ?? 2 ) ) ) );
 			}
 			if ( $has_details ) {
 				self::render_details( $details );
@@ -214,6 +225,7 @@ class Translation_Lookup_Block {
 	 * @param array  $attributes Block attributes.
 	 * @param string $project_id Project id of the block.
 	 * @return array { title, link }, empty strings when there is none.
+	 * @phpstan-return Heading
 	 */
 	protected static function heading( array $attributes, $project_id ) {
 		$heading = array(
@@ -238,6 +250,7 @@ class Translation_Lookup_Block {
 	 * @param array $heading See heading().
 	 * @param int   $level   Heading level, 2 to 6.
 	 * @return void
+	 * @phpstan-param Heading $heading
 	 */
 	protected static function render_title( array $heading, $level ) {
 		?>
@@ -258,6 +271,7 @@ class Translation_Lookup_Block {
 	 * @param array $details Language ('' for none), percent (null for none)
 	 *                       and the update timestamp (0 for none).
 	 * @return void
+	 * @phpstan-param Details $details
 	 */
 	protected static function render_details( array $details ) {
 		?>
@@ -296,6 +310,7 @@ class Translation_Lookup_Block {
 	 * @param array $project  Project.
 	 * @param bool  $has_root Whether the project's own path is a catalog.
 	 * @return string Empty when the project's provider is unknown.
+	 * @phpstan-param Project $project
 	 */
 	public static function title_url( array $project, $has_root ) {
 		$provider = Translation_Lookup_Projects::provider( $project );
@@ -306,7 +321,7 @@ class Translation_Lookup_Block {
 		 * @param string $url     URL on the translation platform.
 		 * @param array  $project Project.
 		 */
-		return (string) apply_filters( 'translation_lookup_title_url', $url, $project );
+		return Translation_Lookup_Input::to_string( apply_filters( 'translation_lookup_title_url', $url, $project ) );
 	}
 
 	/**
@@ -389,9 +404,11 @@ class Translation_Lookup_Block {
 	 *
 	 * @param array $attributes Block attributes.
 	 * @return array Extra wrapper attributes.
+	 * @phpstan-param array<mixed> $attributes
+	 * @phpstan-return array<string, string>
 	 */
 	public static function width_style( $attributes ) {
-		$width = isset( $attributes['width'] ) ? (string) $attributes['width'] : '';
+		$width = Translation_Lookup_Input::to_string( $attributes['width'] ?? '' );
 		if ( ! preg_match( '/^\d+(\.\d+)?(px|%|em|rem|vw|ch)$/', $width ) ) {
 			return array();
 		}
@@ -403,6 +420,7 @@ class Translation_Lookup_Block {
 	 *
 	 * @param array $attributes Block attributes.
 	 * @return string
+	 * @phpstan-param array<mixed> $attributes
 	 */
 	public static function render( $attributes ) {
 		$resolved = self::resolve_project( $attributes );
@@ -415,7 +433,7 @@ class Translation_Lookup_Block {
 		}
 
 		$state       = self::state( $attributes, $catalogs );
-		$catalog_ids = array_map( 'intval', wp_list_pluck( $catalogs, 'id' ) );
+		$catalog_ids = self::catalog_ids( $catalogs );
 		$initial     = Translation_Lookup_REST::query(
 			array(
 				'search'   => $state['search'],
@@ -463,7 +481,7 @@ class Translation_Lookup_Block {
 		ob_start();
 		?>
 		<div <?php echo get_block_wrapper_attributes( array_merge( array( 'class' => 'translation-lookup' ), self::width_style( $attributes ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-			<?php self::render_header( $attributes, $project, $catalogs ); ?>
+			<?php self::render_header( $attributes, (string) $project, $catalogs ); ?>
 			<form class="translation-lookup-form" role="search" method="get">
 				<p class="translation-lookup-field translation-lookup-field-search">
 					<label for="<?php echo esc_attr( $uid ); ?>-s"><?php esc_html_e( 'Search', 'translation-lookup' ); ?></label>
@@ -503,6 +521,8 @@ class Translation_Lookup_Block {
 	 * @param string[]|null $paths    Catalog paths to show; null for all.
 	 * @return array The catalogs kept, and whether any was left out.
 	 * @phpstan-param Catalog_Row[] $catalogs
+	 * @phpstan-param list<string>|null $paths
+	 * @phpstan-return array{0: list<Catalog_Row>, 1: bool}
 	 */
 	public static function filter_catalogs( $catalogs, $paths ) {
 		if ( null === $paths ) {
@@ -520,10 +540,27 @@ class Translation_Lookup_Block {
 	}
 
 	/**
+	 * The ids of catalogs.
+	 *
+	 * @param object[] $catalogs Catalogs.
+	 * @return int[]
+	 * @phpstan-param Catalog_Row[] $catalogs
+	 * @phpstan-return list<int>
+	 */
+	public static function catalog_ids( array $catalogs ) {
+		$ids = array();
+		foreach ( $catalogs as $catalog ) {
+			$ids[] = (int) $catalog->id;
+		}
+		return $ids;
+	}
+
+	/**
 	 * What an empty block says: why there are no strings yet.
 	 *
 	 * @param array $resolved Result of resolve_project().
 	 * @return string
+	 * @phpstan-param Resolved $resolved
 	 */
 	protected static function empty_message( $resolved ) {
 		if ( ! $resolved['requested'] ) {
@@ -543,6 +580,7 @@ class Translation_Lookup_Block {
 	 * @param array  $attributes Block attributes.
 	 * @param string $name       Attribute name.
 	 * @return bool
+	 * @phpstan-param array<mixed> $attributes
 	 */
 	public static function flag( $attributes, $name ) {
 		return ! isset( $attributes[ $name ] ) || (bool) $attributes[ $name ];
@@ -580,15 +618,17 @@ class Translation_Lookup_Block {
 	 * @param array    $attributes Block attributes.
 	 * @param object[] $catalogs   Catalogs the block shows.
 	 * @return array
+	 * @phpstan-param array<mixed> $attributes
 	 * @phpstan-param Catalog_Row[] $catalogs
+	 * @phpstan-return State
 	 */
 	public static function state( $attributes, $catalogs ) {
 		$param         = self::param_prefix( $attributes );
-		$enabled_withs = array_values( array_intersect( Translation_Lookup_REST::WITH, isset( $attributes['withOptions'] ) ? (array) $attributes['withOptions'] : Translation_Lookup_REST::WITH ) );
+		$enabled_withs = array_values( array_intersect( Translation_Lookup_REST::WITH, isset( $attributes['withOptions'] ) ? Translation_Lookup_Input::to_list( $attributes['withOptions'] ) : Translation_Lookup_REST::WITH ) );
 		$allow_case    = self::flag( $attributes, 'allowCase' );
 		$with          = Translation_Lookup_REST::sanitize_with( self::query_list( $param . '_with' ) );
 		$catalog       = absint( self::query_arg( $param . '_project', '0' ) );
-		if ( ! in_array( $catalog, array_map( 'intval', wp_list_pluck( $catalogs, 'id' ) ), true ) ) {
+		if ( ! in_array( $catalog, self::catalog_ids( $catalogs ), true ) ) {
 			$catalog = 0;
 		}
 		return array(
@@ -609,9 +649,11 @@ class Translation_Lookup_Block {
 	 * @param array  $attributes Block attributes.
 	 * @param string $param      URL parameter prefix.
 	 * @return array scope, default_scope, enabled_scopes.
+	 * @phpstan-param array<mixed> $attributes
+	 * @phpstan-return Scope_State
 	 */
 	protected static function scope_state( $attributes, $param ) {
-		$enabled = array_values( array_intersect( Translation_Lookup_REST::SCOPES, isset( $attributes['scopes'] ) ? (array) $attributes['scopes'] : Translation_Lookup_REST::SCOPES ) );
+		$enabled = array_values( array_intersect( Translation_Lookup_REST::SCOPES, isset( $attributes['scopes'] ) ? Translation_Lookup_Input::to_list( $attributes['scopes'] ) : Translation_Lookup_REST::SCOPES ) );
 		$enabled = $enabled ? $enabled : array( 'any' );
 		$default = in_array( 'any', $enabled, true ) ? 'any' : $enabled[0];
 		$asked   = self::query_arg( $param . '_scope' );
@@ -630,7 +672,9 @@ class Translation_Lookup_Block {
 	 * @param string   $param      URL parameter prefix.
 	 * @param object[] $catalogs   Catalogs the block shows.
 	 * @return array sortable, orderby, order.
+	 * @phpstan-param array<mixed> $attributes
 	 * @phpstan-param Catalog_Row[] $catalogs
+	 * @phpstan-return Sort_State
 	 */
 	protected static function sort_state( $attributes, $param, $catalogs ) {
 		$sortable = self::flag( $attributes, 'allowSorting' );
@@ -649,11 +693,13 @@ class Translation_Lookup_Block {
 	 * @param array $attributes Block attributes.
 	 * @param int   $chosen     Size asked in the URL, or 0.
 	 * @return array
+	 * @phpstan-param array<mixed> $attributes
+	 * @phpstan-return Page_Size
 	 */
 	public static function page_size( $attributes, $chosen ) {
-		$size  = min( Translation_Lookup_REST::MAX_PER_PAGE, max( 5, (int) ( $attributes['perPage'] ?? 50 ) ) );
+		$size  = min( Translation_Lookup_REST::MAX_PER_PAGE, max( 5, (int) Translation_Lookup_Input::to_string( $attributes['perPage'] ?? 50 ) ) );
 		$show  = self::flag( $attributes, 'showPerPage' );
-		$sizes = array_unique( array( 10, 25, 50, 100, $size ) );
+		$sizes = array_values( array_unique( array( 10, 25, 50, 100, $size ) ) );
 		sort( $sizes );
 		return array(
 			'default_size'  => $size,
@@ -715,6 +761,7 @@ class Translation_Lookup_Block {
 	 *
 	 * @param array $state Table state, see state().
 	 * @return void
+	 * @phpstan-param State $state
 	 */
 	protected static function render_search_options( $state ) {
 		$scopes = array_intersect_key(
@@ -783,6 +830,7 @@ class Translation_Lookup_Block {
 	 * @param bool     $show_progress Whether to add the percentages.
 	 * @return void
 	 * @phpstan-param Catalog_Row[] $catalogs
+	 * @phpstan-param State $state
 	 */
 	protected static function render_project_filter( $catalogs, $labels, $state, $uid, $show_progress ) {
 		$all = _x( 'All', 'every project', 'translation-lookup' );
@@ -809,6 +857,7 @@ class Translation_Lookup_Block {
 	 * @param string   $uid      Prefix of the field ids.
 	 * @return void
 	 * @phpstan-param Catalog_Row[] $catalogs
+	 * @phpstan-param State $state
 	 */
 	protected static function render_sort_field( $catalogs, $state, $uid ) {
 		$sorts = array(
@@ -841,6 +890,7 @@ class Translation_Lookup_Block {
 	 * @param array  $state Table state, see state().
 	 * @param string $uid   Prefix of the field ids.
 	 * @return void
+	 * @phpstan-param State $state
 	 */
 	protected static function render_per_page_field( $state, $uid ) {
 		?>
@@ -848,7 +898,7 @@ class Translation_Lookup_Block {
 			<label for="<?php echo esc_attr( $uid ); ?>-per-page"><?php esc_html_e( 'Per page', 'translation-lookup' ); ?></label>
 			<select class="translation-lookup-input-per-page" id="<?php echo esc_attr( $uid ); ?>-per-page" name="<?php echo esc_attr( $state['param'] ); ?>_per_page">
 				<?php foreach ( $state['page_sizes'] as $size ) : ?>
-					<option value="<?php echo esc_attr( $size ); ?>" <?php selected( $state['per_page'], $size ); ?>><?php echo esc_html( number_format_i18n( $size ) ); ?></option>
+					<option value="<?php echo (int) $size; ?>" <?php selected( $state['per_page'], $size ); ?>><?php echo esc_html( number_format_i18n( $size ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
 		</p>

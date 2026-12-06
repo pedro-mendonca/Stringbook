@@ -1,5 +1,5 @@
 parameters:
-	level: 9
+	level: 10
 	paths:
 		- translation-lookup.php
 		- uninstall.php
@@ -9,3 +9,8 @@ parameters:
 		- tests/phpstan/bootstrap.php
 	ignoreErrors:
 		- identifier: missingType.iterableValue
+		# The queries name the plugin's tables ($wpdb->prefix) and build lists of
+		# placeholders, so they are not literal strings; values always go through
+		# the placeholders.
+		- message: '#^Parameter \#1 \$query of method wpdb::prepare\(\) expects literal-string, .+ given\.$#'
+		  identifier: argument.type

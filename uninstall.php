@@ -21,7 +21,7 @@ require_once __DIR__ . '/includes/class-translation-lookup-db.php';
  * loaded again (the tests do).
  */
 $translation_lookup_uninstall = function () {
-	global $wpdb;
+	$wpdb = Translation_Lookup_DB::wpdb();
 
 	wp_clear_scheduled_hook( 'translation_lookup_sync' );
 	wp_clear_scheduled_hook( 'translation_lookup_sync', array( false ) ); // The sync soon after projects change.

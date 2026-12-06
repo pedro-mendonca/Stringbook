@@ -19,6 +19,9 @@ defined( 'ABSPATH' ) || exit;
  *
  * Each takes the provider (default: GlotPress) and the install's address
  * (default: the provider's best-known one); the provider does the work.
+ *
+ * @phpstan-import-type Project from Translation_Lookup_Projects
+ * @phpstan-import-type Catalog_Info from Translation_Lookup_Provider
  */
 class Translation_Lookup_REST_Editor {
 
@@ -148,7 +151,7 @@ class Translation_Lookup_REST_Editor {
 			$list       = isset( $catalogs[ $id ] ) ? $catalogs[ $id ] : array();
 			$projects[] = array(
 				'id'          => $id,
-				'origin'      => $project['origin'],
+				'origin'      => $project['origin'] ?? 'manual',
 				'label'       => $project['label'],
 				'provider'    => $project['provider'],
 				'base_url'    => $project['base_url'],
@@ -229,6 +232,7 @@ class Translation_Lookup_REST_Editor {
 	 * @param Translation_Lookup_Provider $provider Provider and install searched.
 	 * @param string                      $query    Search.
 	 * @return array[]
+	 * @phpstan-return list<array{path: string, name: string, type: string, local: string, locale: string, options: object, subprojects: bool}>
 	 */
 	protected static function search_local( Translation_Lookup_Provider $provider, $query ) {
 		$local = array();
@@ -240,7 +244,7 @@ class Translation_Lookup_REST_Editor {
 				'path'        => $project['path'],
 				'name'        => $project['label'],
 				'type'        => $provider->type_of( $project['path'] ),
-				'local'       => $id,
+				'local'       => (string) $id,
 				'locale'      => $project['locale'],
 				'options'     => (object) $project['options'],
 				'subprojects' => (bool) $project['subprojects'],
@@ -300,6 +304,7 @@ class Translation_Lookup_REST_Editor {
 	 *
 	 * @param array $catalog Catalog from resolve_catalogs().
 	 * @return array { path, name, percent }
+	 * @phpstan-param Catalog_Info $catalog
 	 */
 	public static function tree_item( array $catalog ) {
 		return array(
@@ -308,8 +313,8 @@ class Translation_Lookup_REST_Editor {
 			'percent' => Translation_Lookup_Block::percent_translated(
 				array(
 					(object) array(
-						'translated_count' => (int) $catalog['translated_count'],
-						'total_count'      => (int) $catalog['total_count'],
+						'translated_count' => $catalog['translated_count'],
+						'total_count'      => $catalog['total_count'],
 					),
 				)
 			),
@@ -335,6 +340,7 @@ class Translation_Lookup_REST_Editor {
 	 * @param WP_REST_Request $request Request.
 	 * @param string          $path    Project path, '' for the searches.
 	 * @return array|WP_Error
+	 * @phpstan-return Project|WP_Error
 	 */
 	protected static function request_project( WP_REST_Request $request, $path ) {
 		$project = Translation_Lookup_Projects::clean(

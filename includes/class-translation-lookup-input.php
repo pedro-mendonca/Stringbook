@@ -30,6 +30,7 @@ class Translation_Lookup_Input {
 	 * @param mixed $value Value.
 	 * @return string[] The list's values as strings (an array in it gives
 	 *                  ''), or the string split at the commas.
+	 * @phpstan-return list<string>
 	 */
 	public static function to_list( $value ) {
 		if ( is_array( $value ) ) {

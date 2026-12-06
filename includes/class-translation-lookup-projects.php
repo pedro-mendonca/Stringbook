@@ -27,6 +27,12 @@ defined( 'ABSPATH' ) || exit;
  * translation_lookup_block_projects, managed by
  * Translation_Lookup_Block_Projects). Each is downloaded as one catalog, or
  * one per sub-project; see Translation_Lookup_Sync.
+ *
+ * Projects added by blocks also have used_in (post ids) and added (time); a
+ * project from get_all() has its origin; a block's definition, from
+ * normalize(), its include (sub-project paths).
+ *
+ * @phpstan-type Project array{label: string, provider: string, base_url: string, path: string, locale: string, options: array<string>, subprojects: bool, origin?: string, include?: list<string>, used_in?: list<int>, added?: int}
  */
 class Translation_Lookup_Projects {
 
@@ -39,6 +45,7 @@ class Translation_Lookup_Projects {
 	 * then those added by blocks. Each has an "origin" of manual or block.
 	 *
 	 * @return array[]
+	 * @phpstan-return array<Project>
 	 */
 	public static function get_all() {
 		return self::merge( self::get_manual(), self::get_block() );
@@ -48,10 +55,56 @@ class Translation_Lookup_Projects {
 	 * Projects from the settings page.
 	 *
 	 * @return array[]
+	 * @phpstan-return array<Project>
 	 */
 	public static function get_manual() {
-		$projects = get_option( self::OPTION, array() );
-		return is_array( $projects ) ? array_filter( $projects, 'is_array' ) : array();
+		return self::typed_list( get_option( self::OPTION, array() ) );
+	}
+
+	/**
+	 * The projects of an option, each with the type of its fields.
+	 *
+	 * @param mixed $value Option value.
+	 * @return array[]
+	 * @phpstan-return array<Project>
+	 */
+	public static function typed_list( $value ) {
+		return array_map( array( __CLASS__, 'typed' ), is_array( $value ) ? array_filter( $value, 'is_array' ) : array() );
+	}
+
+	/**
+	 * A stored project with the type of each field. The fields were cleaned
+	 * when it was saved; they are not cleaned again, so a project of a
+	 * provider that is not active stays as it is.
+	 *
+	 * @param array $raw Stored project.
+	 * @return array
+	 * @phpstan-param array<mixed> $raw
+	 * @phpstan-return Project
+	 */
+	public static function typed( array $raw ) {
+		$project = array(
+			'label'       => Translation_Lookup_Input::to_string( $raw['label'] ?? '' ),
+			'provider'    => Translation_Lookup_Input::to_string( $raw['provider'] ?? '' ),
+			'base_url'    => Translation_Lookup_Input::to_string( $raw['base_url'] ?? '' ),
+			'path'        => Translation_Lookup_Input::to_string( $raw['path'] ?? '' ),
+			'locale'      => Translation_Lookup_Input::to_string( $raw['locale'] ?? '' ),
+			'options'     => is_array( $raw['options'] ?? null ) ? array_map( array( 'Translation_Lookup_Input', 'to_string' ), $raw['options'] ) : array(),
+			'subprojects' => ! empty( $raw['subprojects'] ),
+		);
+		if ( isset( $raw['origin'] ) ) {
+			$project['origin'] = Translation_Lookup_Input::to_string( $raw['origin'] );
+		}
+		if ( isset( $raw['include'] ) ) {
+			$project['include'] = array_values( array_filter( Translation_Lookup_Input::to_list( $raw['include'] ) ) );
+		}
+		if ( isset( $raw['used_in'] ) ) {
+			$project['used_in'] = array_values( array_filter( array_map( 'absint', Translation_Lookup_Input::to_list( $raw['used_in'] ) ) ) );
+		}
+		if ( isset( $raw['added'] ) ) {
+			$project['added'] = absint( Translation_Lookup_Input::to_string( $raw['added'] ) );
+		}
+		return $project;
 	}
 
 	/**
@@ -77,10 +130,10 @@ class Translation_Lookup_Projects {
 	 * Projects added by blocks.
 	 *
 	 * @return array[]
+	 * @phpstan-return array<Project>
 	 */
 	public static function get_block() {
-		$projects = get_option( self::BLOCK_OPTION, array() );
-		return is_array( $projects ) ? array_filter( $projects, 'is_array' ) : array();
+		return self::typed_list( get_option( self::BLOCK_OPTION, array() ) );
 	}
 
 	/**
@@ -89,6 +142,9 @@ class Translation_Lookup_Projects {
 	 * @param array $manual Manual projects.
 	 * @param array $block  Block projects.
 	 * @return array[]
+	 * @phpstan-param array<Project> $manual
+	 * @phpstan-param array<Project> $block
+	 * @phpstan-return array<Project>
 	 */
 	public static function merge( array $manual, array $block ) {
 		$all = array();
@@ -108,6 +164,7 @@ class Translation_Lookup_Projects {
 	 *
 	 * @param string $id Project id.
 	 * @return array|null
+	 * @phpstan-return Project|null
 	 */
 	public static function get( $id ) {
 		$all = self::get_all();
@@ -119,6 +176,7 @@ class Translation_Lookup_Projects {
 	 *
 	 * @param array $project Project.
 	 * @return Translation_Lookup_Provider|WP_Error
+	 * @phpstan-param Project $project
 	 */
 	public static function provider( array $project ) {
 		return Translation_Lookup_Provider::for_project( $project );
@@ -129,9 +187,11 @@ class Translation_Lookup_Projects {
 	 *
 	 * @param array $project Project.
 	 * @return array
+	 * @phpstan-param Project $project
+	 * @phpstan-return array<string>
 	 */
 	protected static function sorted_options( array $project ) {
-		$options = isset( $project['options'] ) ? (array) $project['options'] : array();
+		$options = $project['options'];
 		ksort( $options );
 		return $options;
 	}
@@ -141,13 +201,14 @@ class Translation_Lookup_Projects {
 	 *
 	 * @param array $project Project or block definition, normalized.
 	 * @return string
+	 * @phpstan-param Project $project
 	 */
 	public static function key( array $project ) {
 		return md5(
 			implode(
 				'|',
 				array(
-					(string) ( $project['provider'] ?? Translation_Lookup_Provider::default_id() ),
+					'' !== $project['provider'] ? $project['provider'] : Translation_Lookup_Provider::default_id(),
 					$project['base_url'],
 					$project['path'],
 					$project['locale'],
@@ -164,13 +225,14 @@ class Translation_Lookup_Projects {
 	 *
 	 * @param array $project Project.
 	 * @return string
+	 * @phpstan-param Project $project
 	 */
 	public static function fingerprint( array $project ) {
 		return md5(
 			implode(
 				'|',
 				array(
-					(string) ( $project['provider'] ?? Translation_Lookup_Provider::default_id() ),
+					'' !== $project['provider'] ? $project['provider'] : Translation_Lookup_Provider::default_id(),
 					$project['base_url'],
 					$project['locale'],
 					wp_json_encode( self::sorted_options( $project ) ),
@@ -185,6 +247,7 @@ class Translation_Lookup_Projects {
 	 *
 	 * @param array $definition Normalized definition.
 	 * @return string|null
+	 * @phpstan-param Project $definition
 	 */
 	public static function find_id( array $definition ) {
 		$key = self::key( $definition );
@@ -203,22 +266,24 @@ class Translation_Lookup_Projects {
 	 * @param array $definition Raw definition.
 	 * @return array|null Project; null without a path or for an unknown
 	 *                    provider.
+	 * @phpstan-param array<mixed> $definition
+	 * @phpstan-return Project|null
 	 */
 	public static function clean( array $definition ) {
-		$provider   = sanitize_key( (string) ( $definition['provider'] ?? '' ) );
+		$provider   = sanitize_key( Translation_Lookup_Input::to_string( $definition['provider'] ?? '' ) );
 		$provider   = '' !== $provider ? $provider : Translation_Lookup_Provider::default_id();
 		$class_name = Translation_Lookup_Provider::class_of( $provider );
-		$path       = strtolower( trim( (string) ( $definition['path'] ?? '' ), "/ \t\n\r" ) );
+		$path       = strtolower( trim( Translation_Lookup_Input::to_string( $definition['path'] ?? '' ), "/ \t\n\r" ) );
 		if ( null === $class_name || '' === $path ) {
 			return null;
 		}
-		$base_url = self::base_url( (string) ( $definition['base_url'] ?? '' ) );
+		$base_url = self::base_url( Translation_Lookup_Input::to_string( $definition['base_url'] ?? '' ) );
 		return array(
-			'label'       => sanitize_text_field( (string) ( $definition['label'] ?? '' ) ),
+			'label'       => sanitize_text_field( Translation_Lookup_Input::to_string( $definition['label'] ?? '' ) ),
 			'provider'    => $provider,
 			'base_url'    => '' !== $base_url ? $base_url : $class_name::default_base_url(),
 			'path'        => $path,
-			'locale'      => strtolower( trim( (string) ( $definition['locale'] ?? '' ) ) ),
+			'locale'      => strtolower( trim( Translation_Lookup_Input::to_string( $definition['locale'] ?? '' ) ) ),
 			'options'     => $class_name::sanitize_options( $definition ),
 			'subprojects' => ! empty( $definition['subprojects'] ),
 		);
@@ -229,6 +294,7 @@ class Translation_Lookup_Projects {
 	 *
 	 * @param array $project Project, from clean().
 	 * @return string Message; empty when it is valid.
+	 * @phpstan-param Project $project
 	 */
 	public static function validate( array $project ) {
 		if ( ! self::is_allowed_url( $project['base_url'] ) ) {
@@ -241,7 +307,7 @@ class Translation_Lookup_Projects {
 			return __( 'invalid locale.', 'translation-lookup' );
 		}
 		$class_name = Translation_Lookup_Provider::class_of( $project['provider'] );
-		return null === $class_name ? __( 'Unknown translation platform.', 'translation-lookup' ) : $class_name::validate_options( (array) $project['options'] );
+		return null === $class_name ? __( 'Unknown translation platform.', 'translation-lookup' ) : $class_name::validate_options( $project['options'] );
 	}
 
 	/**
@@ -250,6 +316,7 @@ class Translation_Lookup_Projects {
 	 * @param mixed $definition Raw definition.
 	 * @return array|WP_Error Project without id, with "include": the
 	 *                        sub-projects the block shows, empty for all.
+	 * @phpstan-return Project|WP_Error
 	 */
 	public static function normalize( $definition ) {
 		$project = is_array( $definition ) ? self::clean( $definition ) : null;
@@ -263,7 +330,7 @@ class Translation_Lookup_Projects {
 		if ( '' === $project['label'] ) {
 			$project['label'] = $project['path'];
 		}
-		$project['include'] = self::included_paths( $project['path'], (array) ( $definition['include'] ?? array() ) );
+		$project['include'] = self::included_paths( $project['path'], Translation_Lookup_Input::to_list( $definition['include'] ?? array() ) );
 		return $project;
 	}
 
@@ -273,11 +340,13 @@ class Translation_Lookup_Projects {
 	 * @param string $path  Project path.
 	 * @param array  $paths Paths chosen.
 	 * @return string[]
+	 * @phpstan-param array<string> $paths
+	 * @phpstan-return list<string>
 	 */
 	public static function included_paths( $path, array $paths ) {
 		$kept = array();
 		foreach ( $paths as $include ) {
-			$include = strtolower( trim( (string) $include, '/ ' ) );
+			$include = strtolower( trim( $include, '/ ' ) );
 			if ( self::is_valid_path( $include ) && ( $include === $path || 0 === strpos( $include, $path . '/' ) ) ) {
 				$kept[] = $include;
 			}
@@ -290,6 +359,7 @@ class Translation_Lookup_Projects {
 	 *
 	 * @param mixed $rows Raw rows.
 	 * @return array[]
+	 * @phpstan-return array<Project>
 	 */
 	public static function sanitize( $rows ) {
 		$clean = array();
@@ -326,6 +396,7 @@ class Translation_Lookup_Projects {
 	 *
 	 * @param mixed $row Submitted row.
 	 * @return array|null Project, or null for a removed or empty row.
+	 * @phpstan-return Project|null
 	 */
 	public static function sanitize_row( $row ) {
 		if ( ! is_array( $row ) || ! empty( $row['delete'] ) ) {
@@ -341,13 +412,15 @@ class Translation_Lookup_Projects {
 	 * @param int|string $key     Its key in the submitted rows.
 	 * @param array      $project Clean project.
 	 * @return string
+	 * @phpstan-param array<mixed> $row
+	 * @phpstan-param Project $project
 	 */
 	public static function row_id( array $row, $key, array $project ) {
-		$id = sanitize_key( (string) ( $row['id'] ?? ( is_string( $key ) ? $key : '' ) ) );
+		$id = sanitize_key( Translation_Lookup_Input::to_string( $row['id'] ?? ( is_string( $key ) ? $key : '' ) ) );
 		if ( '' !== $id ) {
 			return $id;
 		}
-		$parts = array_merge( array( str_replace( '/', '-', $project['path'] ), $project['locale'] ), array_values( (array) $project['options'] ) );
+		$parts = array_merge( array( str_replace( '/', '-', $project['path'] ), $project['locale'] ), array_values( $project['options'] ) );
 		return (string) substr( sanitize_key( implode( '-', $parts ) ), 0, 56 );
 	}
 

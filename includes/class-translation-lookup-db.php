@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  * The rows as $wpdb returns them, with every column as a string:
  *
  * @phpstan-type Catalog_Row object{id: string, project_id: string, path: string, name: string, fingerprint: string, last_modified: string, string_count: string, plural_forms: string, language: string, wp_locale: string, translated_count: string, total_count: string, synced_at: string|null}
+ * @phpstan-type Search_Args array{search: string, scope: string, with: list<string>, case: bool, orderby: string, order: string, catalogs: list<int>, projects: list<string>, page: int, per_page: int}
+ * @phpstan-type Po_Row array{context: string|null, singular: string, plural: string|null, translations: list<string>, comments: string|null, refs: string|null}
  * @phpstan-type String_Row object{id: string, catalog_id: string, position: string, context: string|null, singular: string, plural: string|null, translations: string, translation: string, comments: string|null, refs: string|null, project_id: string, path: string, catalog_name: string, plural_forms: string}
  */
 class Translation_Lookup_DB {
@@ -33,12 +35,27 @@ class Translation_Lookup_DB {
 	}
 
 	/**
+	 * WordPress's database object, typed.
+	 *
+	 * @return wpdb
+	 */
+	public static function wpdb() {
+		/**
+		 * The global set up by WordPress.
+		 *
+		 * @var wpdb $wpdb
+		 */
+		global $wpdb;
+		return $wpdb;
+	}
+
+	/**
 	 * Catalogs table name.
 	 *
 	 * @return string
 	 */
 	public static function catalogs_table() {
-		global $wpdb;
+		$wpdb = self::wpdb();
 		return $wpdb->prefix . 'translation_lookup_catalogs';
 	}
 
@@ -48,7 +65,7 @@ class Translation_Lookup_DB {
 	 * @return string
 	 */
 	public static function strings_table() {
-		global $wpdb;
+		$wpdb = self::wpdb();
 		return $wpdb->prefix . 'translation_lookup_strings';
 	}
 
@@ -74,7 +91,7 @@ class Translation_Lookup_DB {
 	 * @return void
 	 */
 	public static function install() {
-		global $wpdb;
+		$wpdb = self::wpdb();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
 		$collate  = $wpdb->get_charset_collate();
@@ -124,7 +141,7 @@ CREATE TABLE {$strings} (
 	 * @return void
 	 */
 	public static function uninstall() {
-		global $wpdb;
+		$wpdb = self::wpdb();
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::strings_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::catalogs_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		delete_option( 'translation_lookup_db_version' );
@@ -138,7 +155,7 @@ CREATE TABLE {$strings} (
 	 * @phpstan-return Catalog_Row[]
 	 */
 	public static function get_catalogs( array $project_ids = array() ) {
-		global $wpdb;
+		$wpdb  = self::wpdb();
 		$table = self::catalogs_table();
 		$sql   = "SELECT * FROM {$table}";
 		if ( $project_ids ) {
@@ -185,7 +202,7 @@ CREATE TABLE {$strings} (
 	 * @phpstan-return Catalog_Row|null
 	 */
 	public static function get_catalog( $project_id, $path ) {
-		global $wpdb;
+		$wpdb  = self::wpdb();
 		$table = self::catalogs_table();
 		/**
 		 * The catalog's row.
@@ -205,7 +222,7 @@ CREATE TABLE {$strings} (
 	 * @return int
 	 */
 	public static function upsert_catalog( $project_id, $path, array $data ) {
-		global $wpdb;
+		$wpdb     = self::wpdb();
 		$existing = self::get_catalog( $project_id, $path );
 		if ( $existing ) {
 			$wpdb->update( self::catalogs_table(), $data, array( 'id' => $existing->id ) );
@@ -231,15 +248,15 @@ CREATE TABLE {$strings} (
 	 * @return void
 	 */
 	public static function delete_catalogs( array $catalog_ids ) {
-		global $wpdb;
+		$wpdb        = self::wpdb();
 		$catalog_ids = array_map( 'intval', $catalog_ids );
 		if ( ! $catalog_ids ) {
 			return;
 		}
 		$placeholders = implode( ',', array_fill( 0, count( $catalog_ids ), '%d' ) );
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names and a list of %d placeholders.
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . self::strings_table() . " WHERE catalog_id IN ({$placeholders})", $catalog_ids ) );
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . self::catalogs_table() . " WHERE id IN ({$placeholders})", $catalog_ids ) );
+		$wpdb->query( (string) $wpdb->prepare( 'DELETE FROM ' . self::strings_table() . " WHERE catalog_id IN ({$placeholders})", $catalog_ids ) );
+		$wpdb->query( (string) $wpdb->prepare( 'DELETE FROM ' . self::catalogs_table() . " WHERE id IN ({$placeholders})", $catalog_ids ) );
 		// phpcs:enable
 	}
 
@@ -250,13 +267,14 @@ CREATE TABLE {$strings} (
 	 * @param int   $catalog_id Catalog id.
 	 * @param array $rows       Rows with keys context, singular, plural, translations (array), comments.
 	 * @return true|WP_Error
+	 * @phpstan-param list<Po_Row> $rows
 	 */
 	public static function replace_strings( $catalog_id, array $rows ) {
-		global $wpdb;
+		$wpdb  = self::wpdb();
 		$table = self::strings_table();
 
 		$wpdb->query( 'START TRANSACTION' );
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE catalog_id = %d", $catalog_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( (string) $wpdb->prepare( "DELETE FROM {$table} WHERE catalog_id = %d", $catalog_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		$position = 0;
 		foreach ( array_chunk( $rows, self::INSERT_BATCH ) as $chunk ) {
@@ -271,14 +289,14 @@ CREATE TABLE {$strings} (
 					$row['context'],
 					$row['singular'],
 					$row['plural'],
-					wp_json_encode( array_values( $row['translations'] ) ),
+					wp_json_encode( $row['translations'] ),
 					implode( "\n", $row['translations'] ),
 					$row['comments'],
-					isset( $row['refs'] ) ? $row['refs'] : null
+					$row['refs']
 				);
 			}
 			$sql = "INSERT INTO {$table} (catalog_id,position,context,singular,plural,translations,translation,comments,refs) VALUES " . implode( ',', $placeholders );
-			if ( false === $wpdb->query( $wpdb->prepare( $sql, $values ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			if ( false === $wpdb->query( (string) $wpdb->prepare( $sql, $values ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 				$error = $wpdb->last_error;
 				$wpdb->query( 'ROLLBACK' );
 				return new WP_Error( 'translation_lookup_db', $error );
@@ -337,33 +355,19 @@ CREATE TABLE {$strings} (
 	 *     @type int      $per_page   Rows per page.
 	 * }
 	 * @return array { total, items }
+	 * @phpstan-param Search_Args $args
 	 * @phpstan-return array{total: int, items: String_Row[]}
 	 */
 	public static function search( array $args ) {
-		global $wpdb;
-		$args = wp_parse_args(
-			$args,
-			array(
-				'search'   => '',
-				'scope'    => 'any',
-				'with'     => array(),
-				'case'     => false,
-				'orderby'  => '',
-				'order'    => 'asc',
-				'catalogs' => array(),
-				'projects' => array(),
-				'page'     => 1,
-				'per_page' => 50,
-			)
-		);
+		$wpdb = self::wpdb();
 
 		list( $where, $params ) = self::filter_conditions( $args );
 		$order                  = 's.catalog_id, s.position';
 		$order_params           = array();
 
-		$terms = self::parse_terms( (string) $args['search'] );
+		$terms = self::parse_terms( $args['search'] );
 		if ( $terms ) {
-			list( $sql, $values, $fields ) = self::scope_condition( $terms, (string) $args['scope'], ! empty( $args['case'] ) );
+			list( $sql, $values, $fields ) = self::scope_condition( $terms, $args['scope'], $args['case'] );
 
 			$where[]                          = $sql;
 			$params                           = array_merge( $params, $values );
@@ -372,7 +376,7 @@ CREATE TABLE {$strings} (
 		}
 
 		// A column order replaces relevance.
-		$column_order = self::column_order( (string) $args['orderby'], (string) $args['order'] );
+		$column_order = self::column_order( $args['orderby'], $args['order'] );
 		if ( '' !== $column_order ) {
 			$order        = $column_order;
 			$order_params = array();
@@ -384,8 +388,8 @@ CREATE TABLE {$strings} (
 		$count_sql = "SELECT COUNT(*) {$from}";
 		$total     = (int) $wpdb->get_var( $params ? $wpdb->prepare( $count_sql, $params ) : $count_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 
-		$per_page = max( 1, (int) $args['per_page'] );
-		$offset   = ( max( 1, (int) $args['page'] ) - 1 ) * $per_page;
+		$per_page = max( 1, $args['per_page'] );
+		$offset   = ( max( 1, $args['page'] ) - 1 ) * $per_page;
 		$sql      = "SELECT s.*, c.project_id, c.path, c.name AS catalog_name, c.plural_forms {$from} ORDER BY {$order} LIMIT %d OFFSET %d";
 		/**
 		 * The strings' rows, with their catalogs' columns.
@@ -407,23 +411,26 @@ CREATE TABLE {$strings} (
 	 *
 	 * @param array $args Search arguments, see search().
 	 * @return array SQL conditions and their placeholder values.
+	 * @phpstan-param array<string, mixed> $args
+	 * @phpstan-return array{0: list<string>, 1: list<string>}
 	 */
 	public static function filter_conditions( array $args ) {
 		$where  = array( '1=1' );
 		$params = array();
 		if ( ! empty( $args['projects'] ) ) {
-			$where[] = 'c.project_id IN (' . implode( ',', array_fill( 0, count( $args['projects'] ), '%s' ) ) . ')';
-			$params  = array_values( $args['projects'] );
+			$params  = Translation_Lookup_Input::to_list( $args['projects'] );
+			$where[] = 'c.project_id IN (' . implode( ',', array_fill( 0, count( $params ), '%s' ) ) . ')';
 		}
 		if ( ! empty( $args['catalogs'] ) ) {
-			$where[] = 's.catalog_id IN (' . implode( ',', array_map( 'intval', $args['catalogs'] ) ) . ')';
+			// Numbers only, so they cannot inject SQL.
+			$where[] = 's.catalog_id IN (' . implode( ',', array_map( 'intval', Translation_Lookup_Input::to_list( $args['catalogs'] ) ) ) . ')';
 		}
 		$filters = array(
 			'comment' => "s.comments <> ''",
 			'context' => "s.context <> ''",
 			'plural'  => "s.plural <> ''",
 		);
-		foreach ( isset( $args['with'] ) ? (array) $args['with'] : array() as $with ) {
+		foreach ( isset( $args['with'] ) ? Translation_Lookup_Input::to_list( $args['with'] ) : array() as $with ) {
 			if ( isset( $filters[ $with ] ) ) {
 				$where[] = $filters[ $with ];
 			}
@@ -441,6 +448,7 @@ CREATE TABLE {$strings} (
 	 * @param bool     $case_sensitive  Whether the search is case sensitive.
 	 * @return array SQL condition, its values, and the fields that rank the
 	 *               results.
+	 * @phpstan-return array{0: string, 1: list<string>, 2: list<string>}
 	 */
 	public static function scope_condition( array $terms, $scope, $case_sensitive ) {
 		$groups = array(
@@ -473,6 +481,7 @@ CREATE TABLE {$strings} (
 	 * @param bool     $case_sensitive   Case sensitive: LIKE BINARY compares bytes, so
 	 *                         it is case and accent sensitive.
 	 * @return array SQL condition and its values.
+	 * @phpstan-return array{0: string, 1: list<string>}
 	 */
 	public static function terms_condition( array $terms, array $fields, $case_sensitive ) {
 		$like   = $case_sensitive ? 'LIKE BINARY' : 'LIKE';
@@ -496,6 +505,7 @@ CREATE TABLE {$strings} (
 	 * @param string[] $terms  Terms.
 	 * @param string[] $fields Columns that rank.
 	 * @return array ORDER BY expression and its values.
+	 * @phpstan-return array{0: string, 1: list<string>}
 	 */
 	public static function relevance_order( array $terms, array $fields ) {
 		$phrase = implode( ' ', $terms );

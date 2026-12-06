@@ -13,6 +13,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Registers the abilities.
+ *
+ * @phpstan-import-type Project from Translation_Lookup_Projects
+ * @phpstan-import-type Sync_Log from Translation_Lookup_Sync
  */
 class Translation_Lookup_Abilities {
 
@@ -171,6 +174,7 @@ class Translation_Lookup_Abilities {
 	 * Ability: Search translations.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, mixed>
 	 */
 	protected static function ability_search_strings() {
 		return array(
@@ -262,6 +266,7 @@ class Translation_Lookup_Abilities {
 	 * Ability: List projects.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, mixed>
 	 */
 	protected static function ability_list_projects() {
 		return array(
@@ -295,6 +300,7 @@ class Translation_Lookup_Abilities {
 	 * Ability: Find projects.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, mixed>
 	 */
 	protected static function ability_find_projects() {
 		return array(
@@ -336,6 +342,7 @@ class Translation_Lookup_Abilities {
 	 * Ability: List the languages of a project.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, mixed>
 	 */
 	protected static function ability_list_languages() {
 		return array(
@@ -376,6 +383,7 @@ class Translation_Lookup_Abilities {
 	 * Ability: Add a project.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, mixed>
 	 */
 	protected static function ability_add_project() {
 		return array(
@@ -423,6 +431,7 @@ class Translation_Lookup_Abilities {
 	 * Ability: Remove a project.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, mixed>
 	 */
 	protected static function ability_remove_project() {
 		return array(
@@ -456,6 +465,7 @@ class Translation_Lookup_Abilities {
 	 * Ability: Sync now.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, mixed>
 	 */
 	protected static function ability_sync() {
 		return array(
@@ -485,6 +495,7 @@ class Translation_Lookup_Abilities {
 	 * Ability: Get the sync status.
 	 *
 	 * @return array
+	 * @phpstan-return array<string, mixed>
 	 */
 	protected static function ability_get_sync_status() {
 		return array(
@@ -569,7 +580,8 @@ class Translation_Lookup_Abilities {
 				'per_page'       => 20,
 			)
 		);
-		$projects = '' !== $args['project'] ? array( sanitize_key( $args['project'] ) ) : array();
+		$project  = sanitize_key( Translation_Lookup_Input::to_string( $args['project'] ) );
+		$projects = '' !== $project ? array( $project ) : array();
 		return Translation_Lookup_REST::query(
 			array(
 				'search'   => Translation_Lookup_REST::sanitize_search( $args['search'] ),
@@ -578,10 +590,10 @@ class Translation_Lookup_Abilities {
 				'case'     => (bool) $args['case_sensitive'],
 				'orderby'  => in_array( $args['orderby'], Translation_Lookup_REST::SORTS, true ) ? $args['orderby'] : '',
 				'order'    => 'desc' === $args['order'] ? 'desc' : 'asc',
-				'catalog'  => (int) $args['catalog_id'],
+				'catalog'  => (int) Translation_Lookup_Input::to_string( $args['catalog_id'] ),
 				'projects' => $projects,
-				'page'     => (int) $args['page'],
-				'per_page' => (int) $args['per_page'],
+				'page'     => (int) Translation_Lookup_Input::to_string( $args['page'] ),
+				'per_page' => (int) Translation_Lookup_Input::to_string( $args['per_page'] ),
 			)
 		);
 	}
@@ -655,8 +667,8 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function install_params( array $args ) {
 		return array(
-			'provider' => isset( $args['provider'] ) ? (string) $args['provider'] : '',
-			'base'     => isset( $args['base_url'] ) ? (string) $args['base_url'] : '',
+			'provider' => Translation_Lookup_Input::to_string( $args['provider'] ?? '' ),
+			'base'     => Translation_Lookup_Input::to_string( $args['base_url'] ?? '' ),
 		);
 	}
 
@@ -668,7 +680,7 @@ class Translation_Lookup_Abilities {
 	 */
 	public static function find_projects( $input = array() ) {
 		$args = self::args( $input, array( 'query' => '' ) );
-		if ( mb_strlen( trim( (string) $args['query'] ) ) < 2 ) {
+		if ( mb_strlen( trim( Translation_Lookup_Input::to_string( $args['query'] ) ) ) < 2 ) {
 			return new WP_Error( 'translation_lookup_query', __( 'Type at least two characters.', 'translation-lookup' ) );
 		}
 		return self::editor_request(
@@ -752,7 +764,7 @@ class Translation_Lookup_Abilities {
 	 */
 	public static function remove_project( $input = array() ) {
 		$args   = self::args( $input, array( 'id' => '' ) );
-		$id     = sanitize_key( $args['id'] );
+		$id     = sanitize_key( Translation_Lookup_Input::to_string( $args['id'] ) );
 		$manual = Translation_Lookup_Projects::get_manual();
 		if ( ! isset( $manual[ $id ] ) ) {
 			$message = isset( Translation_Lookup_Projects::get_block()[ $id ] )
@@ -770,12 +782,13 @@ class Translation_Lookup_Abilities {
 	 *
 	 * @param array $log Log.
 	 * @return array
+	 * @phpstan-param Sync_Log $log
 	 */
 	protected static function format_log( array $log ) {
 		return array(
-			'time'      => empty( $log['time'] ) ? null : gmdate( 'c', (int) $log['time'] ),
-			'completed' => ! empty( $log['completed'] ),
-			'messages'  => array_values( (array) ( $log['messages'] ?? array() ) ),
+			'time'      => $log['time'] ? gmdate( 'c', $log['time'] ) : null,
+			'completed' => $log['completed'],
+			'messages'  => $log['messages'],
 		);
 	}
 

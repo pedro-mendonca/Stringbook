@@ -11,6 +11,8 @@ defined( 'ABSPATH' ) || exit;
  * GET /wp-json/translation-lookup/v1/strings
  *
  * @phpstan-import-type String_Row from Translation_Lookup_DB
+ * @phpstan-import-type Search_Args from Translation_Lookup_DB
+ * @phpstan-import-type Project from Translation_Lookup_Projects
  */
 class Translation_Lookup_REST {
 
@@ -149,6 +151,7 @@ class Translation_Lookup_REST {
 	 *
 	 * @param mixed $value Options: a comma-separated string or a list.
 	 * @return string[]
+	 * @phpstan-return list<string>
 	 */
 	public static function sanitize_with( $value ) {
 		$list = array_map( 'sanitize_key', Translation_Lookup_Input::to_list( $value ) );
@@ -163,6 +166,11 @@ class Translation_Lookup_REST {
 	 * @return string[]|null Null when the rule is missing or cannot be read.
 	 */
 	public static function plural_examples( $header ) {
+		/**
+		 * Examples already worked out in this request, by header.
+		 *
+		 * @var array<string, list<string>|null> $cache
+		 */
 		static $cache = array();
 		if ( isset( $cache[ $header ] ) || array_key_exists( $header, $cache ) ) {
 			return $cache[ $header ];
@@ -281,6 +289,7 @@ class Translation_Lookup_REST {
 	 * @param array $args search, scope, with, case, orderby, order, catalog,
 	 *                    projects, allowed, page, per_page.
 	 * @return array { total, page, pages, items }
+	 * @phpstan-param array<string, mixed> $args
 	 */
 	public static function query( array $args ) {
 		$search   = self::search_args( $args );
@@ -311,26 +320,32 @@ class Translation_Lookup_REST {
 	 * @param array $args search, scope, with, case, orderby, order, catalog,
 	 *                    allowed, projects, page, per_page.
 	 * @return array
+	 * @phpstan-param array<string, mixed> $args
+	 * @phpstan-return Search_Args
 	 */
 	public static function search_args( array $args ) {
 		$args += array(
+			'search'   => '',
+			'scope'    => 'any',
 			'with'     => array(),
 			'orderby'  => '',
 			'order'    => 'asc',
 			'catalog'  => 0,
 			'projects' => array(),
+			'page'     => 1,
+			'per_page' => 50,
 		);
 		return array(
-			'search'   => $args['search'],
-			'scope'    => $args['scope'],
-			'with'     => $args['with'],
+			'search'   => Translation_Lookup_Input::to_string( $args['search'] ),
+			'scope'    => Translation_Lookup_Input::to_string( $args['scope'] ),
+			'with'     => self::sanitize_with( $args['with'] ),
 			'case'     => ! empty( $args['case'] ),
-			'orderby'  => $args['orderby'],
-			'order'    => $args['order'],
+			'orderby'  => Translation_Lookup_Input::to_string( $args['orderby'] ),
+			'order'    => Translation_Lookup_Input::to_string( $args['order'] ),
 			'catalogs' => self::catalog_filter( $args ),
-			'projects' => $args['projects'],
-			'page'     => max( 1, (int) $args['page'] ),
-			'per_page' => min( self::MAX_PER_PAGE, max( 1, (int) $args['per_page'] ) ),
+			'projects' => array_values( array_filter( Translation_Lookup_Input::to_list( $args['projects'] ) ) ),
+			'page'     => max( 1, (int) Translation_Lookup_Input::to_string( $args['page'] ) ),
+			'per_page' => min( self::MAX_PER_PAGE, max( 1, (int) Translation_Lookup_Input::to_string( $args['per_page'] ) ) ),
 		);
 	}
 
@@ -345,7 +360,7 @@ class Translation_Lookup_REST {
 	public static function format_row( $row, $provider = null ) {
 		$has_link = $provider instanceof Translation_Lookup_Provider;
 		// $wpdb->prepare() stores NULL as '', so empty means none.
-		$or_null      = function ( $value ) {
+		$or_null      = function ( ?string $value ) {
 			return '' !== (string) $value ? $value : null;
 		};
 		$translations = json_decode( $row->translations, true );
@@ -373,10 +388,12 @@ class Translation_Lookup_REST {
 	 *
 	 * @param array $args Query arguments.
 	 * @return int[] Empty for all.
+	 * @phpstan-param array<string, mixed> $args
+	 * @phpstan-return list<int>
 	 */
 	public static function catalog_filter( array $args ) {
 		$allowed = isset( $args['allowed'] ) && is_array( $args['allowed'] ) ? $args['allowed'] : null;
-		$catalog = (int) $args['catalog'];
+		$catalog = (int) Translation_Lookup_Input::to_string( $args['catalog'] ?? 0 );
 		if ( $catalog ) {
 			// A catalog outside the allowed ones matches nothing (id 0).
 			return null === $allowed || in_array( $catalog, $allowed, true ) ? array( $catalog ) : array( 0 );

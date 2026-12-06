@@ -22,6 +22,13 @@ defined( 'ABSPATH' ) || exit;
  * Each platform extends this class: Translation_Lookup_Provider_GlotPress
  * now, others later. An instance works on one project; the editor's searches
  * only need its base_url.
+ *
+ * @phpstan-import-type Project from Translation_Lookup_Projects
+ * @phpstan-type Provider_Project array{base_url: string, path: string, locale: string, options: array<string>, subprojects: bool, provider?: string, label?: string}
+ * @phpstan-type Option_Field array{label: string, default: string, pattern: string}
+ * @phpstan-type Catalog_Info array{path: string, name: string, last_modified: string, language: string, wp_locale: string, translated_count: int, total_count: int}
+ * @phpstan-type Language array{locale: string, options: array<string>, name: string, wp_locale: string, percent: int}
+ * @phpstan-type Search_Result array{path: string, name: string, type: string, local: string}
  */
 abstract class Translation_Lookup_Provider {
 
@@ -39,6 +46,7 @@ abstract class Translation_Lookup_Provider {
 	 * Project being read, as Translation_Lookup_Projects stores it.
 	 *
 	 * @var array
+	 * @phpstan-var Provider_Project
 	 */
 	protected $project;
 
@@ -47,6 +55,7 @@ abstract class Translation_Lookup_Provider {
 	 *
 	 * @param array $project Project, or at least its base_url for the
 	 *                       editor's searches.
+	 * @phpstan-param array{base_url?: string, path?: string, locale?: string, options?: array<string>, subprojects?: bool, provider?: string, label?: string} $project
 	 */
 	public function __construct( array $project ) {
 		$this->project = $project + array(
@@ -62,6 +71,7 @@ abstract class Translation_Lookup_Provider {
 	 * The providers, keyed by id.
 	 *
 	 * @return string[] Class names keyed by provider id.
+	 * @phpstan-return array<string, class-string<Translation_Lookup_Provider>>
 	 */
 	public static function providers() {
 		/**
@@ -75,7 +85,13 @@ abstract class Translation_Lookup_Provider {
 			'translation_lookup_providers',
 			array( Translation_Lookup_Provider_GlotPress::ID => 'Translation_Lookup_Provider_GlotPress' )
 		);
-		return array_filter( $providers, array( __CLASS__, 'is_provider_class' ) );
+		$valid     = array();
+		foreach ( $providers as $id => $class_name ) {
+			if ( self::is_provider_class( $class_name ) ) {
+				$valid[ (string) $id ] = $class_name;
+			}
+		}
+		return $valid;
 	}
 
 	/**
@@ -84,6 +100,7 @@ abstract class Translation_Lookup_Provider {
 	 *
 	 * @param mixed $class_name Value from the filter.
 	 * @return bool
+	 * @phpstan-assert-if-true class-string<Translation_Lookup_Provider> $class_name
 	 */
 	public static function is_provider_class( $class_name ) {
 		return is_string( $class_name ) && is_subclass_of( $class_name, __CLASS__ );
@@ -103,6 +120,7 @@ abstract class Translation_Lookup_Provider {
 	 *
 	 * @param string $id Provider id; '' for the default one.
 	 * @return string|null Null when there is no such provider.
+	 * @phpstan-return class-string<Translation_Lookup_Provider>|null
 	 */
 	public static function class_of( $id ) {
 		$providers = self::providers();
@@ -115,19 +133,14 @@ abstract class Translation_Lookup_Provider {
 	 *
 	 * @param array $project Project; its provider, or the default one.
 	 * @return Translation_Lookup_Provider|WP_Error
+	 * @phpstan-param Project $project
 	 */
 	public static function for_project( array $project ) {
-		$class_name = self::class_of( $project['provider'] ?? '' );
+		$class_name = self::class_of( $project['provider'] );
 		if ( null === $class_name ) {
 			return new WP_Error( 'translation_lookup_provider', __( 'Unknown translation platform.', 'translation-lookup' ) );
 		}
-		/**
-		 * One of the classes providers() checked.
-		 *
-		 * @var Translation_Lookup_Provider $provider
-		 */
-		$provider = new $class_name( $project );
-		return $provider;
+		return new $class_name( $project );
 	}
 
 	/**
@@ -147,8 +160,8 @@ abstract class Translation_Lookup_Provider {
 	 * @return bool
 	 */
 	public static function matches( $text, $query ) {
-		$fold = function ( $value ) {
-			return strtolower( remove_accents( (string) $value ) );
+		$fold = function ( string $value ) {
+			return strtolower( remove_accents( $value ) );
 		};
 		return false !== strpos( $fold( $text ), $fold( $query ) );
 	}
@@ -183,6 +196,7 @@ abstract class Translation_Lookup_Provider {
 	 * for each.
 	 *
 	 * @return array[] Keyed by option name: { label, default, pattern }.
+	 * @phpstan-return array<string, Option_Field>
 	 */
 	public static function option_fields() {
 		return array();
@@ -196,13 +210,15 @@ abstract class Translation_Lookup_Provider {
 	 *
 	 * @param array $definition Raw definition, with options in "options".
 	 * @return array Options.
+	 * @phpstan-param array<mixed> $definition
+	 * @phpstan-return array<string, string>
 	 */
 	public static function sanitize_options( array $definition ) {
 		$raw     = isset( $definition['options'] ) && is_array( $definition['options'] ) ? $definition['options'] : array();
 		$options = array();
 		foreach ( static::option_fields() as $name => $field ) {
 			$value            = strtolower( trim( Translation_Lookup_Input::to_string( $raw[ $name ] ?? '' ) ) );
-			$options[ $name ] = '' !== $value ? $value : (string) $field['default'];
+			$options[ $name ] = '' !== $value ? $value : $field['default'];
 		}
 		return $options;
 	}
@@ -212,10 +228,11 @@ abstract class Translation_Lookup_Provider {
 	 *
 	 * @param array $options Options, from sanitize_options().
 	 * @return string Message; empty when they are valid.
+	 * @phpstan-param array<string> $options
 	 */
 	public static function validate_options( array $options ) {
 		foreach ( static::option_fields() as $name => $field ) {
-			if ( ! preg_match( '/' . $field['pattern'] . '/', (string) ( $options[ $name ] ?? '' ) ) ) {
+			if ( ! preg_match( '/' . $field['pattern'] . '/', $options[ $name ] ?? '' ) ) {
 				/* translators: %s: option name, such as Set. */
 				return sprintf( __( 'invalid %s.', 'translation-lookup' ), strtolower( $field['label'] ) );
 			}
@@ -228,9 +245,10 @@ abstract class Translation_Lookup_Provider {
 	 *
 	 * @param array $project Project.
 	 * @return bool
+	 * @phpstan-param Project $project
 	 */
 	public function is_install_of( array $project ) {
-		return ( $project['provider'] ?? '' ) === static::ID && ( $project['base_url'] ?? '' ) === $this->project['base_url'];
+		return static::ID === $project['provider'] && $project['base_url'] === $this->project['base_url'];
 	}
 
 	/**
@@ -239,7 +257,7 @@ abstract class Translation_Lookup_Provider {
 	 * @return string
 	 */
 	public function language_code() {
-		return implode( '/', array_merge( array( $this->project['locale'] ), array_values( (array) $this->project['options'] ) ) );
+		return implode( '/', array_merge( array( $this->project['locale'] ), array_values( $this->project['options'] ) ) );
 	}
 
 	// Downloading.
@@ -251,6 +269,7 @@ abstract class Translation_Lookup_Provider {
 	 *                          wp_locale, translated_count, total_count },
 	 *                          where last_modified is '' and the counts 0
 	 *                          when the platform does not say.
+	 * @phpstan-return list<Catalog_Info>|WP_Error
 	 */
 	abstract public function resolve_catalogs();
 
@@ -300,6 +319,7 @@ abstract class Translation_Lookup_Provider {
 	 * @param string $query Search, at least two characters.
 	 * @return array { results: [{ path, name, type, local }] keyed by path,
 	 *               errors: string[] }
+	 * @phpstan-return array{results: array<string, Search_Result>, errors: list<string>}
 	 */
 	abstract public function search( $query );
 
@@ -309,6 +329,7 @@ abstract class Translation_Lookup_Provider {
 	 * @param string $path Project path.
 	 * @return array[]|WP_Error List of { locale, options, name, wp_locale,
 	 *                          percent }, sorted by name.
+	 * @phpstan-return list<Language>|WP_Error
 	 */
 	abstract public function languages( $path );
 

@@ -16,6 +16,15 @@ defined( 'ABSPATH' ) || exit;
  * A project is a GlotPress project, optionally with its sub-projects, in one
  * locale and translation set (the "set" option). Each project or sub-project
  * that has that translation set is a catalog.
+ *
+ * @phpstan-import-type Project from Translation_Lookup_Projects
+ * @phpstan-import-type Catalog_Info from Translation_Lookup_Provider
+ * @phpstan-import-type Language from Translation_Lookup_Provider
+ * @phpstan-import-type Search_Result from Translation_Lookup_Provider
+ * @phpstan-type GP_Sub array{path: string, name: string}
+ * @phpstan-type GP_Set array{locale: string, slug: string, name: string, wp_locale: string, percent: int}
+ * @phpstan-type GP_Level array{sub_projects: list<GP_Sub>, sets: list<GP_Set>}
+ * @phpstan-type Dir_Item array{slug: string, name: string}
  */
 class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider {
 
@@ -85,6 +94,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *
 	 * @param array $options Options.
 	 * @return string
+	 * @phpstan-param array<string> $options
 	 */
 	public static function validate_options( array $options ) {
 		return '' !== parent::validate_options( $options ) ? __( 'invalid translation set slug.', 'translation-lookup' ) : '';
@@ -126,6 +136,15 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 		return self::is_wporg( $this->project['base_url'] ) ? self::path_type( $path ) : 'other';
 	}
 
+	/**
+	 * The project's translation set.
+	 *
+	 * @return string
+	 */
+	protected function set() {
+		return $this->project['options']['set'] ?? 'default';
+	}
+
 	// Links.
 
 	/**
@@ -135,7 +154,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @return string
 	 */
 	public function catalog_url( $path ) {
-		return $this->project['base_url'] . '/projects/' . $path . '/' . $this->project['locale'] . '/' . $this->project['options']['set'] . '/';
+		return $this->project['base_url'] . '/projects/' . $path . '/' . $this->project['locale'] . '/' . $this->set() . '/';
 	}
 
 	/**
@@ -153,7 +172,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	public function title_url( $has_root ) {
 		$project = $this->project;
 		if ( self::is_wporg( $project['base_url'] ) ) {
-			return $project['base_url'] . '/locale/' . $project['locale'] . '/' . $project['options']['set'] . '/' . $project['path'] . '/';
+			return $project['base_url'] . '/locale/' . $project['locale'] . '/' . $this->set() . '/' . $project['path'] . '/';
 		}
 		return $has_root ? $this->catalog_url( $project['path'] ) : $project['base_url'] . '/projects/' . $project['path'] . '/';
 	}
@@ -187,6 +206,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *
 	 * @param string $query Search.
 	 * @return array { results, errors }
+	 * @phpstan-return array{results: array<string, Search_Result>, errors: list<string>}
 	 */
 	public function search( $query ) {
 		$base    = $this->project['base_url'];
@@ -210,6 +230,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *
 	 * @param string $path Project path.
 	 * @return array[]|WP_Error
+	 * @phpstan-return list<Language>|WP_Error
 	 */
 	public function languages( $path ) {
 		$base  = $this->project['base_url'];
@@ -223,6 +244,14 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 			$sets  = is_wp_error( $first ) ? array() : $first['sets'];
 		}
 		return array_map(
+			/**
+			 * One language from a translation set.
+			 *
+			 * @param array $set Translation set.
+			 * @return array
+			 * @phpstan-param GP_Set $set
+			 * @phpstan-return Language
+			 */
 			function ( $set ) {
 				return array(
 					'locale'    => $set['locale'],
@@ -246,6 +275,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *                          wp_locale, translated_count, total_count }
 	 *                          where last_modified is '' when the API did not
 	 *                          say, and the counts are 0.
+	 * @phpstan-return list<Catalog_Info>|WP_Error
 	 */
 	public function resolve_catalogs() {
 		$queue    = array( $this->project['path'] );
@@ -268,9 +298,9 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 				continue;
 			}
 
-			$set = $this->find_set( isset( $data['translation_sets'] ) ? $data['translation_sets'] : array() );
+			$set = $this->find_set( $data['translation_sets'] ?? array() );
 			if ( $set ) {
-				$catalogs[] = self::catalog_row( $path, isset( $names[ $path ] ) ? $names[ $path ] : '', $set );
+				$catalogs[] = self::catalog_row( $path, $names[ $path ] ?? '', $set );
 			}
 
 			if ( $this->project['subprojects'] && ! empty( $data['sub_projects'] ) ) {
@@ -287,7 +317,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 					/* translators: 1: locale, 2: translation set slug, 3: project path. */
 					__( 'No translation set %1$s/%2$s found in %3$s.', 'translation-lookup' ),
 					$this->project['locale'],
-					$this->project['options']['set'],
+					$this->set(),
 					$this->project['path']
 				)
 			);
@@ -336,13 +366,15 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @param array  $set  Translation set from the API, empty when unknown.
 	 * @return array { path, name, last_modified, language, wp_locale,
 	 *               translated_count, total_count }
+	 * @phpstan-param array<mixed> $set
+	 * @phpstan-return Catalog_Info
 	 */
 	public static function catalog_row( $path, $name, array $set ) {
-		$text  = function ( $key, $length ) use ( $set ) {
-			return isset( $set[ $key ] ) && is_string( $set[ $key ] ) ? substr( $set[ $key ], 0, $length ) : '';
+		$text  = function ( string $key, int $length ) use ( $set ) {
+			return isset( $set[ $key ] ) && is_string( $set[ $key ] ) ? (string) substr( $set[ $key ], 0, $length ) : '';
 		};
-		$count = function ( $key ) use ( $set ) {
-			return isset( $set[ $key ] ) ? max( 0, (int) $set[ $key ] ) : 0;
+		$count = function ( string $key ) use ( $set ) {
+			return max( 0, (int) Translation_Lookup_Input::to_string( $set[ $key ] ?? 0 ) );
 		};
 		return array(
 			'path'             => $path,
@@ -358,17 +390,20 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Active sub-projects not seen yet, with their names.
 	 *
-	 * @param array $subs Sub-projects from the API.
+	 * @param mixed $subs Sub-projects from the API.
 	 * @param array $seen Paths already visited, as keys.
 	 * @return array Names keyed by path.
+	 * @phpstan-param array<string, true> $seen
+	 * @phpstan-return array<string, string>
 	 */
-	public static function sub_project_names( array $subs, array $seen ) {
+	public static function sub_project_names( $subs, array $seen ) {
 		$names = array();
-		foreach ( $subs as $sub ) {
-			if ( empty( $sub['path'] ) || ( isset( $sub['active'] ) && ! $sub['active'] ) || isset( $seen[ $sub['path'] ] ) ) {
+		foreach ( is_array( $subs ) ? $subs : array() as $sub ) {
+			$path = is_array( $sub ) ? Translation_Lookup_Input::to_string( $sub['path'] ?? '' ) : '';
+			if ( '' === $path || ( isset( $sub['active'] ) && ! $sub['active'] ) || isset( $seen[ $path ] ) ) {
 				continue;
 			}
-			$names[ $sub['path'] ] = isset( $sub['name'] ) ? (string) $sub['name'] : '';
+			$names[ $path ] = Translation_Lookup_Input::to_string( $sub['name'] ?? '' );
 		}
 		return $names;
 	}
@@ -376,12 +411,13 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Picks the project's locale and set from a GlotPress project's translation sets.
 	 *
-	 * @param array $sets Translation sets from the API.
+	 * @param mixed $sets Translation sets from the API.
 	 * @return array|null
+	 * @phpstan-return array<mixed>|null
 	 */
-	protected function find_set( array $sets ) {
-		foreach ( $sets as $set ) {
-			if ( isset( $set['locale'], $set['slug'] ) && $set['locale'] === $this->project['locale'] && $set['slug'] === $this->project['options']['set'] ) {
+	protected function find_set( $sets ) {
+		foreach ( is_array( $sets ) ? $sets : array() as $set ) {
+			if ( is_array( $set ) && isset( $set['locale'], $set['slug'] ) && $set['locale'] === $this->project['locale'] && $set['slug'] === $this->set() ) {
 				return $set;
 			}
 		}
@@ -393,6 +429,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *
 	 * @param string $endpoint Path after the base URL.
 	 * @return array|WP_Error
+	 * @phpstan-return array<mixed>|WP_Error
 	 */
 	protected function get_json( $endpoint ) {
 		$url      = $this->project['base_url'] . $endpoint;
@@ -410,7 +447,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
-		$code = wp_remote_retrieve_response_code( $response );
+		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 200 !== $code || ! is_array( $data ) ) {
 			/* translators: 1: HTTP status code, 2: URL. */
@@ -427,6 +464,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @param string $base  GlotPress URL.
 	 * @param string $query Search.
 	 * @return array[] Results keyed by path.
+	 * @phpstan-return array<string, Search_Result>
 	 */
 	protected static function search_tree( $base, $query ) {
 		$results = array();
@@ -448,6 +486,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *
 	 * @param string $base GlotPress URL.
 	 * @return array[] { path, name }.
+	 * @phpstan-return list<GP_Sub>
 	 */
 	protected static function tree_candidates( $base ) {
 		$roots = self::fetch_level( $base, '' );
@@ -479,6 +518,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *
 	 * @param string $query Search.
 	 * @return array results (keyed by path) and errors (messages).
+	 * @phpstan-return array{results: array<string, Search_Result>, errors: list<string>}
 	 */
 	protected static function search_wporg( $query ) {
 		$searches = array( array( 'search', $query ) );
@@ -521,12 +561,13 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @param string $base Base URL.
 	 * @param string $path Path, '' for the root.
 	 * @return array|WP_Error { sub_projects: [{path,name}], sets: [{locale,slug,name,wp_locale,percent}] }
+	 * @phpstan-return GP_Level|WP_Error
 	 */
 	protected static function fetch_level( $base, $path ) {
 		$cache_key = 'translation_lookup_gp_' . md5( $base . '|' . $path );
 		$cached    = get_transient( $cache_key );
 		if ( is_array( $cached ) ) {
-			return $cached;
+			return self::cached_level( $cached );
 		}
 
 		$data = self::fetch_json( $base . '/api/projects/' . ( '' === $path ? '' : $path . '/' ) );
@@ -540,10 +581,46 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	}
 
 	/**
+	 * A level read back from the cache, with the type of each field.
+	 *
+	 * @param array $cached Result of parse_level(), as stored.
+	 * @return array
+	 * @phpstan-param array<mixed> $cached
+	 * @phpstan-return GP_Level
+	 */
+	public static function cached_level( array $cached ) {
+		$level = array(
+			'sub_projects' => array(),
+			'sets'         => array(),
+		);
+		foreach ( is_array( $cached['sub_projects'] ?? null ) ? $cached['sub_projects'] : array() as $sub ) {
+			if ( is_array( $sub ) ) {
+				$level['sub_projects'][] = array(
+					'path' => Translation_Lookup_Input::to_string( $sub['path'] ?? '' ),
+					'name' => Translation_Lookup_Input::to_string( $sub['name'] ?? '' ),
+				);
+			}
+		}
+		foreach ( is_array( $cached['sets'] ?? null ) ? $cached['sets'] : array() as $set ) {
+			if ( is_array( $set ) ) {
+				$level['sets'][] = array(
+					'locale'    => Translation_Lookup_Input::to_string( $set['locale'] ?? '' ),
+					'slug'      => Translation_Lookup_Input::to_string( $set['slug'] ?? '' ),
+					'name'      => Translation_Lookup_Input::to_string( $set['name'] ?? '' ),
+					'wp_locale' => Translation_Lookup_Input::to_string( $set['wp_locale'] ?? '' ),
+					'percent'   => (int) Translation_Lookup_Input::to_string( $set['percent'] ?? 0 ),
+				);
+			}
+		}
+		return $level;
+	}
+
+	/**
 	 * Fetches a GlotPress API URL and decodes its JSON.
 	 *
 	 * @param string $url URL.
 	 * @return array|WP_Error Decoded data.
+	 * @phpstan-return array<mixed>|WP_Error
 	 */
 	protected static function fetch_json( $url ) {
 		$response = wp_safe_remote_get(
@@ -588,37 +665,41 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Normalises one level of the GlotPress projects API.
 	 *
-	 * @param array $data Decoded API answer. The root answers with a plain
+	 * @param mixed $data Decoded API answer. The root answers with a plain
 	 *                    list of projects.
 	 * @return array { sub_projects: [{path,name}], sets: [{locale,slug,name,wp_locale,percent}] }
+	 * @phpstan-return GP_Level
 	 */
 	public static function parse_level( $data ) {
+		$data = is_array( $data ) ? $data : array();
 		$subs = wp_is_numeric_array( $data ) ? $data : array();
 		if ( isset( $data['sub_projects'] ) ) {
 			$subs = $data['sub_projects'];
 		}
 		return array(
 			'sub_projects' => self::parse_sub_projects( $subs ),
-			'sets'         => self::parse_sets( isset( $data['translation_sets'] ) ? $data['translation_sets'] : array() ),
+			'sets'         => self::parse_sets( $data['translation_sets'] ?? array() ),
 		);
 	}
 
 	/**
 	 * Active sub-projects with a path.
 	 *
-	 * @param array $subs Sub-projects, as the API gives them.
+	 * @param mixed $subs Sub-projects, as the API gives them.
 	 * @return array[] List of { path, name }.
+	 * @phpstan-return list<GP_Sub>
 	 */
 	public static function parse_sub_projects( $subs ) {
 		$result = array();
-		foreach ( (array) $subs as $sub ) {
-			if ( empty( $sub['path'] ) || ( isset( $sub['active'] ) && ! $sub['active'] ) ) {
+		foreach ( is_array( $subs ) ? $subs : array() as $sub ) {
+			$path = is_array( $sub ) ? Translation_Lookup_Input::to_string( $sub['path'] ?? '' ) : '';
+			if ( '' === $path || ( isset( $sub['active'] ) && ! $sub['active'] ) ) {
 				continue;
 			}
-			$name     = ! empty( $sub['name'] ) ? $sub['name'] : $sub['path'];
+			$name     = Translation_Lookup_Input::to_string( $sub['name'] ?? '' );
 			$result[] = array(
-				'path' => (string) $sub['path'],
-				'name' => html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' ),
+				'path' => $path,
+				'name' => html_entity_decode( '' !== $name ? $name : $path, ENT_QUOTES, 'UTF-8' ),
 			);
 		}
 		return $result;
@@ -627,21 +708,23 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Translation sets with a locale and a slug, sorted by name.
 	 *
-	 * @param array $sets Translation sets, as the API gives them.
+	 * @param mixed $sets Translation sets, as the API gives them.
 	 * @return array[] List of { locale, slug, name, wp_locale, percent }.
+	 * @phpstan-return list<GP_Set>
 	 */
 	public static function parse_sets( $sets ) {
 		$result = array();
-		foreach ( (array) $sets as $set ) {
-			if ( empty( $set['locale'] ) || empty( $set['slug'] ) ) {
+		foreach ( is_array( $sets ) ? $sets : array() as $set ) {
+			if ( ! is_array( $set ) || empty( $set['locale'] ) || empty( $set['slug'] ) ) {
 				continue;
 			}
+			$locale   = Translation_Lookup_Input::to_string( $set['locale'] );
 			$result[] = array(
-				'locale'    => (string) $set['locale'],
-				'slug'      => (string) $set['slug'],
-				'name'      => (string) ( $set['name'] ?? $set['locale'] ),
-				'wp_locale' => (string) ( $set['wp_locale'] ?? '' ),
-				'percent'   => (int) ( $set['percent_translated'] ?? 0 ),
+				'locale'    => $locale,
+				'slug'      => Translation_Lookup_Input::to_string( $set['slug'] ),
+				'name'      => Translation_Lookup_Input::to_string( $set['name'] ?? $locale ),
+				'wp_locale' => Translation_Lookup_Input::to_string( $set['wp_locale'] ?? '' ),
+				'percent'   => (int) Translation_Lookup_Input::to_string( $set['percent_translated'] ?? 0 ),
 			);
 		}
 		usort(
@@ -662,12 +745,13 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *                      also the author), slug (exact) or author
 	 *                      (WordPress.org username).
 	 * @return array[]|WP_Error List of { slug, name }.
+	 * @phpstan-return list<Dir_Item>|WP_Error
 	 */
 	protected static function search_directory( $type, $query, $mode = 'search' ) {
 		$cache_key = 'translation_lookup_dir_' . md5( $type . '|' . $mode . '|' . strtolower( $query ) );
 		$cached    = get_transient( $cache_key );
 		if ( is_array( $cached ) ) {
-			return array_filter( $cached, 'is_array' );
+			return self::directory_items( $cached );
 		}
 
 		$response = wp_safe_remote_get( self::directory_url( $type, $query, $mode ), array( 'timeout' => 15 ) );
@@ -735,6 +819,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @param mixed  $data Decoded body.
 	 * @return array|null List, empty when no plugin or theme has the slug;
 	 *                    null when the answer is not usable.
+	 * @phpstan-return array<mixed>|null
 	 */
 	public static function directory_list( $type, $mode, $code, $data ) {
 		if ( 'slug' === $mode && 404 === $code ) {
@@ -755,16 +840,19 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *
 	 * @param array $items Plugins or themes, as the API gives them.
 	 * @return array[] List of { slug, name }.
+	 * @phpstan-param array<mixed> $items
+	 * @phpstan-return list<Dir_Item>
 	 */
 	public static function directory_items( $items ) {
 		$result = array();
 		foreach ( $items as $item ) {
-			if ( empty( $item['slug'] ) ) {
+			if ( ! is_array( $item ) || empty( $item['slug'] ) ) {
 				continue;
 			}
-			$name     = (string) ( $item['name'] ?? $item['slug'] );
+			$slug     = Translation_Lookup_Input::to_string( $item['slug'] );
+			$name     = Translation_Lookup_Input::to_string( $item['name'] ?? $slug );
 			$result[] = array(
-				'slug' => sanitize_key( $item['slug'] ),
+				'slug' => sanitize_key( $slug ),
 				'name' => wp_strip_all_tags( html_entity_decode( $name, ENT_QUOTES, 'UTF-8' ) ),
 			);
 		}
