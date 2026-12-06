@@ -1,0 +1,22 @@
+[
+	{
+		"name": "WordPress",
+		"path": "wp",
+		"active": 1
+	},
+	{
+		"name": "Plugins",
+		"path": "wp-plugins",
+		"active": 1
+	},
+	{
+		"name": "Meta",
+		"path": "meta",
+		"active": 1
+	},
+	{
+		"name": "Archive",
+		"path": "archive",
+		"active": 0
+	}
+]

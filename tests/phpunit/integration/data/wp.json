@@ -1,0 +1,12 @@
+{
+	"name": "WordPress",
+	"path": "wp",
+	"sub_projects": [
+		{
+			"name": "Development",
+			"path": "wp/dev",
+			"active": 1
+		}
+	],
+	"translation_sets": []
+}

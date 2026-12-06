@@ -1,0 +1,17 @@
+{
+	"info": {
+		"page": 1,
+		"pages": 1,
+		"results": 2
+	},
+	"plugins": [
+		{
+			"slug": "translation-stats",
+			"name": "Translation Stats"
+		},
+		{
+			"slug": "dev-tools",
+			"name": "Dev &amp; <b>Tools</b>"
+		}
+	]
+}

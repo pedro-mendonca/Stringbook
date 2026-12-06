@@ -1,0 +1,12 @@
+{
+	"name": "Hello Dolly",
+	"path": "wp-plugins/hello-dolly",
+	"sub_projects": [
+		{
+			"name": "Stable (latest release)",
+			"path": "wp-plugins/hello-dolly/stable",
+			"active": 1
+		}
+	],
+	"translation_sets": []
+}

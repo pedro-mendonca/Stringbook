@@ -50,3 +50,4 @@ $wpdb->query( 'DELETE FROM ' . Translation_Lookup_DB::catalogs_table() ); // php
 
 // Load the base test case.
 require __DIR__ . '/class-translation-lookup-testcase.php';
+require __DIR__ . '/class-translation-lookup-redirect-exception.php';

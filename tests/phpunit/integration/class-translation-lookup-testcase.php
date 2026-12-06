@@ -25,7 +25,9 @@ abstract class Translation_Lookup_TestCase extends WP_UnitTestCase {
 
 	/**
 	 * Answers of the fake install, keyed by URL path: a file name in data/,
-	 * an HTTP status code, or a WP_Error.
+	 * an HTTP status code, or a WP_Error. The WordPress.org directory API has
+	 * one path for every search, so a key may add its action:
+	 * /plugins/info/1.2/?action=query_plugins.
 	 *
 	 * @var array
 	 */
@@ -80,7 +82,13 @@ abstract class Translation_Lookup_TestCase extends WP_UnitTestCase {
 		unset( $response );
 		$this->requests[] = $url;
 
-		$path   = (string) wp_parse_url( $url, PHP_URL_PATH );
+		$path  = (string) wp_parse_url( $url, PHP_URL_PATH );
+		$query = array();
+		wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		$action = isset( $query['action'] ) && is_string( $query['action'] ) ? $path . '?action=' . $query['action'] : '';
+		if ( '' !== $action && isset( $this->answers[ $action ] ) ) {
+			$path = $action;
+		}
 		$answer = isset( $this->answers[ $path ] ) ? $this->answers[ $path ] : 404;
 		if ( is_wp_error( $answer ) ) {
 			return $answer;
