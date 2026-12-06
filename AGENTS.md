@@ -119,7 +119,7 @@ tests/
 bin/install-wp-tests.sh                            Installs the WordPress test library for the integration tests.
 .wordpress-org/                                    WordPress.org icons, banners and screenshots (deployed by the workflows).
 .wordpress-org/blueprints/blueprint.json           Playground Live Preview: a page with the block (wp/dev in Portuguese, synced on setup, searching "%d note").
-design/                                            Design sources: banner.html; `npm run build:wordpress-org` renders it and .wordpress-org/icon.svg to the PNGs; not deployed, not in the zip.
+design/                                            Design sources: banner.html and social-preview.html (GitHub's social preview, uploaded by hand); `npm run build:wordpress-org` renders them and .wordpress-org/icon.svg to the PNGs; not deployed, not in the zip.
 .github/workflows/                                 CI: coding standards, static analysis, PHP/JS/e2e tests, Plugin Check, deploy.
 ```
 
