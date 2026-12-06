@@ -12,6 +12,7 @@ vendor
 
 # Files left out of the plugin zip.
 .distignore
+.pcpignore
 .editorconfig
 .gitattributes
 .gitignore

@@ -1,0 +1,48 @@
+# Plugin Check exclusions, for checking the development folder with
+# "Use .pcpignore custom exclusions" (or wp plugin check --use-pcpignore).
+# Keep in step with .distignore: these files are not in the plugin zip.
+# Paths start at the plugin root; a trailing slash marks a directory.
+
+# Directories.
+.git/
+.github/
+.wordpress-org/
+artifacts/
+bin/
+build-zip/
+coverage/
+design/
+node_modules/
+test-results/
+tests/
+vendor/
+
+# Files.
+.distignore
+.editorconfig
+.gitattributes
+.gitignore
+.nvmrc
+.phpcs-cache
+.phpunit.result.cache
+.stylelintrc.json
+.wp-env.json
+AGENTS.md
+CLAUDE.md
+README.md
+codecov.yml
+composer.json
+composer.lock
+coverage-integration.xml
+coverage.xml
+eslint.config.mjs
+package-lock.json
+package.json
+phpcompat.xml.dist
+phpcs.xml.dist
+phpmd.xml.dist
+phpstan.neon.dist
+phpunit-integration.xml.dist
+phpunit.xml.dist
+playwright.config.js
+vitest.config.mjs
