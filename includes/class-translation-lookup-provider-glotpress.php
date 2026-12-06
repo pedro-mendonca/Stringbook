@@ -17,10 +17,21 @@ defined( 'ABSPATH' ) || exit;
  * locale and translation set (the "set" option). Each project or sub-project
  * that has that translation set is a catalog.
  *
+ * The Api_* types below document the fields read from the answers, and only
+ * those: GlotPress sends more. They are not checked: another install or
+ * version may answer differently, so the code checks every field it reads
+ * (parse_level(), catalog_row(), directory_items()...). The fixtures in
+ * tests/phpunit/integration/data are real examples.
+ *
  * @phpstan-import-type Project from Translation_Lookup_Projects
  * @phpstan-import-type Catalog_Info from Translation_Lookup_Provider
  * @phpstan-import-type Language from Translation_Lookup_Provider
  * @phpstan-import-type Search_Result from Translation_Lookup_Provider
+ * @phpstan-type Api_Project array{name?: string, path?: string, active?: bool|int, sub_projects?: list<Api_Sub_Project>, translation_sets?: list<Api_Set>}
+ * @phpstan-type Api_Sub_Project array{name?: string, path?: string, active?: bool|int}
+ * @phpstan-type Api_Set array{name?: string, slug?: string, locale?: string, wp_locale?: string, last_modified?: string, current_count?: int, all_count?: int, percent_translated?: int}
+ * @phpstan-type Api_Directory array{plugins?: list<Api_Directory_Item>, themes?: list<Api_Directory_Item>}
+ * @phpstan-type Api_Directory_Item array{slug?: string, name?: string}
  * @phpstan-type GP_Sub array{path: string, name: string}
  * @phpstan-type GP_Set array{locale: string, slug: string, name: string, wp_locale: string, percent: int}
  * @phpstan-type GP_Level array{sub_projects: list<GP_Sub>, sets: list<GP_Set>}
@@ -363,7 +374,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 *
 	 * @param string $path Project path.
 	 * @param string $name Project name, '' when unknown.
-	 * @param array  $set  Translation set from the API, empty when unknown.
+	 * @param array  $set  Translation set from the API (Api_Set), empty when unknown.
 	 * @return array { path, name, last_modified, language, wp_locale,
 	 *               translated_count, total_count }
 	 * @phpstan-param array<mixed> $set
@@ -390,7 +401,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Active sub-projects not seen yet, with their names.
 	 *
-	 * @param mixed $subs Sub-projects from the API.
+	 * @param mixed $subs Sub-projects from the API (Api_Sub_Project list).
 	 * @param array $seen Paths already visited, as keys.
 	 * @return array Names keyed by path.
 	 * @phpstan-param array<string, true> $seen
@@ -411,7 +422,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Picks the project's locale and set from a GlotPress project's translation sets.
 	 *
-	 * @param mixed $sets Translation sets from the API.
+	 * @param mixed $sets Translation sets from the API (Api_Set list).
 	 * @return array|null
 	 * @phpstan-return array<mixed>|null
 	 */
@@ -665,8 +676,8 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Normalises one level of the GlotPress projects API.
 	 *
-	 * @param mixed $data Decoded API answer. The root answers with a plain
-	 *                    list of projects.
+	 * @param mixed $data Decoded API answer (Api_Project). The root answers
+	 *                    with a plain list of projects (Api_Sub_Project).
 	 * @return array { sub_projects: [{path,name}], sets: [{locale,slug,name,wp_locale,percent}] }
 	 * @phpstan-return GP_Level
 	 */
@@ -685,7 +696,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Active sub-projects with a path.
 	 *
-	 * @param mixed $subs Sub-projects, as the API gives them.
+	 * @param mixed $subs Sub-projects, as the API gives them (Api_Sub_Project list).
 	 * @return array[] List of { path, name }.
 	 * @phpstan-return list<GP_Sub>
 	 */
@@ -708,7 +719,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Translation sets with a locale and a slug, sorted by name.
 	 *
-	 * @param mixed $sets Translation sets, as the API gives them.
+	 * @param mixed $sets Translation sets, as the API gives them (Api_Set list).
 	 * @return array[] List of { locale, slug, name, wp_locale, percent }.
 	 * @phpstan-return list<GP_Set>
 	 */
@@ -816,7 +827,8 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @param string $type plugin or theme.
 	 * @param string $mode search, slug or author.
 	 * @param int    $code HTTP status code.
-	 * @param mixed  $data Decoded body.
+	 * @param mixed  $data Decoded body: Api_Directory for a search, one
+	 *                     Api_Directory_Item for a slug.
 	 * @return array|null List, empty when no plugin or theme has the slug;
 	 *                    null when the answer is not usable.
 	 * @phpstan-return array<mixed>|null
@@ -838,7 +850,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	/**
 	 * Slug and plain-text name of each plugin or theme.
 	 *
-	 * @param array $items Plugins or themes, as the API gives them.
+	 * @param array $items Plugins or themes, as the API gives them (Api_Directory_Item list).
 	 * @return array[] List of { slug, name }.
 	 * @phpstan-param array<mixed> $items
 	 * @phpstan-return list<Dir_Item>

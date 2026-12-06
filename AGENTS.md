@@ -166,6 +166,15 @@ limits.
   sub-projects with the JSON API `/api/projects/{path}/` (names, translation
   sets, `last_modified`, counts), at most `MAX_PROJECTS` projects.
 - It downloads `/projects/{path}/{locale}/{set}/export-translations/?format=po`.
+- Fields read from `/api/projects/{path}/` (GlotPress sends more): `name`,
+  `path`, `sub_projects[] {name, path, active}` and `translation_sets[]
+  {name, slug, locale, wp_locale, last_modified, current_count, all_count,
+  percent_translated}`. The root `/api/projects/` is a plain list of
+  projects. From the WordPress.org directory: `plugins[]`/`themes[]` (or one
+  item for a slug) with `slug` and `name`. The `Api_*` types in the class
+  docblock say the same; the code checks every field, since another install
+  may answer differently, and there are no GlotPress stubs, because the
+  plugin never runs GlotPress code.
 - Do **not** use the translation-set JSON API for strings: it returns 15
   strings per page and ignores `per_page`.
 - On translate.wordpress.org, `search()` finds plugins and themes in the
