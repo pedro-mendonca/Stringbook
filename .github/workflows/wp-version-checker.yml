@@ -8,6 +8,8 @@ on:
     - cron: '0 0 * * *'
 
 permissions:
+  # Reads readme.txt; a private repository gives no access to its contents otherwise.
+  contents: read
   issues: write
 
 jobs:
