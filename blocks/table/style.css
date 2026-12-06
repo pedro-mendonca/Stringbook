@@ -164,9 +164,12 @@
 }
 
 /*
- * Sortable headers: the whole cell is the click target. The button keeps
- * its natural size (stretching it with heights breaks in some browsers);
- * its ::after covers the cell. Hover and focus are shown on the cell.
+ * Sortable headers: the whole cell is the click target. The button is as
+ * wide as the cell, not as its text: a shrink-to-fit width can come out a
+ * fraction of a pixel short (Chrome on Windows, variable fonts), and the
+ * cells' overflow-wrap would then break the label before its last letter.
+ * Its height stays natural (stretching it breaks in some browsers); its
+ * ::after covers the cell. Hover and focus are shown on the cell.
  * Selectors are specific enough to beat themes' button styles.
  */
 .translation-lookup .translation-lookup-table {
@@ -189,7 +192,7 @@
 			display: inline-flex;
 			gap: 0.35em;
 			align-items: baseline;
-			width: auto;
+			width: 100%;
 			min-width: 0;
 			height: auto;
 			min-height: 0;
