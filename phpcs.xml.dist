@@ -61,13 +61,6 @@
 		</properties>
 	</rule>
 
-	<!-- The plugin keeps its data in its own tables, read and written with $wpdb. -->
-	<rule ref="WordPress.DB.DirectDatabaseQuery">
-		<exclude-pattern>includes/class-translation-lookup-db.php</exclude-pattern>
-		<exclude-pattern>includes/class-translation-lookup-block-projects.php</exclude-pattern>
-		<exclude-pattern>uninstall.php</exclude-pattern>
-	</rule>
-
 	<!-- The block's asset files have the names WordPress expects (*.asset.php). -->
 	<rule ref="WordPress.Files.FileName.NotHyphenatedLowercase">
 		<exclude-pattern>blocks/*/*.asset.php</exclude-pattern>

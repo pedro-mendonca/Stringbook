@@ -263,7 +263,7 @@ class Translation_Lookup_Sync {
 
 		// Disabled functions do not exist, so this does not warn where hosts turn it off.
 		if ( function_exists( 'set_time_limit' ) ) {
-			set_time_limit( 0 );
+			set_time_limit( 0 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- a sync downloads every changed catalog and can take minutes.
 		}
 		require_once ABSPATH . WPINC . '/pomo/po.php';
 

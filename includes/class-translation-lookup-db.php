@@ -7,6 +7,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// The plugin's data lives in its own tables, which only $wpdb can reach, and
+// their names come from $wpdb->prefix. Values always go through prepare().
+// Pages and searches read live rows; the sync replaces them.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery
+
 /**
  * Two tables: one row per catalog (a set of translations downloaded as one PO
  * file, see Translation_Lookup_Provider), one row per translated string.
@@ -142,8 +147,8 @@ CREATE TABLE {$strings} (
 	 */
 	public static function uninstall() {
 		$wpdb = self::wpdb();
-		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::strings_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::catalogs_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::strings_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::catalogs_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		delete_option( 'translation_lookup_db_version' );
 	}
 
@@ -167,7 +172,7 @@ CREATE TABLE {$strings} (
 		 *
 		 * @var Catalog_Row[] $rows
 		 */
-		$rows = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$rows = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		return self::sort_catalogs( $rows, array_keys( Translation_Lookup_Projects::get_all() ) );
 	}
 
@@ -209,7 +214,7 @@ CREATE TABLE {$strings} (
 		 *
 		 * @var Catalog_Row|null $row
 		 */
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE project_id = %s AND path = %s", $project_id, $path ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE project_id = %s AND path = %s", $project_id, $path ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		return $row;
 	}
 
@@ -254,10 +259,9 @@ CREATE TABLE {$strings} (
 			return;
 		}
 		$placeholders = implode( ',', array_fill( 0, count( $catalog_ids ), '%d' ) );
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names and a list of %d placeholders.
-		$wpdb->query( (string) $wpdb->prepare( 'DELETE FROM ' . self::strings_table() . " WHERE catalog_id IN ({$placeholders})", $catalog_ids ) );
-		$wpdb->query( (string) $wpdb->prepare( 'DELETE FROM ' . self::catalogs_table() . " WHERE id IN ({$placeholders})", $catalog_ids ) );
-		// phpcs:enable
+		// Table names and a list of %d placeholders.
+		$wpdb->query( (string) $wpdb->prepare( 'DELETE FROM ' . self::strings_table() . " WHERE catalog_id IN ({$placeholders})", $catalog_ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+		$wpdb->query( (string) $wpdb->prepare( 'DELETE FROM ' . self::catalogs_table() . " WHERE id IN ({$placeholders})", $catalog_ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 	}
 
 	/**
@@ -386,7 +390,7 @@ CREATE TABLE {$strings} (
 		$catalogs  = self::catalogs_table();
 		$from      = "FROM {$strings} s INNER JOIN {$catalogs} c ON c.id = s.catalog_id WHERE " . implode( ' AND ', $where );
 		$count_sql = "SELECT COUNT(*) {$from}";
-		$total     = (int) $wpdb->get_var( $params ? $wpdb->prepare( $count_sql, $params ) : $count_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$total     = (int) $wpdb->get_var( $params ? $wpdb->prepare( $count_sql, $params ) : $count_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		$per_page = max( 1, $args['per_page'] );
 		$offset   = ( max( 1, $args['page'] ) - 1 ) * $per_page;
@@ -396,7 +400,7 @@ CREATE TABLE {$strings} (
 		 *
 		 * @var String_Row[] $rows
 		 */
-		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $params, $order_params, array( $per_page, $offset ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $params, $order_params, array( $per_page, $offset ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		return array(
 			'total' => $total,
