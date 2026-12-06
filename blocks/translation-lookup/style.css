@@ -228,13 +228,22 @@
 	}
 }
 
-.translation-lookup-sort-arrow {
-	font-size: 0.7em;
-	opacity: 0.35;
+/* Two triangles, centred on the label's line: faint, the sorted one solid. */
+.translation-lookup-sort-icon {
+	flex: none;
+	align-self: center;
+	width: 0.55em;
+	height: 0.88em;
+	fill: currentcolor;
 
-	.translation-lookup-sort.is-sorted &,
-	.translation-lookup-sortable:hover &,
-	.translation-lookup-sort:focus-visible & {
+	& path {
+		opacity: 0.35;
+	}
+
+	.translation-lookup-sortable:hover &:not(.is-asc, .is-desc) path,
+	.translation-lookup-sort:focus-visible &:not(.is-asc, .is-desc) path,
+	&.is-asc .translation-lookup-sort-asc,
+	&.is-desc .translation-lookup-sort-desc {
 		opacity: 0.9;
 	}
 }

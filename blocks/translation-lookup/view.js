@@ -17,6 +17,38 @@
 		return node;
 	}
 
+	/**
+	 * The sort icon of a column header: a triangle up and a triangle down,
+	 * the one of the current order solid (the CSS fades the others).
+	 *
+	 * @param {string} order 'asc', 'desc' or '' when the column is not sorted.
+	 * @return {SVGElement} The icon.
+	 */
+	function sortIcon( order ) {
+		var ns = 'http://www.w3.org/2000/svg';
+		var svg = document.createElementNS( ns, 'svg' );
+		svg.setAttribute(
+			'class',
+			'translation-lookup-sort-icon' + ( order ? ' is-' + order : '' )
+		);
+		svg.setAttribute( 'viewBox', '0 0 10 16' );
+		svg.setAttribute( 'aria-hidden', 'true' );
+		svg.setAttribute( 'focusable', 'false' );
+		[
+			[ 'asc', 'M1 7 5 2 9 7Z' ],
+			[ 'desc', 'M1 9 5 14 9 9Z' ],
+		].forEach( function ( triangle ) {
+			var path = document.createElementNS( ns, 'path' );
+			path.setAttribute(
+				'class',
+				'translation-lookup-sort-' + triangle[ 0 ]
+			);
+			path.setAttribute( 'd', triangle[ 1 ] );
+			svg.appendChild( path );
+		} );
+		return svg;
+	}
+
 	function format( template ) {
 		var args = Array.prototype.slice.call( arguments, 1 );
 		var i = 0;
@@ -469,13 +501,7 @@
 				)
 			: this.t.sortOff;
 		button.appendChild( document.createTextNode( label ) );
-		var arrow = el(
-			'span',
-			'translation-lookup-sort-arrow',
-			{ asc: '▲', desc: '▼' }[ order ] || '↕'
-		);
-		arrow.setAttribute( 'aria-hidden', 'true' );
-		button.appendChild( arrow );
+		button.appendChild( sortIcon( order ) );
 		button.addEventListener( 'click', function () {
 			self.sort.value = next;
 			self.focusSort = key;
