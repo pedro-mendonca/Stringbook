@@ -92,6 +92,7 @@ uninstall.php                                      On every site of a network: r
 readme.txt                                         WordPress.org readme (user-facing docs).
 README.md                                          Developer guide: hooks, REST, abilities, providers, development.
 includes/
+  class-translation-lookup-input.php               to_string()/to_list(): values of unknown type ($_GET, REST, options, filters) as strings and lists.
   class-translation-lookup-provider.php            Abstract provider: registry (filter), the methods every platform implements.
   class-translation-lookup-provider-glotpress.php  GlotPress: API walk, PO export, links, editor searches (and the wp.org directories).
   class-translation-lookup-projects.php            Project options: get/merge/normalize/sanitize/validate, keys, allowed hosts.

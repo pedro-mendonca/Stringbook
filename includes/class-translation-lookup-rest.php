@@ -126,33 +126,32 @@ class Translation_Lookup_REST {
 	/**
 	 * Keeps leading and trailing spaces out of the search but nothing else.
 	 *
-	 * @param string $value Raw search.
+	 * @param mixed $value Raw search.
 	 * @return string
 	 */
 	public static function sanitize_search( $value ) {
-		return trim( wp_check_invalid_utf8( (string) $value ) );
+		return trim( wp_check_invalid_utf8( Translation_Lookup_Input::to_string( $value ) ) );
 	}
 
 	/**
 	 * A known scope.
 	 *
-	 * @param string $value Scope.
+	 * @param mixed $value Scope.
 	 * @return string
 	 */
 	public static function sanitize_scope( $value ) {
-		$value = sanitize_key( (string) $value );
+		$value = sanitize_key( Translation_Lookup_Input::to_string( $value ) );
 		return in_array( $value, self::SCOPES, true ) ? $value : 'any';
 	}
 
 	/**
 	 * Known "with" options from a comma-separated list or an array.
 	 *
-	 * @param string|string[] $value Options.
+	 * @param mixed $value Options: a comma-separated string or a list.
 	 * @return string[]
 	 */
 	public static function sanitize_with( $value ) {
-		$list = is_array( $value ) ? $value : explode( ',', (string) $value );
-		$list = array_map( 'sanitize_key', $list );
+		$list = array_map( 'sanitize_key', Translation_Lookup_Input::to_list( $value ) );
 		return array_values( array_intersect( self::WITH, $list ) );
 	}
 
@@ -212,7 +211,7 @@ class Translation_Lookup_REST {
 	public static function get_strings( WP_REST_Request $request ) {
 		$projects = self::parse_projects( $request['projects'] );
 		$allowed  = self::parse_include( $request['include'], $projects );
-		if ( ( '' !== trim( (string) $request['projects'] ) && ! $projects ) || array() === $allowed ) {
+		if ( ( '' !== trim( implode( ',', Translation_Lookup_Input::to_list( $request['projects'] ) ) ) && ! $projects ) || array() === $allowed ) {
 			// Asked for projects that no longer exist: nothing, rather than everything.
 			$result = array(
 				'total' => 0,
@@ -247,24 +246,23 @@ class Translation_Lookup_REST {
 	/**
 	 * Keeps only the ids of projects on the site.
 	 *
-	 * @param string|array $value Comma-separated ids or a list.
+	 * @param mixed $value Comma-separated ids or a list.
 	 * @return string[]
 	 */
 	public static function parse_projects( $value ) {
-		$ids = is_array( $value ) ? $value : explode( ',', (string) $value );
-		$ids = array_filter( array_map( 'sanitize_key', $ids ) );
+		$ids = array_filter( array_map( 'sanitize_key', Translation_Lookup_Input::to_list( $value ) ) );
 		return array_values( array_intersect( $ids, array_keys( Translation_Lookup_Projects::get_all() ) ) );
 	}
 
 	/**
 	 * Turns "project id|catalog path" pairs into catalog ids.
 	 *
-	 * @param string   $value    Comma-separated pairs.
+	 * @param mixed    $value    Comma-separated pairs.
 	 * @param string[] $projects Projects the request is limited to.
 	 * @return int[]|null Catalog ids, or null when no pairs were given.
 	 */
 	public static function parse_include( $value, array $projects ) {
-		$pairs = array_filter( array_map( 'trim', explode( ',', (string) $value ) ) );
+		$pairs = array_filter( array_map( 'trim', explode( ',', Translation_Lookup_Input::to_string( $value ) ) ) );
 		if ( ! $pairs ) {
 			return null;
 		}
@@ -383,6 +381,6 @@ class Translation_Lookup_REST {
 			// A catalog outside the allowed ones matches nothing (id 0).
 			return null === $allowed || in_array( $catalog, $allowed, true ) ? array( $catalog ) : array( 0 );
 		}
-		return null === $allowed ? array() : $allowed;
+		return null === $allowed ? array() : array_values( array_filter( $allowed, 'is_int' ) );
 	}
 }

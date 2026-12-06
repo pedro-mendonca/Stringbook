@@ -667,7 +667,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 		$cache_key = 'translation_lookup_dir_' . md5( $type . '|' . $mode . '|' . strtolower( $query ) );
 		$cached    = get_transient( $cache_key );
 		if ( is_array( $cached ) ) {
-			return $cached;
+			return array_filter( $cached, 'is_array' );
 		}
 
 		$response = wp_safe_remote_get( self::directory_url( $type, $query, $mode ), array( 'timeout' => 15 ) );

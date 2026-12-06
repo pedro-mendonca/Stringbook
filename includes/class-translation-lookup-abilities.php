@@ -631,7 +631,8 @@ class Translation_Lookup_Abilities {
 	 *
 	 * @param callable $callback Callback.
 	 * @param array    $params   Request parameters.
-	 * @return mixed|WP_Error
+	 * @return array|WP_Error The response's data; an empty array when it is
+	 *                        not an array.
 	 */
 	protected static function editor_request( $callback, array $params ) {
 		$request = new WP_REST_Request( 'GET' );
@@ -642,7 +643,8 @@ class Translation_Lookup_Abilities {
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
-		return $response instanceof WP_REST_Response ? $response->get_data() : $response;
+		$data = $response instanceof WP_REST_Response ? $response->get_data() : $response;
+		return is_array( $data ) ? $data : array();
 	}
 
 	/**

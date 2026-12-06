@@ -201,7 +201,7 @@ abstract class Translation_Lookup_Provider {
 		$raw     = isset( $definition['options'] ) && is_array( $definition['options'] ) ? $definition['options'] : array();
 		$options = array();
 		foreach ( static::option_fields() as $name => $field ) {
-			$value            = strtolower( trim( (string) ( $raw[ $name ] ?? '' ) ) );
+			$value            = strtolower( trim( Translation_Lookup_Input::to_string( $raw[ $name ] ?? '' ) ) );
 			$options[ $name ] = '' !== $value ? $value : (string) $field['default'];
 		}
 		return $options;

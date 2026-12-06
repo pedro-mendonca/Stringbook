@@ -127,7 +127,7 @@ class Translation_Lookup_Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'translation-lookup' ), 403 );
 		}
-		$id = isset( $_GET['project'] ) ? sanitize_key( wp_unslash( $_GET['project'] ) ) : '';
+		$id = isset( $_GET['project'] ) && is_string( $_GET['project'] ) ? sanitize_key( wp_unslash( $_GET['project'] ) ) : '';
 		check_admin_referer( 'translation_lookup_sync_project_' . $id );
 		Translation_Lookup_Sync::run( true, $id );
 		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE . '&translation_lookup_synced=1' ) );
@@ -179,7 +179,7 @@ class Translation_Lookup_Admin {
 	 * @return WP_REST_Response|WP_Error { completed, messages[{level, message}] }
 	 */
 	public static function rest_sync_project( WP_REST_Request $request ) {
-		$id = (string) $request['id'];
+		$id = Translation_Lookup_Input::to_string( $request['id'] );
 		if ( ! Translation_Lookup_Projects::get( $id ) ) {
 			return new WP_Error( 'translation_lookup_not_found', __( 'This project no longer exists.', 'translation-lookup' ), array( 'status' => 404 ) );
 		}
@@ -199,7 +199,7 @@ class Translation_Lookup_Admin {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public static function rest_remove_project( WP_REST_Request $request ) {
-		$id      = (string) $request['id'];
+		$id      = Translation_Lookup_Input::to_string( $request['id'] );
 		$project = Translation_Lookup_Projects::get( $id );
 		if ( ! $project || ! Translation_Lookup_Projects::remove_manual( $id ) ) {
 			return new WP_Error( 'translation_lookup_not_found', __( 'This project no longer exists.', 'translation-lookup' ), array( 'status' => 404 ) );
@@ -223,7 +223,7 @@ class Translation_Lookup_Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'translation-lookup' ), 403 );
 		}
-		$id = isset( $_GET['project'] ) ? sanitize_key( wp_unslash( $_GET['project'] ) ) : '';
+		$id = isset( $_GET['project'] ) && is_string( $_GET['project'] ) ? sanitize_key( wp_unslash( $_GET['project'] ) ) : '';
 		check_admin_referer( 'translation_lookup_remove_project_' . $id );
 		$removed = Translation_Lookup_Projects::remove_manual( $id );
 		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE . '&translation_lookup_removed=' . ( $removed ? '1' : '0' ) ) );
@@ -379,7 +379,7 @@ class Translation_Lookup_Admin {
 			'sync'     => __( 'Synchronisation', 'translation-lookup' ),
 			'advanced' => __( 'Advanced', 'translation-lookup' ),
 		);
-		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$tab  = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'projects';
 		?>
 		<div class="wrap">
@@ -633,7 +633,7 @@ class Translation_Lookup_Admin {
 	protected static function render_sync_status() {
 		$catalogs  = Translation_Lookup_DB::get_catalogs();
 		$projects  = Translation_Lookup_Projects::get_all();
-		$date_time = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+		$date_time = Translation_Lookup_Input::to_string( get_option( 'date_format' ) ) . ' ' . Translation_Lookup_Input::to_string( get_option( 'time_format' ) );
 		?>
 		<div id="translation-lookup-sync-status" class="translation-lookup-section">
 			<h2><?php esc_html_e( 'Status', 'translation-lookup' ); ?></h2>

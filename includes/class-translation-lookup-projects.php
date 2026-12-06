@@ -51,7 +51,7 @@ class Translation_Lookup_Projects {
 	 */
 	public static function get_manual() {
 		$projects = get_option( self::OPTION, array() );
-		return is_array( $projects ) ? $projects : array();
+		return is_array( $projects ) ? array_filter( $projects, 'is_array' ) : array();
 	}
 
 	/**
@@ -80,7 +80,7 @@ class Translation_Lookup_Projects {
 	 */
 	public static function get_block() {
 		$projects = get_option( self::BLOCK_OPTION, array() );
-		return is_array( $projects ) ? $projects : array();
+		return is_array( $projects ) ? array_filter( $projects, 'is_array' ) : array();
 	}
 
 	/**
@@ -299,7 +299,7 @@ class Translation_Lookup_Projects {
 
 		foreach ( $rows as $key => $row ) {
 			$project = self::sanitize_row( $row );
-			if ( ! $project ) {
+			if ( ! $project || ! is_array( $row ) ) {
 				continue; // Removed or empty "add" row.
 			}
 
@@ -406,9 +406,7 @@ class Translation_Lookup_Projects {
 	 */
 	public static function allowed_hosts() {
 		$hosts = get_option( self::HOSTS_OPTION, null );
-		if ( null === $hosts ) {
-			$hosts = self::default_hosts();
-		}
+		$hosts = null === $hosts ? self::default_hosts() : Translation_Lookup_Input::to_list( $hosts );
 		/**
 		 * Filters the addresses the plugin may download translations from.
 		 *
@@ -446,13 +444,13 @@ class Translation_Lookup_Projects {
 	 * @return string[]
 	 */
 	public static function sanitize_hosts( $value ) {
-		$lines = is_array( $value ) ? $value : preg_split( '/[\s,]+/', (string) $value );
+		$lines = is_array( $value ) ? $value : preg_split( '/[\s,]+/', Translation_Lookup_Input::to_string( $value ) );
 		if ( false === $lines ) {
 			$lines = array();
 		}
 		$addresses = array();
 		foreach ( $lines as $line ) {
-			$address = self::address( (string) $line );
+			$address = self::address( Translation_Lookup_Input::to_string( $line ) );
 			if ( '' !== $address ) {
 				$addresses[] = $address;
 			}

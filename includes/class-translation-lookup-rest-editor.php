@@ -202,7 +202,7 @@ class Translation_Lookup_REST_Editor {
 		if ( is_wp_error( $provider ) ) {
 			return $provider;
 		}
-		$query = trim( sanitize_text_field( $request['q'] ) );
+		$query = trim( sanitize_text_field( Translation_Lookup_Input::to_string( $request['q'] ) ) );
 		$local = self::search_local( $provider, $query );
 		$found = $provider->search( $query );
 
@@ -339,11 +339,11 @@ class Translation_Lookup_REST_Editor {
 	protected static function request_project( WP_REST_Request $request, $path ) {
 		$project = Translation_Lookup_Projects::clean(
 			array(
-				'provider'    => (string) $request['provider'],
-				'base_url'    => (string) $request['base'],
+				'provider'    => Translation_Lookup_Input::to_string( $request['provider'] ),
+				'base_url'    => Translation_Lookup_Input::to_string( $request['base'] ),
 				// clean() needs a path; the searches have none.
 				'path'        => '' !== $path ? $path : '-',
-				'locale'      => (string) $request['locale'],
+				'locale'      => Translation_Lookup_Input::to_string( $request['locale'] ),
 				'options'     => is_array( $request['options'] ) ? $request['options'] : array(),
 				'subprojects' => true,
 			)
@@ -361,11 +361,11 @@ class Translation_Lookup_REST_Editor {
 	/**
 	 * Validates a project path.
 	 *
-	 * @param string $path Path.
+	 * @param mixed $path Path.
 	 * @return string|WP_Error
 	 */
 	protected static function check_path( $path ) {
-		$path = strtolower( trim( (string) $path, '/ ' ) );
+		$path = strtolower( trim( Translation_Lookup_Input::to_string( $path ), '/ ' ) );
 		if ( ! Translation_Lookup_Projects::is_valid_path( $path ) ) {
 			return new WP_Error( 'translation_lookup_path', __( 'Invalid project path.', 'translation-lookup' ), array( 'status' => 400 ) );
 		}

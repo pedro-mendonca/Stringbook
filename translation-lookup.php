@@ -22,6 +22,7 @@ define( 'TRANSLATION_LOOKUP_FILE', __FILE__ );
 define( 'TRANSLATION_LOOKUP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TRANSLATION_LOOKUP_URL', plugin_dir_url( __FILE__ ) );
 
+require_once TRANSLATION_LOOKUP_DIR . 'includes/class-translation-lookup-input.php';
 require_once TRANSLATION_LOOKUP_DIR . 'includes/class-translation-lookup-db.php';
 require_once TRANSLATION_LOOKUP_DIR . 'includes/class-translation-lookup-provider.php';
 require_once TRANSLATION_LOOKUP_DIR . 'includes/class-translation-lookup-provider-glotpress.php';

@@ -280,7 +280,7 @@ class Translation_Lookup_Block {
 					printf(
 						/* translators: %s: date. */
 						esc_html__( 'Last updated on %s', 'translation-lookup' ),
-						'<time datetime="' . esc_attr( gmdate( 'c', $details['updated'] ) ) . '">' . esc_html( (string) wp_date( get_option( 'date_format' ), $details['updated'] ) ) . '</time>'
+						'<time datetime="' . esc_attr( gmdate( 'c', $details['updated'] ) ) . '">' . esc_html( (string) wp_date( Translation_Lookup_Input::to_string( get_option( 'date_format' ) ), $details['updated'] ) ) . '</time>'
 					);
 					?>
 				</span>
@@ -552,12 +552,24 @@ class Translation_Lookup_Block {
 	 * A parameter of the page URL, unslashed. Callers sanitize it.
 	 *
 	 * @param string $name     Parameter name.
-	 * @param mixed  $fallback Value when it is missing.
-	 * @return mixed
+	 * @param string $fallback Value when it is missing.
+	 * @return string Unsanitized; '' when it is a list.
 	 */
 	protected static function query_arg( $name, $fallback = '' ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only, sanitized by the callers.
-		return isset( $_GET[ $name ] ) ? wp_unslash( $_GET[ $name ] ) : $fallback;
+		return isset( $_GET[ $name ] ) ? Translation_Lookup_Input::to_string( wp_unslash( $_GET[ $name ] ) ) : $fallback;
+	}
+
+	/**
+	 * A list parameter of the page's URL, such as lookup_with[]=comment, or
+	 * a comma-separated one.
+	 *
+	 * @param string $name Parameter.
+	 * @return string[] Unsanitized; empty when it is missing.
+	 */
+	protected static function query_list( $name ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only, sanitized by the callers.
+		return isset( $_GET[ $name ] ) ? Translation_Lookup_Input::to_list( wp_unslash( $_GET[ $name ] ) ) : array();
 	}
 
 	/**
@@ -574,8 +586,8 @@ class Translation_Lookup_Block {
 		$param         = self::param_prefix( $attributes );
 		$enabled_withs = array_values( array_intersect( Translation_Lookup_REST::WITH, isset( $attributes['withOptions'] ) ? (array) $attributes['withOptions'] : Translation_Lookup_REST::WITH ) );
 		$allow_case    = self::flag( $attributes, 'allowCase' );
-		$with          = Translation_Lookup_REST::sanitize_with( self::query_arg( $param . '_with' ) );
-		$catalog       = absint( self::query_arg( $param . '_project', 0 ) );
+		$with          = Translation_Lookup_REST::sanitize_with( self::query_list( $param . '_with' ) );
+		$catalog       = absint( self::query_arg( $param . '_project', '0' ) );
 		if ( ! in_array( $catalog, array_map( 'intval', wp_list_pluck( $catalogs, 'id' ) ), true ) ) {
 			$catalog = 0;
 		}
@@ -587,8 +599,8 @@ class Translation_Lookup_Block {
 			'allow_case'    => $allow_case,
 			'case'          => $allow_case && ! empty( self::query_arg( $param . '_case' ) ),
 			'project'       => $catalog,
-			'page'          => max( 1, absint( self::query_arg( $param . '_page', 1 ) ) ),
-		) + self::scope_state( $attributes, $param ) + self::sort_state( $attributes, $param, $catalogs ) + self::page_size( $attributes, absint( self::query_arg( $param . '_per_page', 0 ) ) );
+			'page'          => max( 1, absint( self::query_arg( $param . '_page', '1' ) ) ),
+		) + self::scope_state( $attributes, $param ) + self::sort_state( $attributes, $param, $catalogs ) + self::page_size( $attributes, absint( self::query_arg( $param . '_per_page', '0' ) ) );
 	}
 
 	/**

@@ -70,7 +70,7 @@ class Translation_Lookup_Sync {
 	 * @return string A key of frequencies().
 	 */
 	public static function frequency() {
-		$frequency = get_option( self::FREQUENCY_OPTION, 'daily' );
+		$frequency = Translation_Lookup_Input::to_string( get_option( self::FREQUENCY_OPTION, 'daily' ) );
 		return isset( self::frequencies()[ $frequency ] ) ? $frequency : 'daily';
 	}
 
