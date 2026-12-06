@@ -470,7 +470,7 @@ The workflows in `.github/workflows` run on pushes and pull requests to `main` a
 * **Coding Standards:** PHPCS, PHP compatibility, ESLint, Stylelint, Markdownlint.
 * **Static Analysis:** PHPStan on PHP 7.4 to 8.6.
 * **PHP Tests:** the unit tests on every supported PHP version; the integration tests on WordPress 6.5
-  to 7.2 and trunk, PHP 7.4 to 8.6, MySQL and MariaDB, single site and multisite, with coverage to
+  to 7.1 and trunk, PHP 7.4 to 8.6, MySQL and MariaDB, single site and multisite, with coverage to
   Codecov.
 * **JavaScript Unit Tests** and **End-to-end Tests**.
 * **WP Plugin Check**.

@@ -100,8 +100,7 @@ jobs:
           - '6.8'
           - '6.9' # The first version with the Abilities API.
           - '7.0'
-          - '7.1'
-          - '7.2' # Latest version.
+          - '7.1' # Latest version. 7.2, not released yet, is tested as trunk.
 
         include:
 
