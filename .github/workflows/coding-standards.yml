@@ -2,7 +2,7 @@ name: Coding Standards
 
 on:
   pull_request:
-    branches: [ master, dev ]
+    branches: [ main, dev ]
     paths: &paths
       # Any change to a PHP, JavaScript, CSS/SCSS or Markdown file should run checks.
       - '**.js'
@@ -21,7 +21,7 @@ on:
       # Changes to workflow files should always verify all workflows are successful.
       - '.github/workflows/*.yml'
   push:
-    branches: [ master, dev ]
+    branches: [ main, dev ]
     paths: *paths
   # Allows you to run this workflow manually from the Actions tab.
   workflow_dispatch:

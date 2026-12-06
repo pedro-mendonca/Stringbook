@@ -4,9 +4,9 @@ on:
   # Run on all the pull requests, to always upload the current JavaScript coverage of the pull request to Codecov.
   # Without it, Codecov compares an older coverage of the branch with the target branch.
   pull_request:
-    branches: [ master, dev ]
+    branches: [ main, dev ]
   push:
-    branches: [ master, dev ]
+    branches: [ main, dev ]
     paths:
       # The JavaScript sources and tests.
       - 'blocks/**.js'

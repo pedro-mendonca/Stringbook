@@ -2,9 +2,9 @@ name: End-to-end Tests
 
 on:
   pull_request:
-    branches: [ master, dev ]
+    branches: [ main, dev ]
   push:
-    branches: [ master, dev ]
+    branches: [ main, dev ]
     paths:
       # The plugin code, assets and the end-to-end tests, with the fixtures they share with the integration tests.
       - '**.php'

@@ -9,7 +9,7 @@ Search translations from translate.wordpress.org, or any GlotPress install, on y
 [![PHP Tests](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/phpunit-tests.yml/badge.svg)](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/phpunit-tests.yml)
 [![JavaScript Unit Tests](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/js-unit-tests.yml/badge.svg)](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/js-unit-tests.yml)
 [![End-to-end Tests](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/e2e-tests.yml/badge.svg)](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/e2e-tests.yml)
-[![codecov](https://codecov.io/gh/pedro-mendonca/Translation-Lookup/branch/master/graph/badge.svg)](https://codecov.io/gh/pedro-mendonca/Translation-Lookup)
+[![codecov](https://codecov.io/gh/pedro-mendonca/Translation-Lookup/branch/main/graph/badge.svg)](https://codecov.io/gh/pedro-mendonca/Translation-Lookup)
 
 ## Description
 
@@ -463,7 +463,7 @@ npm run test:e2e
 
 ### Continuous integration
 
-The workflows in `.github/workflows` run on pushes and pull requests to `master` and `dev`:
+The workflows in `.github/workflows` run on pushes and pull requests to `main` and `dev`:
 
 * **Coding Standards:** PHPCS, PHP compatibility, ESLint, Stylelint, Markdownlint.
 * **Static Analysis:** PHPStan on PHP 7.4 to 8.6.
@@ -472,7 +472,7 @@ The workflows in `.github/workflows` run on pushes and pull requests to `master`
   Codecov.
 * **JavaScript Unit Tests** and **End-to-end Tests**.
 * **WP Plugin Check**.
-* **Deploy to WordPress.org** on tags, and **Plugin Asset/Readme Update** on `master`.
+* **Deploy to WordPress.org** on tags, and **Plugin Asset/Readme Update** on `main`.
 
 ### Building the zip
 

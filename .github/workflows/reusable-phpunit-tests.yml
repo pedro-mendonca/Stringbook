@@ -1,7 +1,7 @@
 ##
 # A reusable workflow that runs the PHPUnit integration tests (with WordPress) with the specified configuration.
 #
-# This workflow is used by `master` and `dev`.
+# This workflow is used by `main` and `dev`.
 ##
 name: Run PHPUnit tests
 
