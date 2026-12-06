@@ -181,7 +181,9 @@ class Test_Translation_Lookup_Admin_Integration extends Translation_Lookup_TestC
 		Translation_Lookup_Admin::enqueue( 'settings_page_' . Translation_Lookup_Admin::PAGE );
 		$this->assertTrue( wp_script_is( 'translation-lookup-admin' ) );
 		$this->assertTrue( wp_style_is( 'translation-lookup-admin' ) );
-		$this->assertStringContainsString( '"adminApi":"/translation-lookup/v1/admin/"', (string) wp_scripts()->get_data( 'translation-lookup-admin', 'data' ) );
+		// WordPress before 6.9 escapes the slashes.
+		$data = str_replace( '\\/', '/', (string) wp_scripts()->get_data( 'translation-lookup-admin', 'data' ) );
+		$this->assertStringContainsString( '"adminApi":"/translation-lookup/v1/admin/"', $data );
 	}
 
 	/**
