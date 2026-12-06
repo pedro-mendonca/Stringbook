@@ -2,6 +2,8 @@
 
 Search translations from translate.wordpress.org, or any GlotPress install, on your WordPress site.
 
+![Translation Lookup banner](./.wordpress-org/banner-1544x500.png)
+
 [![Coding Standards](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/coding-standards.yml/badge.svg)](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/coding-standards.yml)
 [![Static Analysis](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/static-analysis.yml)
 [![WP Plugin Check](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/plugin-check.yml/badge.svg)](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/plugin-check.yml)
