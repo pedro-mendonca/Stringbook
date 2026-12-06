@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<ruleset name="Translation Lookup">
+	<description>PHPCS rules for the Translation Lookup plugin.</description>
+
+	<!-- Files to check. -->
+	<file>.</file>
+
+	<!-- Exclude paths. -->
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/artifacts/*</exclude-pattern>
+	<exclude-pattern>*/build-zip/*</exclude-pattern>
+
+	<!-- Only scan PHP files. -->
+	<arg name="extensions" value="php"/>
+
+	<!-- The report types to print. -->
+	<arg name="report" value="summary,source,full"/>
+
+	<!-- Show sniff and progress. -->
+	<arg value="sp"/>
+
+	<!-- Strip the file paths down to the relevant bit. -->
+	<arg name="basepath" value="./"/>
+
+	<!-- Check up to 20 files simultaneously. -->
+	<arg name="parallel" value="20"/>
+
+	<!-- Cache the scan results and re-use those for unchanged files on the next scan. -->
+	<arg name="cache" value=".phpcs-cache"/>
+
+	<!-- Enable colors in report. -->
+	<arg name="colors"/>
+
+	<!-- The WordPress Coding Standards. -->
+	<rule ref="WordPress">
+		<properties>
+			<!-- The base test cases of the integration and unit tests, for the sniffs that check test classes. -->
+			<property name="custom_test_classes" type="array">
+				<element value="Translation_Lookup_TestCase"/>
+				<element value="Translation_Lookup_Unit_Test_Case"/>
+			</property>
+		</properties>
+	</rule>
+
+	<config name="minimum_wp_version" value="6.5"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="translation-lookup"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="translation_lookup"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- The plugin keeps its data in its own tables, read and written with $wpdb. -->
+	<rule ref="WordPress.DB.DirectDatabaseQuery">
+		<exclude-pattern>includes/class-translation-lookup-db.php</exclude-pattern>
+		<exclude-pattern>includes/class-translation-lookup-block-projects.php</exclude-pattern>
+		<exclude-pattern>uninstall.php</exclude-pattern>
+	</rule>
+
+	<!-- The block's asset files have the names WordPress expects (*.asset.php). -->
+	<rule ref="WordPress.Files.FileName.NotHyphenatedLowercase">
+		<exclude-pattern>blocks/*/*.asset.php</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.Commenting.FileComment.Missing">
+		<exclude-pattern>blocks/*/*.asset.php</exclude-pattern>
+	</rule>
+
+	<!-- The main plugin file also holds the small activation class. -->
+	<rule ref="WordPress.Files.FileName.InvalidClassFileName">
+		<exclude-pattern>translation-lookup.php</exclude-pattern>
+	</rule>
+
+	<!-- VariableAnalysis. -->
+	<rule ref="VariableAnalysis"/>
+
+	<!-- The tests: PHPUnit's naming, and test data that need not be escaped or prefixed. -->
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Security.EscapeOutput">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.Commenting.DocComment.MissingShort">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+</ruleset>

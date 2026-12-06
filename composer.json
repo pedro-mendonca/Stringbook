@@ -1,0 +1,100 @@
+{
+	"name": "pedro-mendonca/translation-lookup",
+	"description": "Search translations from translate.wordpress.org, or any GlotPress install, on your site: a local copy, kept in sync, shown in a block with search.",
+	"license": "GPL-2.0-or-later",
+	"homepage": "https://github.com/pedro-mendonca/Translation-Lookup",
+	"support": {
+		"issues": "https://github.com/pedro-mendonca/Translation-Lookup/issues",
+		"source": "https://github.com/pedro-mendonca/Translation-Lookup"
+	},
+	"type": "wordpress-plugin",
+	"require": {
+		"php": "^7.4 || ^8.0"
+	},
+	"require-dev": {
+		"10up/wp_mock": "^1.0",
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+		"ergebnis/composer-normalize": "^2.42",
+		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"phpmd/phpmd": "^2.15",
+		"phpstan/extension-installer": "^1.4",
+		"phpstan/phpstan": "^2.1",
+		"sirbrillig/phpcs-variable-analysis": "^2.11",
+		"szepeviktor/phpstan-wordpress": "^2.0",
+		"wp-coding-standards/wpcs": "^3.1",
+		"yoast/phpunit-polyfills": "^2.0 || ^3.0 || ^4.0"
+	},
+	"config": {
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true,
+			"ergebnis/composer-normalize": true,
+			"phpstan/extension-installer": true
+		},
+		"optimize-autoloader": true,
+		"platform": {
+			"php": "7.4"
+		}
+	},
+	"scripts": {
+		"compat:php": "phpcs -v --standard=phpcompat.xml.dist",
+		"format:php": "phpcbf -v --standard=phpcs.xml.dist",
+		"lint": [
+			"@lint:php",
+			"@compat:php",
+			"@lint:phpstan",
+			"@lint:phpmd",
+			"@lint:css",
+			"@lint:js",
+			"@lint:md:docs",
+			"@lint:pkg-json"
+		],
+		"lint:css": "npm run lint:css",
+		"lint:js": "npm run lint:js",
+		"lint:md:docs": "npm run lint:md:docs",
+		"lint:php": "phpcs -v --standard=phpcs.xml.dist",
+		"lint:phpmd": "phpmd translation-lookup.php,uninstall.php,includes text phpmd.xml.dist",
+		"lint:phpstan": "phpstan analyse -c phpstan.neon.dist --memory-limit=1G",
+		"lint:pkg-json": "npm run lint:pkg-json",
+		"phpcs-i": "phpcs -i",
+		"scripts-list": "composer run-script --list",
+		"test": "phpunit --colors=always",
+		"test:coverage": "phpunit --colors=always --coverage-clover coverage.xml",
+		"test:e2e": "npm run test:e2e",
+		"test:integration": "phpunit --colors=always -c phpunit-integration.xml.dist",
+		"test:integration:coverage": "phpunit --colors=always -c phpunit-integration.xml.dist --coverage-clover coverage-integration.xml",
+		"test:integration:multisite": [
+			"@putenv WP_MULTISITE=1",
+			"@test:integration"
+		],
+		"test:js": "npm run test:unit",
+		"zip": [
+			"rm -rf build-zip translation-lookup.zip",
+			"mkdir -p build-zip",
+			"rsync -rc --exclude-from=.distignore ./ build-zip/translation-lookup/",
+			"cd build-zip && zip -rq ../translation-lookup.zip translation-lookup",
+			"rm -rf build-zip"
+		]
+	},
+	"scripts-descriptions": {
+		"compat:php": "Runs the PHPCompatibilityWP code sniffer.",
+		"format:php": "Runs the PHP code sniffer and automatically fixes errors.",
+		"lint": "Runs all the linters (PHP_CodeSniffer, PHPCompatibility, PHPStan, PHPMD, CSS, JS, Markdown, package.json).",
+		"lint:css": "Runs the npm CSS linter.",
+		"lint:js": "Runs the npm JS linter.",
+		"lint:md:docs": "Runs the npm Markdown linter.",
+		"lint:php": "Runs the PHP code sniffer.",
+		"lint:phpmd": "Runs the PHPMD static analysis.",
+		"lint:phpstan": "Runs the PHPStan static analysis.",
+		"lint:pkg-json": "Runs the npm package.json linter.",
+		"phpcs-i": "Logs PHPCS debug information.",
+		"scripts-list": "Lists all Composer scripts.",
+		"test": "Runs the PHPUnit unit tests (WP_Mock).",
+		"test:coverage": "Runs the PHPUnit unit tests with code coverage.",
+		"test:e2e": "Runs the end-to-end tests with npm (needs the wp-env site).",
+		"test:integration": "Runs the PHPUnit integration tests, with WordPress (needs bin/install-wp-tests.sh).",
+		"test:integration:coverage": "Runs the PHPUnit integration tests with code coverage.",
+		"test:integration:multisite": "Runs the PHPUnit integration tests as multisite.",
+		"test:js": "Runs the JavaScript unit tests with npm.",
+		"zip": "Builds the plugin zip, without the development files."
+	}
+}

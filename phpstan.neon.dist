@@ -1,0 +1,11 @@
+parameters:
+	level: 6
+	paths:
+		- translation-lookup.php
+		- uninstall.php
+		- includes/
+		- blocks/
+	bootstrapFiles:
+		- tests/phpstan/bootstrap.php
+	ignoreErrors:
+		- identifier: missingType.iterableValue

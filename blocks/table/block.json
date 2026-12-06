@@ -1,0 +1,172 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "translation-lookup/table",
+	"version": "1.0.0",
+	"title": "Translation Lookup",
+	"category": "widgets",
+	"icon": "translation",
+	"description": "Searchable table of translations synced from a translation platform, such as GlotPress.",
+	"keywords": [
+		"glotpress",
+		"translation",
+		"glossary"
+	],
+	"textdomain": "translation-lookup",
+	"attributes": {
+		"projects": {
+			"type": "array",
+			"default": [],
+			"items": {
+				"type": "object",
+				"properties": {
+					"label": {
+						"type": "string"
+					},
+					"provider": {
+						"type": "string"
+					},
+					"base_url": {
+						"type": "string"
+					},
+					"path": {
+						"type": "string"
+					},
+					"locale": {
+						"type": "string"
+					},
+					"options": {
+						"type": "object"
+					},
+					"subprojects": {
+						"type": "boolean"
+					},
+					"include": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"key": {
+			"type": "string",
+			"default": ""
+		},
+		"width": {
+			"type": "string",
+			"default": ""
+		},
+		"perPage": {
+			"type": "number",
+			"default": 50
+		},
+		"showProjectFilter": {
+			"type": "boolean",
+			"default": true
+		},
+		"allowCase": {
+			"type": "boolean",
+			"default": true
+		},
+		"scopes": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			},
+			"default": [
+				"original",
+				"translation",
+				"context",
+				"references",
+				"comments",
+				"both",
+				"any"
+			]
+		},
+		"withOptions": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			},
+			"default": [
+				"comment",
+				"context",
+				"plural"
+			]
+		},
+		"allowSorting": {
+			"type": "boolean",
+			"default": true
+		},
+		"showPerPage": {
+			"type": "boolean",
+			"default": true
+		},
+		"showReferences": {
+			"type": "boolean",
+			"default": false
+		},
+		"showComments": {
+			"type": "boolean",
+			"default": true
+		},
+		"showLinks": {
+			"type": "boolean",
+			"default": true
+		},
+		"showTitle": {
+			"type": "boolean",
+			"default": false
+		},
+		"linkTitle": {
+			"type": "boolean",
+			"default": true
+		},
+		"titleLevel": {
+			"type": "number",
+			"default": 2
+		},
+		"showUpdated": {
+			"type": "boolean",
+			"default": false
+		},
+		"showLanguage": {
+			"type": "boolean",
+			"default": true
+		},
+		"showProgress": {
+			"type": "boolean",
+			"default": true
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [
+			"left",
+			"center",
+			"right",
+			"wide",
+			"full"
+		],
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"background": true,
+			"text": true
+		},
+		"typography": {
+			"fontSize": true
+		}
+	},
+	"usesContext": [
+		"postId"
+	],
+	"editorScript": "file:./editor.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./style.css",
+	"editorStyle": "file:./editor.css"
+}

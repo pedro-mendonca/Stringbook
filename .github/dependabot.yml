@@ -1,0 +1,52 @@
+# Dependabot set up for three package managers: GitHub Actions, npm and Composer.
+# Documentation for all configuration options:
+# https://help.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+
+version: 2
+updates:
+
+  # Maintain dependencies for GitHub Actions.
+  - package-ecosystem: "github-actions"
+    # Files stored in repository root.
+    directory: "/"
+    schedule:
+      # Check for updates every weekday.
+      interval: "daily"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Maintain dependencies for npm.
+  - package-ecosystem: "npm"
+    # Files stored in repository root.
+    directory: "/"
+    schedule:
+      # Check for updates every weekday.
+      interval: "daily"
+    groups:
+      npm-version-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      npm-security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # Maintain dependencies for Composer.
+  - package-ecosystem: "composer"
+    # Files stored in repository root.
+    directory: "/"
+    schedule:
+      # Check for updates every weekday.
+      interval: "daily"
+    groups:
+      composer-version-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      composer-security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"

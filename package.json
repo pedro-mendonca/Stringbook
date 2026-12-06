@@ -1,0 +1,49 @@
+{
+	"name": "translation-lookup",
+	"version": "1.0.0",
+	"description": "Search translations from translate.wordpress.org, or any GlotPress install, on your site: a local copy, kept in sync, shown in a block with search.",
+	"author": "Pedro Mendonça",
+	"license": "GPL-2.0-or-later",
+	"keywords": [
+		"WordPress",
+		"GlotPress",
+		"i18n",
+		"l10n",
+		"block"
+	],
+	"homepage": "https://github.com/pedro-mendonca/Translation-Lookup#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/pedro-mendonca/Translation-Lookup.git"
+	},
+	"bugs": {
+		"url": "https://github.com/pedro-mendonca/Translation-Lookup/issues"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.65.1",
+		"@vitest/coverage-v8": "^5.1.2",
+		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
+		"@wordpress/env": "^12.2.0",
+		"@wordpress/scripts": "^37.2.0",
+		"globals": "^17.15.0",
+		"jsdom": "^31.0.1",
+		"vite": "^8.4.0",
+		"vitest": "^5.1.2"
+	},
+	"scripts": {
+		"build:wordpress-org": "node design/render-wordpress-org.js",
+		"format:js": "wp-scripts format blocks assets design tests/js tests/e2e playwright.config.js vitest.config.mjs",
+		"lint:css": "wp-scripts lint-style \"blocks/**/*.css\" \"assets/**/*.css\"",
+		"lint:css:fix": "npm run lint:css -- --fix",
+		"lint:js": "wp-scripts lint-js blocks assets design tests/js tests/e2e playwright.config.js vitest.config.mjs eslint.config.mjs",
+		"lint:js:fix": "npm run lint:js -- --fix",
+		"lint:md:docs": "wp-scripts lint-md-docs \"*.md\"",
+		"lint:pkg-json": "wp-scripts lint-pkg-json",
+		"test:e2e": "playwright test",
+		"test:e2e:debug": "playwright test --debug",
+		"test:unit": "vitest run",
+		"test:unit:coverage": "vitest run --coverage",
+		"test:unit:watch": "vitest",
+		"wp-env": "wp-env"
+	}
+}

@@ -1,0 +1,112 @@
+.translation-lookup-project-list,
+.translation-lookup-results-list {
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.translation-lookup-project {
+	padding: 8px 0 12px;
+	border-bottom: 1px solid #ddd;
+
+	& code {
+		font-size: 11px;
+	}
+
+	& .components-select-control {
+		margin-top: 10px;
+	}
+}
+
+.translation-lookup-project-head {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.translation-lookup-status-text {
+	font-size: 12px;
+	color: #757575;
+}
+
+.translation-lookup-subprojects {
+	margin: 10px 0 0;
+	padding: 0;
+	border: 0;
+
+	& legend {
+		margin-bottom: 6px;
+		font-size: 11px;
+		font-weight: 500;
+		text-transform: uppercase;
+	}
+
+	& .components-checkbox-control {
+		margin-bottom: 6px;
+	}
+}
+
+.translation-lookup-results-list {
+	max-height: 320px;
+	overflow: auto;
+
+	& li {
+		margin: 0;
+	}
+
+	& code {
+		font-size: 11px;
+	}
+
+	& .components-button {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 2px;
+		width: 100%;
+		height: auto;
+		padding: 6px 8px;
+		text-align: start;
+		white-space: normal;
+	}
+}
+
+.translation-lookup-result-name {
+	font-weight: 500;
+}
+
+.translation-lookup-badge {
+	padding: 0 6px;
+	border-radius: 2px;
+	background: #edfaef;
+	color: #00450c;
+	font-size: 11px;
+}
+
+.translation-lookup-project-search {
+	margin-bottom: 8px;
+}
+
+/* Live preview of the table in the editor canvas. */
+.translation-lookup-preview {
+	position: relative;
+	min-height: 48px;
+
+	& > .components-spinner {
+		display: block;
+		margin: 12px auto;
+	}
+
+	&.is-loading .translation-lookup-preview-content {
+		opacity: 0.6;
+		transition: opacity 0.2s;
+	}
+}
+
+/* The outer block wrapper already has the width and alignment. */
+.translation-lookup-preview-content > .translation-lookup {
+	max-width: none;
+	margin-left: 0;
+	margin-right: 0;
+}

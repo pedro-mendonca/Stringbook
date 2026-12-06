@@ -1,0 +1,38 @@
+{
+	"name": "Development",
+	"path": "wp/dev",
+	"sub_projects": [
+		{
+			"name": "Administration",
+			"path": "wp/dev/admin",
+			"active": 1
+		},
+		{
+			"name": "Old",
+			"path": "wp/dev/old",
+			"active": 0
+		}
+	],
+	"translation_sets": [
+		{
+			"name": "Portuguese (Portugal)",
+			"slug": "default",
+			"locale": "pt",
+			"wp_locale": "pt_PT",
+			"current_count": 3,
+			"all_count": 4,
+			"last_modified": "2026-11-28 10:00:00",
+			"percent_translated": 75
+		},
+		{
+			"name": "French (France)",
+			"slug": "default",
+			"locale": "fr",
+			"wp_locale": "fr_FR",
+			"current_count": 4,
+			"all_count": 4,
+			"last_modified": "2026-11-20 10:00:00",
+			"percent_translated": 100
+		}
+	]
+}
