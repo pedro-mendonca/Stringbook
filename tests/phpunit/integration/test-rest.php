@@ -149,6 +149,24 @@ class Test_Translation_Lookup_REST_Integration extends Translation_Lookup_TestCa
 	}
 
 	/**
+	 * Test the project column sorts by the labels the table shows: the root
+	 * (Development) after Administration, though its name starts the other.
+	 */
+	public function test_sort_by_project() {
+		$names = function ( $order ) {
+			$items = $this->strings(
+				array(
+					'orderby' => 'project',
+					'order'   => $order,
+				)
+			)->get_data()['items'];
+			return array_values( array_unique( array_column( array_column( $items, 'catalog' ), 'name' ) ) );
+		};
+		$this->assertSame( array( 'WordPress - 7.2.x - Development - Administration', 'WordPress - 7.2.x - Development' ), $names( 'asc' ) );
+		$this->assertSame( array( 'WordPress - 7.2.x - Development', 'WordPress - 7.2.x - Development - Administration' ), $names( 'desc' ) );
+	}
+
+	/**
 	 * Test the editor endpoints need edit_posts.
 	 */
 	public function test_editor_permissions() {

@@ -177,4 +177,36 @@ class Test_Translation_Lookup_DB extends Translation_Lookup_Unit_Test_Case {
 	public function test_column_order( $orderby, $order, $expected ) {
 		$this->assertSame( $expected, Translation_Lookup_DB::column_order( $orderby, $order ) );
 	}
+
+	/**
+	 * Test column_order() sorts the project column by the given catalog order.
+	 */
+	public function test_column_order_labels() {
+		$this->assertSame(
+			'FIELD(s.catalog_id, 2,1,3) DESC, s.catalog_id, s.position',
+			Translation_Lookup_DB::column_order( 'project', 'desc', array( 2, 1, 3 ) )
+		);
+	}
+
+	/**
+	 * Test label_order() sorts by the labels, case and accent insensitively,
+	 * the root among the sub-projects.
+	 */
+	public function test_label_order() {
+		WP_Mock::passthruFunction( 'remove_accents' );
+		$catalog  = function ( $id, $name ) {
+			return (object) array(
+				'id'   => (string) $id,
+				'path' => 'wp/' . $id,
+				'name' => 'WordPress - Development' . $name,
+			);
+		};
+		$catalogs = array(
+			$catalog( 1, '' ),
+			$catalog( 2, ' - network' ),
+			$catalog( 3, ' - Administration' ),
+		);
+		$this->assertSame( array( 3, 1, 2 ), Translation_Lookup_DB::label_order( $catalogs ) );
+		$this->assertSame( array(), Translation_Lookup_DB::label_order( array( $catalogs[0] ) ) );
+	}
 }

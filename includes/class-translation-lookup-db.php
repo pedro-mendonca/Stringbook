@@ -380,7 +380,8 @@ CREATE TABLE {$strings} (
 		}
 
 		// A column order replaces relevance.
-		$column_order = self::column_order( $args['orderby'], $args['order'] );
+		$label_order  = 'project' === $args['orderby'] ? self::label_order( self::search_catalogs( $args ) ) : array();
+		$column_order = self::column_order( $args['orderby'], $args['order'], $label_order );
 		if ( '' !== $column_order ) {
 			$order        = $column_order;
 			$order_params = array();
@@ -532,18 +533,80 @@ CREATE TABLE {$strings} (
 	}
 
 	/**
+	 * The catalogs a search looks in: those of its projects, or the ones it
+	 * names.
+	 *
+	 * @param array $args Search arguments, see search().
+	 * @return object[]
+	 * @phpstan-param Search_Args $args
+	 * @phpstan-return Catalog_Row[]
+	 */
+	public static function search_catalogs( array $args ) {
+		$catalogs = self::get_catalogs( Translation_Lookup_Input::to_list( $args['projects'] ) );
+		if ( empty( $args['catalogs'] ) ) {
+			return $catalogs;
+		}
+		$ids = array_map( 'intval', Translation_Lookup_Input::to_list( $args['catalogs'] ) );
+		return array_values(
+			array_filter(
+				$catalogs,
+				function ( $catalog ) use ( $ids ) {
+					return in_array( (int) $catalog->id, $ids, true );
+				}
+			)
+		);
+	}
+
+	/**
+	 * The ids of catalogs in the order of the labels a table shows for them
+	 * (Translation_Lookup_Block::catalog_labels()), case and accent
+	 * insensitively, as the database sorts the other columns. A root's name
+	 * starts the names of its sub-projects, so the names alone always put it
+	 * first.
+	 *
+	 * @param object[] $catalogs Catalogs.
+	 * @return int[] Their ids, empty for fewer than two catalogs.
+	 * @phpstan-param Catalog_Row[] $catalogs
+	 * @phpstan-return list<int>
+	 */
+	public static function label_order( array $catalogs ) {
+		$labels = Translation_Lookup_Block::catalog_labels( $catalogs );
+		if ( ! $labels ) {
+			return array();
+		}
+		usort(
+			$catalogs,
+			function ( $a, $b ) use ( $labels ) {
+				$compare = strnatcasecmp( remove_accents( $labels[ $a->id ] ), remove_accents( $labels[ $b->id ] ) );
+				return 0 !== $compare ? $compare : strcmp( $a->path, $b->path );
+			}
+		);
+		return array_map(
+			function ( $catalog ) {
+				return (int) $catalog->id;
+			},
+			$catalogs
+		);
+	}
+
+	/**
 	 * ORDER BY for a column sort, or '' for none. The collation sorts case and
 	 * accent insensitively, as it searches.
 	 *
-	 * @param string $orderby original, translation or project.
-	 * @param string $order   asc or desc.
+	 * The project column sorts by the labels the table shows, given as the
+	 * catalog ids in that order; without them, by the catalogs' names.
+	 *
+	 * @param string $orderby     original, translation or project.
+	 * @param string $order       asc or desc.
+	 * @param int[]  $label_order Catalog ids in the order of their labels.
 	 * @return string
 	 */
-	public static function column_order( $orderby, $order ) {
+	public static function column_order( $orderby, $order, array $label_order = array() ) {
 		$columns = array(
 			'original'    => 's.singular %1$s',
 			'translation' => 's.translation %1$s',
-			'project'     => 'c.name %1$s, c.path',
+			// Numbers only, so they cannot inject SQL.
+			'project'     => $label_order ? 'FIELD(s.catalog_id, ' . implode( ',', array_map( 'intval', $label_order ) ) . ') %1$s' : 'c.name %1$s, c.path',
 		);
 		if ( ! isset( $columns[ $orderby ] ) ) {
 			return '';
