@@ -14,7 +14,8 @@
 	--translation-lookup-font-mono: var(--wp--preset--font-family--monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
 	--translation-lookup-border-color: color-mix(in srgb, currentcolor 15%, transparent);
 	--translation-lookup-separator-color: color-mix(in srgb, currentcolor 18%, transparent);
-	--translation-lookup-hover-background: color-mix(in srgb, currentcolor 5%, transparent);
+	--translation-lookup-header-background: color-mix(in srgb, currentcolor 5%, transparent);
+	--translation-lookup-hover-background: color-mix(in srgb, currentcolor 10%, transparent);
 	--translation-lookup-tag-background: color-mix(in srgb, currentcolor 9%, transparent);
 	--translation-lookup-highlight: color-mix(in srgb, var(--wp--preset--color--luminous-vivid-amber, #fcb900) 45%, transparent);
 	--translation-lookup-progress-color: var(--wp--preset--color--vivid-green-cyan, #00d084);
@@ -280,6 +281,10 @@
 	& thead th,
 	& .translation-lookup-item {
 		border-bottom: 1px solid var(--translation-lookup-border-color);
+	}
+
+	& thead th {
+		background: var(--translation-lookup-header-background);
 	}
 
 	& th:nth-child(3),

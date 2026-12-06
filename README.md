@@ -84,7 +84,8 @@ Every value is a custom property on `.translation-lookup`, which a theme or Addi
 | `--translation-lookup-font-mono` | `var(--wp--preset--font-family--monospace, ui-monospace, …)`: placeholders such as `%s`. |
 | `--translation-lookup-border-color` | `currentcolor` at 15%: lines between strings. |
 | `--translation-lookup-separator-color` | `currentcolor` at 18%: dotted lines between plural forms, placeholder borders. |
-| `--translation-lookup-hover-background` | `currentcolor` at 5%: sortable column headers. |
+| `--translation-lookup-header-background` | `currentcolor` at 5%: column headers. |
+| `--translation-lookup-hover-background` | `currentcolor` at 10%: sortable column headers under the pointer or the keyboard focus. |
 | `--translation-lookup-tag-background` | `currentcolor` at 9%: context and placeholders. |
 | `--translation-lookup-highlight` | `var(--wp--preset--color--luminous-vivid-amber)` at 45% |
 | `--translation-lookup-progress-color` | `var(--wp--preset--color--vivid-green-cyan)` |
