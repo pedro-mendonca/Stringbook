@@ -1,7 +1,7 @@
 /**
  * End-to-end tests of the block on the front end.
  */
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+const { test, expect } = require( '../coverage' );
 const { syncProjects, tableBlock, attachScreenshot } = require( '../utils' );
 
 test.describe( 'Table on the front end', () => {

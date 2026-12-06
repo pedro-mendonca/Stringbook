@@ -473,7 +473,8 @@ The workflows in `.github/workflows` run on pushes and pull requests to `main` a
 * **PHP Tests:** the unit tests on every supported PHP version; the integration tests on WordPress 6.5
   to 7.1 and trunk, PHP 7.4 to 8.6, MySQL and MariaDB, single site and multisite, with coverage to
   Codecov.
-* **JavaScript Unit Tests** and **End-to-end Tests**.
+* **JavaScript Unit Tests** (Vitest, the front end) and **End-to-end Tests** (Playwright, which also
+  record the coverage of the editor's and the settings page's scripts), with coverage to Codecov.
 * **WP Plugin Check**.
 * **Deploy to WordPress.org** on tags, and **Plugin Asset/Readme Update** on `main`.
 

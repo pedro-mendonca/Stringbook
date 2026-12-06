@@ -17,6 +17,12 @@ coverage:
         target: auto
         threshold: 1%
         informational: true
+      e2e:
+        flags:
+          - e2e
+        target: auto
+        threshold: 1%
+        informational: true
     patch:
       default:
         # New and changed code should be covered by tests. This is the check that fails the pull requests.
@@ -27,4 +33,7 @@ flags:
   php:
     carryforward: true
   javascript:
+    carryforward: true
+  # The scripts that only run in a browser (editor.js, admin.js), from the end-to-end tests.
+  e2e:
     carryforward: true

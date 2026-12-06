@@ -1,7 +1,7 @@
 /**
  * End-to-end tests of the block in the editor.
  */
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+const { test, expect } = require( '../coverage' );
 const {
 	PROJECT,
 	syncProjects,

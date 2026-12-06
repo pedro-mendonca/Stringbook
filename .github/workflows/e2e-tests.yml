@@ -38,7 +38,8 @@ jobs:
   # - Installs NPM dependencies.
   # - Installs the Playwright browser.
   # - Starts the wp-env site.
-  # - Runs the end-to-end tests.
+  # - Runs the end-to-end tests, recording the coverage of the plugin's scripts.
+  # - Uploads the coverage to Codecov.
   # - Uploads the HTML report: the screenshots of each test, and the traces of the failed tests.
   e2e-tests:
     name: End-to-end tests
@@ -71,6 +72,15 @@ jobs:
 
       - name: Run the end-to-end tests
         run: npm run test:e2e
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ./artifacts/coverage/lcov.info
+          disable_search: true
+          flags: e2e
+          verbose: true
+          token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Upload the end-to-end tests report
         if: ${{ !cancelled() }}

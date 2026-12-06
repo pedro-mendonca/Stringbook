@@ -1,7 +1,7 @@
 /**
  * End-to-end tests of the settings page.
  */
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+const { test, expect } = require( '../coverage' );
 const {
 	syncProjects,
 	removeProjects,

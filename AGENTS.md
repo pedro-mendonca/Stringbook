@@ -514,6 +514,10 @@ Install the tools once with `composer install` and `npm install`. Then:
 4. End-to-end tests (`tests/e2e`, Playwright on `@wordpress/env`):
    `npm run wp-env start`, then `npm run test:e2e`. The mu-plugin in
    `tests/e2e/mu-plugins` serves the platform's answers from fixtures.
+   Specs import `test` from `tests/e2e/coverage.js`, which records
+   Chromium's coverage of the plugin's scripts; the run writes
+   `artifacts/coverage/lcov.info` (flag `e2e` on Codecov). It is the only
+   coverage of `editor.js` and `admin.js`.
 5. By hand, on a WordPress test site with the plugin folder symlinked into
    `wp-content/plugins/`:
    - the front end: search, quotes, scopes, sorting, paging, two blocks on one

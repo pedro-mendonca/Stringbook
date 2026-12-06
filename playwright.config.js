@@ -14,6 +14,9 @@ module.exports = Object.assign( {}, baseConfig, {
 				[ 'html', { open: 'never', outputFolder: 'artifacts/report' } ],
 			]
 		: [ [ 'list' ] ],
+	// The coverage of the plugin's scripts (tests/e2e/coverage.js).
+	globalSetup: require.resolve( './tests/e2e/global-setup.js' ),
+	globalTeardown: require.resolve( './tests/e2e/global-teardown.js' ),
 	use: Object.assign( {}, baseConfig.use, {
 		// A screenshot at the end of each test, passed or failed.
 		screenshot: 'on',
