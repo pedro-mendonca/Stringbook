@@ -18,6 +18,7 @@
 /vendor/
 
 # Files.
+/.codacy.yml
 /.distignore
 /.editorconfig
 /.gitattributes

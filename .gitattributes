@@ -7,6 +7,7 @@
 /bin export-ignore
 /design export-ignore
 /tests export-ignore
+/.codacy.yml export-ignore
 /.distignore export-ignore
 /.editorconfig export-ignore
 /.gitattributes export-ignore
