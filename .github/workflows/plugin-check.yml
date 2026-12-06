@@ -24,8 +24,8 @@ jobs:
   #
   # Performs the following steps:
   # - Checks out the repository.
-  # - Sets up PHP.
-  # - Installs Composer dependencies.
+  # - Copies the files that go in the plugin zip (the plugin needs no Composer
+  #   packages, so there is nothing to install).
   # - Runs the Plugin Check.
   plugin-check:
     name: Plugin Check
@@ -34,22 +34,6 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
-
-    - name: Set up PHP
-      uses: shivammathur/setup-php@2.40.0
-      with:
-        php-version: '7.4'
-        coverage: none
-      env:
-        fail-fast: false
-
-    - name: Validate composer.json and composer.lock
-      run: composer validate --strict
-
-    - name: Install Composer dependencies
-      uses: ramsey/composer-install@v4
-      with:
-        composer-options: "--no-dev"
 
     - name: Copy the plugin files to the plugin check folder, excluding the files on .distignore.
       run: rsync -rc --exclude-from="$GITHUB_WORKSPACE/.distignore" "$GITHUB_WORKSPACE/" translation-lookup/ --delete --delete-excluded
