@@ -13,7 +13,8 @@ const {
 } = require( '@wordpress/e2e-test-utils-playwright' );
 const { CoverageReport } = require( 'monocart-coverage-reports' );
 
-const PLUGIN_URL = '/wp-content/plugins/translation-lookup/';
+// The plugin's folder, which wp-env names after the checkout (Translation-Lookup in CI).
+const PLUGIN_URL = /\/wp-content\/plugins\/translation-lookup\//i;
 
 /**
  * Options of the coverage report: the plugin's scripts only, with their
@@ -26,11 +27,12 @@ const options = {
 	outputDir: './artifacts/coverage',
 	reports: [ [ 'lcovonly', { file: 'lcov.info' } ], [ 'console-summary' ] ],
 	entryFilter: ( entry ) =>
-		entry.url.includes( PLUGIN_URL ) && /\.js(\?|$)/.test( entry.url ),
+		PLUGIN_URL.test( entry.url ) && /\.js(\?|$)/.test( entry.url ),
 	// From the plugin folder, without WordPress's ?ver= (written as -ver=).
 	sourcePath: ( filePath ) =>
 		filePath
-			.slice( filePath.indexOf( PLUGIN_URL ) + PLUGIN_URL.length )
+			.split( PLUGIN_URL )
+			.pop()
 			.replace( /\.js[-?].*$/, '.js' ),
 	sourceFilter: ( sourcePath ) => ! sourcePath.includes( 'node_modules' ),
 };
