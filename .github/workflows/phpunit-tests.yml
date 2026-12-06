@@ -1,0 +1,141 @@
+name: PHP Tests
+
+on:
+  pull_request:
+    branches: [ master, dev ]
+    paths: &paths
+      # Any change to a PHP file should run checks.
+      - '**.php'
+      # The fixtures of the integration tests.
+      - 'tests/phpunit/**'
+      # These files configure Composer. Changes could affect the outcome.
+      - 'composer.*'
+      # Changes to the PHPUnit configuration should run tests.
+      - 'phpunit.xml.dist'
+      - 'phpunit-integration.xml.dist'
+      - 'bin/install-wp-tests.sh'
+      # The block's metadata is read by the PHP code.
+      - 'blocks/**/block.json'
+      # Changes to workflow files should always verify all workflows are successful.
+      - '.github/workflows/*.yml'
+  push:
+    branches: [ master, dev ]
+    paths: *paths
+  # Allows you to run this workflow manually from the Actions tab.
+  workflow_dispatch:
+
+# Cancel superseded runs of pull requests. Runs on pushes to the branches are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  #
+  # Runs the unit tests (PHPUnit + WP_Mock, without WordPress) with each supported PHP version.
+  #
+  unit:
+    name: Unit | PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6' ]
+        include:
+          # The latest PHP version, with code coverage.
+          - php: 'latest'
+            coverage: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: ${{ matrix.coverage && 'xdebug' || 'none' }}
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@v4
+
+      - name: Run the unit tests
+        if: ${{ ! matrix.coverage }}
+        run: composer test
+
+      - name: Run the unit tests with coverage
+        if: ${{ matrix.coverage }}
+        run: composer test:coverage
+
+      - name: Upload coverage reports to Codecov
+        if: ${{ matrix.coverage }}
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          files: ./coverage.xml
+          disable_search: true
+          flags: php
+          verbose: true
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  #
+  # Creates an integration test job (WP_UnitTestCase, with WordPress) for each PHP/WordPress/database combination.
+  #
+  integration:
+    name: Integration | PHP ${{ matrix.php || '7.4' }} | ${{ 'mariadb' == matrix.db-type && 'MariaDB' || 'MySQL' }}
+    uses: ./.github/workflows/reusable-phpunit-tests.yml
+    secrets:
+      codecov-token: ${{ secrets.CODECOV_TOKEN }}
+      codacy-project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        # Test all supported WP versions with the minumum PHP supported version.
+        php: [ '7.4' ] # 7.4 is the minimum supported version.
+        wp:
+          - '6.5' # Minimum supported version.
+          - '6.6'
+          - '6.7'
+          - '6.8'
+          - '6.9' # The first version with the Abilities API.
+          - '7.0'
+          - '7.1'
+          - '7.2' # Latest version.
+
+        include:
+
+          # Test the latest WP version with all PHP supported versions.
+          - php: '8.0'
+          - php: '8.1'
+          - php: '8.2'
+          - php: '8.3'
+          - php: '8.4'
+          - php: '8.5'
+          - php: '8.6'
+
+          # Test the WP trunk with latest PHP version. Allow errors.
+          - php: 'latest'
+            wp: trunk
+            allow-errors: true
+
+          # Test the latest WP and PHP versions, with code coverage.
+          - php: 'latest' # Latest stable version.
+            coverage: true
+
+          # Test the latest WP and PHP versions, with MariaDB database.
+          - php: 'latest' # Latest stable version.
+            db-type: 'mariadb' # Latest MariaDB version.
+
+          # Test the latest WP and PHP versions, as multisite, with code coverage of the multisite code.
+          - php: 'latest' # Latest stable version.
+            multisite: true
+            coverage: true
+
+    with:
+      php: ${{ matrix.php || '7.4' }}                   # Defaults to '7.4'.
+      wp: ${{ matrix.wp || 'latest' }}                  # Defaults to 'latest'.
+      db-type: ${{ matrix.db-type || 'mysql' }}         # Defaults to 'mysql'.
+      multisite: ${{ matrix.multisite || false }}       # Defaults to false.
+      coverage: ${{ matrix.coverage || false }}         # Defaults to false.
+      allow-errors: ${{ matrix.allow-errors || false }} # Defaults to false.

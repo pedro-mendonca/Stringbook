@@ -1,0 +1,141 @@
+##
+# A reusable workflow that runs the PHPUnit integration tests (with WordPress) with the specified configuration.
+#
+# This workflow is used by `master` and `dev`.
+##
+name: Run PHPUnit tests
+
+on:
+  workflow_call:
+    inputs:
+      php:
+        description: 'The version of PHP to use, in the format of X.Y. Defaults to 7.4'
+        required: false
+        type: 'string'
+        default: '7.4'
+      wp:
+        description: 'The version of WordPress to use, in the format of X.Y. Defaults to latest'
+        required: false
+        type: 'string'
+        default: 'latest'
+      db-type:
+        description: 'Database type. Valid types are mysql and mariadb.'
+        required: false
+        type: 'string'
+        default: 'mysql'
+      #db-version:
+      #  description: 'Database version.'
+      #  required: false
+      #  type: 'string'
+      #  default: '8.0'
+      multisite:
+        description: 'Whether to run tests as multisite.'
+        required: false
+        type: 'boolean'
+        default: false
+      allow-errors:
+        description: 'Whether to continue when test errors occur.'
+        required: false
+        type: 'boolean'
+        default: false
+      coverage:
+        description: 'Whether to check coverage.'
+        required: false
+        type: 'boolean'
+        default: false
+
+    secrets:
+      codecov-token:
+        description: 'The token for codecov passed from the caller workflow'
+        required: true
+      codacy-project-token:
+        description: 'The token for Codacy passed from the caller workflow'
+        required: true
+
+jobs:
+  # Runs the PHPUnit tests.
+  #
+  # Performs the following steps:
+  # - Checks out the repository.
+  # - Sets up the Database.
+  # - Sets up PHP.
+  # - Logs debug information.
+  # - Validate composer.
+  # - Installs Composer dependencies (use cache if possible).
+  # - Installs WordPress tests.
+  # - Runs PHPUnit on the full codebase.
+  phpunit-tests:
+    # name: PHP ${{ inputs.php }} / ${{ 'mariadb' == inputs.db-type && 'MariaDB' || 'MySQL' }} ${{ inputs.db-version }}${{ inputs.multisite && ' multisite' || '' }}
+    name: WP ${{ inputs.wp }}${{ inputs.multisite && ' multisite' || '' }}${{ inputs.coverage && ', with coverage' || '' }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ inputs.allow-errors }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up ${{ 'mariadb' == inputs.db-type && 'MariaDB' || 'MySQL' }}
+        uses: shogo82148/actions-setup-mysql@v1
+        with:
+          distribution: ${{ inputs.db-type }}
+          root-password: password
+
+      - name: Set up PHP ${{ inputs.php }}
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: ${{ inputs.php }}
+          coverage: ${{ inputs.coverage && 'xdebug' || 'none' }}
+
+        env:
+          fail-fast: false
+
+      - name: Install SVN ( Subversion )
+        run: |
+          sudo apt-get update
+          sudo apt-get install subversion
+
+      - name: Log debug information
+        run: |
+          php --version
+          composer --version
+
+      - name: Validate composer.json and composer.lock
+        run: composer validate --strict
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@v4
+
+      - name: Install WordPress test setup
+        run: bash bin/install-wp-tests.sh wordpress root password 127.0.0.1:${{ job.services.mysql.ports[3306] }} ${{ inputs.wp }}
+
+      - name: Run PHPUnit tests (PHP ${{ inputs.php }} | WP ${{ inputs.wp }})
+        if: ${{ ! inputs.coverage }}
+        env:
+          WP_MULTISITE: ${{ inputs.multisite && '1' || '0' }}
+        run: composer test:integration
+
+      - name: Run PHPUnit tests (PHP ${{ inputs.php }} | WP ${{ inputs.wp }}) with coverage
+        if: ${{ inputs.coverage }}
+        env:
+          WP_MULTISITE: ${{ inputs.multisite && '1' || '0' }}
+        run: composer test:integration:coverage
+
+      - name: Upload coverage reports to Codecov
+        if: ${{ inputs.coverage }}
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          files: ./coverage-integration.xml
+          disable_search: true
+          flags: php
+          verbose: true
+          token: ${{ secrets.codecov-token }}
+
+      # Codacy only from the single site coverage, as it needs partial reports to merge them. Codecov merges the single site and multisite reports.
+      - name: Run codacy-coverage-reporter
+        if: ${{ inputs.coverage && ! inputs.multisite }}
+        # Pull requests from Dependabot or forks don't have access to the token.
+        continue-on-error: true
+        uses: codacy/codacy-coverage-reporter-action@v1.3.0
+        with:
+          project-token: ${{ secrets.codacy-project-token }}
+          coverage-reports: coverage-integration.xml

@@ -1,0 +1,17 @@
+{
+	"name": "Administration",
+	"path": "wp/dev/admin",
+	"sub_projects": [],
+	"translation_sets": [
+		{
+			"name": "Portuguese (Portugal)",
+			"slug": "default",
+			"locale": "pt",
+			"wp_locale": "pt_PT",
+			"current_count": 2,
+			"all_count": 2,
+			"last_modified": "2026-12-01 09:00:00",
+			"percent_translated": 100
+		}
+	]
+}

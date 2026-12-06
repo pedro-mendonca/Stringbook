@@ -1,0 +1,35 @@
+# OS
+.DS_Store
+Desktop.ini
+Thumbs.db
+*.log
+*.sql
+*.tar.gz
+*.zip
+
+# Node
+/node_modules/
+
+# Composer
+/vendor/
+
+# PHPCS
+/phpcs.xml
+/phpunit.xml
+/phpunit-integration.xml
+/.phpcs-cache
+
+# PHPUnit
+/coverage.xml
+/coverage-integration.xml
+/.phpunit.result.cache
+
+# Vitest
+/coverage/
+
+# Playwright test results and storage state, with npm run test:e2e.
+/artifacts/
+/test-results/
+
+# Plugin zip folder, with composer zip.
+/build-zip/

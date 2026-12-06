@@ -1,0 +1,147 @@
+.translation-lookup-projects {
+
+	& input[type="text"],
+	& input[type="url"],
+	& select {
+		width: 100%;
+	}
+
+	& select {
+		max-width: none;
+	}
+
+	& .column-actions {
+		width: 5em;
+		text-align: center;
+		white-space: nowrap;
+	}
+
+	& .column-subprojects {
+		width: 7em;
+		text-align: center;
+	}
+
+	& td {
+		vertical-align: middle;
+	}
+}
+
+.translation-lookup-update {
+	display: inline-block;
+	padding: 4px;
+	text-decoration: none;
+	vertical-align: middle;
+
+	&.is-busy {
+		pointer-events: none;
+		opacity: 0.6;
+
+		& .dashicons {
+			animation: translation-lookup-spin 1s linear infinite;
+		}
+	}
+}
+
+@keyframes translation-lookup-spin {
+
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.translation-lookup-remove.button-link {
+	padding: 4px;
+	color: #b32d2e;
+	text-decoration: none;
+
+	&:hover,
+	&:focus {
+		color: #8a2424;
+	}
+}
+
+.translation-lookup-projects-actions {
+	margin: 8px 0;
+
+	& .translation-lookup-add-project {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	& .button.translation-lookup-add-project .dashicons {
+		width: 20px;
+		height: 20px;
+		margin: 0 0 0 -4px;
+		font-size: 20px;
+		line-height: 20px;
+	}
+}
+
+/* Core styles the list (.ui-autocomplete, .wp-tags-autocomplete): only the two lines of each item here. */
+.translation-lookup-autocomplete {
+	max-height: 18em;
+	overflow-y: auto;
+
+	& li {
+		white-space: normal;
+	}
+}
+
+.translation-lookup-ac-label,
+.translation-lookup-ac-detail {
+	display: block;
+}
+
+.translation-lookup-ac-detail {
+	font-size: 12px;
+	opacity: 0.75;
+}
+
+/* Tabs and sections: room between the parts of each tab. */
+.translation-lookup-tabs {
+	margin-bottom: 1.5em;
+}
+
+.translation-lookup-section {
+	margin: 0 0 2.5em;
+
+	& > h2 {
+		margin: 0 0 0.75em;
+	}
+
+	& .description {
+		margin-top: 0.5em;
+	}
+
+	& .form-table {
+		margin-top: 0;
+
+		& td > .description {
+			max-width: 40em;
+		}
+	}
+}
+
+.translation-lookup-sync-now .submit {
+	padding-top: 0;
+}
+
+#translation-lookup-sync-status h3 {
+	margin-top: 2em;
+}
+
+/* Links that open GlotPress in a new tab, like core's external links. */
+.translation-lookup-external-icon.dashicons {
+	width: 14px;
+	height: 14px;
+	margin-inline-start: 2px;
+	font-size: 14px;
+	line-height: 1.4;
+	text-decoration: none;
+	vertical-align: text-bottom;
+}
