@@ -385,8 +385,7 @@ class Translation_Lookup_Admin {
 			'sync'     => __( 'Synchronisation', 'translation-lookup' ),
 			'advanced' => __( 'Advanced', 'translation-lookup' ),
 		);
-		$tab  = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'projects';
+		$tab  = self::current_tab( $tabs );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Translation Lookup', 'translation-lookup' ); ?></h1>
@@ -410,6 +409,17 @@ class Translation_Lookup_Admin {
 			?>
 		</div>
 		<?php
+	}
+
+	/**
+	 * The tab asked for in `?tab=`, or the first one when it is not a tab.
+	 *
+	 * @param array<string, string> $tabs Tabs, slug => label.
+	 * @return string
+	 */
+	protected static function current_tab( array $tabs ) {
+		$tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return isset( $tabs[ $tab ] ) ? $tab : (string) array_key_first( $tabs );
 	}
 
 	/**
