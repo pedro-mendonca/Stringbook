@@ -95,6 +95,43 @@ Filters:
 
 The source code, tests and full developer documentation are in the plugin's repository (README.md).
 
+== External services ==
+
+The plugin downloads translations and lists of projects from translation platforms. It sends nothing about
+your visitors or users: searches on your site run on your own database, and visitors' browsers only talk to
+your site.
+
+= translate.wordpress.org, or another GlotPress install =
+
+GlotPress is the translation platform of WordPress.org. The plugin connects to translate.wordpress.org, and
+to any other GlotPress install an administrator adds in Settings › Translation Lookup › Advanced:
+
+* When it syncs (automatically at the frequency set in Settings › Translation Lookup › Synchronisation, with
+  "Sync now", or soon after a project is added or changed), to read the project, its sub-projects and their
+  languages from the GlotPress API (`/api/projects/…`), and to download the translations as a PO file
+  (`/projects/…/export-translations/`).
+* When someone who can edit posts looks for a project or a language in the block editor or on the settings
+  page, or an AI agent does through the plugin's abilities.
+
+Each request sends the project path, its language and translation set, and a user agent with the plugin's
+version and your site's address, such as `Translation-Lookup/1.0.0; https://example.com/`.
+
+translate.wordpress.org is run by WordPress.org: [privacy policy](https://wordpress.org/about/privacy/).
+Another GlotPress install is run by whoever hosts it, under their own terms and privacy policy.
+
+= api.wordpress.org =
+
+* When someone looks for a project on translate.wordpress.org in the block editor or on the settings page,
+  or an AI agent does through the plugin's abilities, the plugin also searches the WordPress.org plugin and
+  theme directories (`api.wordpress.org/plugins/info/1.2/` and `api.wordpress.org/themes/info/1.2/`) with
+  the search text.
+* When it syncs, the plugin shows each language with its own name (such as "Português") from WordPress's list
+  of available translations, which WordPress downloads from `api.wordpress.org/translations/core/1.0/` when it
+  does not have a recent copy.
+
+These requests send WordPress's own user agent, with the WordPress version and your site's address.
+api.wordpress.org is run by WordPress.org: [privacy policy](https://wordpress.org/about/privacy/).
+
 == Frequently Asked Questions ==
 
 = Does it slow down translate.wordpress.org or my site? =
