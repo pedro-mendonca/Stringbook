@@ -49,8 +49,8 @@ describe( 'Translation Lookup table', () => {
 		document.body.innerHTML = '';
 	} );
 
-	it( 'renders the first page from the page, without a request', () => {
-		const root = loadTable();
+	it( 'renders the first page from the page, without a request', async () => {
+		const root = await loadTable();
 
 		expect( root.classList.contains( 'translation-lookup-js' ) ).toBe(
 			true
@@ -64,8 +64,8 @@ describe( 'Translation Lookup table', () => {
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
 
-	it( 'boxes placeholders and shows the plural forms', () => {
-		const root = loadTable();
+	it( 'boxes placeholders and shows the plural forms', async () => {
+		const root = await loadTable();
 		const placeholders = Array.from(
 			root.querySelectorAll( '.translation-lookup-placeholder' )
 		).map( ( node ) => node.textContent );
@@ -78,8 +78,8 @@ describe( 'Translation Lookup table', () => {
 		expect( item.querySelectorAll( 'tr' ).length ).toBeGreaterThan( 1 );
 	} );
 
-	it( 'shows the context and the short catalog label', () => {
-		const root = loadTable();
+	it( 'shows the context and the short catalog label', async () => {
+		const root = await loadTable();
 		const item = Array.from(
 			root.querySelectorAll( 'tbody.translation-lookup-item' )
 		).find( ( node ) => node.textContent.includes( 'Publicar' ) );
@@ -90,8 +90,8 @@ describe( 'Translation Lookup table', () => {
 		expect( root.textContent ).toContain( 'Administration' );
 	} );
 
-	it( 'links strings to their platform', () => {
-		const root = loadTable();
+	it( 'links strings to their platform', async () => {
+		const root = await loadTable();
 		const link = root.querySelector(
 			'.translation-lookup-results a[href*="translate.wordpress.org"]'
 		);
@@ -103,7 +103,7 @@ describe( 'Translation Lookup table', () => {
 
 	it( 'searches after a pause, and keeps the search in the URL', async () => {
 		vi.useFakeTimers();
-		const root = loadTable();
+		const root = await loadTable();
 		const result = initialData();
 		result.total = 1;
 		result.items = [ result.items[ 0 ] ];
@@ -135,7 +135,7 @@ describe( 'Translation Lookup table', () => {
 	} );
 
 	it( 'asks for one catalog when the Project filter changes', async () => {
-		const root = loadTable();
+		const root = await loadTable();
 		const select = root.querySelector(
 			'.translation-lookup-input-project'
 		);
@@ -152,7 +152,7 @@ describe( 'Translation Lookup table', () => {
 	} );
 
 	it( 'sends the search options', async () => {
-		const root = loadTable();
+		const root = await loadTable();
 		root.querySelector( '.translation-lookup-input-case' ).checked = true;
 		root.querySelector(
 			'.translation-lookup-input-scope[value="translation"]'
@@ -172,7 +172,7 @@ describe( 'Translation Lookup table', () => {
 	} );
 
 	it( 'says so when the search fails', async () => {
-		const root = loadTable();
+		const root = await loadTable();
 		fetch.mockImplementation( () => jsonResponse( {}, 500 ) );
 		root.querySelector( '.translation-lookup-form' ).dispatchEvent(
 			new Event( 'submit', { bubbles: true, cancelable: true } )
@@ -192,7 +192,7 @@ describe( 'Translation Lookup table', () => {
 		fetch.mockImplementation( () =>
 			jsonResponse( Object.assign( {}, many, { page: 2 } ) )
 		);
-		const root = loadTable();
+		const root = await loadTable();
 		root.translationLookupTable.render( many );
 
 		const next = Array.from(
@@ -212,7 +212,7 @@ describe( 'Translation Lookup table', () => {
 
 	it( 'never touches the address in the block editor', async () => {
 		document.body.innerHTML = '';
-		loadTable();
+		await loadTable();
 		const root = document.querySelector( '.translation-lookup' );
 		const preview = root.cloneNode( true );
 		document.body.appendChild( preview );

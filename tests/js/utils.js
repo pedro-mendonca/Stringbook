@@ -1,10 +1,11 @@
 /**
  * Helpers of the JavaScript unit tests.
  */
-const fs = require( 'fs' );
-const path = require( 'path' );
+import fs from 'fs';
+import path from 'path';
+import { vi } from 'vitest';
 
-const ROOT = path.resolve( __dirname, '../..' );
+const ROOT = path.resolve( import.meta.dirname, '../..' );
 
 /**
  * A file of the plugin, as text.
@@ -26,9 +27,9 @@ function read( file ) {
  *
  * @param {Object} [config] Values to change in the table's config.
  *
- * @return {HTMLElement} The block's root.
+ * @return {Promise<HTMLElement>} The block's root.
  */
-function loadTable( config ) {
+async function loadTable( config ) {
 	document.body.innerHTML = read( 'tests/js/fixtures/table.html' );
 	const root = document.querySelector( '.translation-lookup' );
 	if ( config ) {
@@ -38,7 +39,9 @@ function loadTable( config ) {
 		);
 	}
 
-	new Function( read( 'blocks/table/view.js' ) )();
+	// A fresh copy of the script each time, imported so the coverage counts it.
+	vi.resetModules();
+	await import( '../../blocks/table/view.js' );
 	return root;
 }
 
@@ -80,4 +83,4 @@ function flush() {
 	return new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 }
 
-module.exports = { read, loadTable, initialData, jsonResponse, flush };
+export { read, loadTable, initialData, jsonResponse, flush };
