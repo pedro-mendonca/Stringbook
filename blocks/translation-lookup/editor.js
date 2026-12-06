@@ -24,6 +24,7 @@
 	var blockEditor = wp.blockEditor;
 	var c = wp.components;
 
+	var NAME = 'translation-lookup/translation-lookup';
 	var API = '/translation-lookup/v1/editor/';
 	var DEFAULT_HOST = 'translate.wordpress.org';
 	var DEFAULT_PROVIDER = 'glotpress';
@@ -754,7 +755,9 @@
 					function () {
 						apiFetch( {
 							path:
-								'/wp/v2/block-renderer/translation-lookup/table?context=edit' +
+								'/wp/v2/block-renderer/' +
+								NAME +
+								'?context=edit' +
 								( props.postId
 									? '&post_id=' + props.postId
 									: '' ),
@@ -872,7 +875,7 @@
 					i++
 				) {
 					var block = store.getBlock( ids[ i ] );
-					if ( block && block.name === 'translation-lookup/table' ) {
+					if ( block && block.name === NAME ) {
 						keys.push( block.attributes.key || '' );
 					}
 				}
@@ -1261,7 +1264,7 @@
 		);
 	}
 
-	wp.blocks.registerBlockType( 'translation-lookup/table', {
+	wp.blocks.registerBlockType( NAME, {
 		icon: ICON,
 		edit: Edit,
 		save: function () {

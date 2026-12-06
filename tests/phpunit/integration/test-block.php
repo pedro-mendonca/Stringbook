@@ -37,7 +37,7 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 				),
 			),
 		);
-		return '<!-- wp:translation-lookup/table ' . wp_json_encode( $attributes ) . ' /-->';
+		return '<!-- wp:translation-lookup/translation-lookup ' . wp_json_encode( $attributes ) . ' /-->';
 	}
 
 	/**
@@ -53,7 +53,7 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 				)
 			)
 		);
-		$this->assertStringContainsString( 'class="translation-lookup wp-block-translation-lookup-table', $html );
+		$this->assertStringContainsString( 'class="translation-lookup wp-block-translation-lookup-translation-lookup', $html );
 		$this->assertStringContainsString( 'Artigo', $html );
 		$this->assertStringContainsString( 'Painel', $html );
 		$this->assertStringContainsString( '/locale/pt/default/wp/dev/', $html );
@@ -101,7 +101,7 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 	 */
 	public function test_render_without_project() {
 		$this->add_and_sync();
-		$html = do_blocks( '<!-- wp:translation-lookup/table /-->' );
+		$html = do_blocks( '<!-- wp:translation-lookup/translation-lookup /-->' );
 		$this->assertStringContainsString( 'Choose a project in the block settings.', $html );
 		$this->assertStringNotContainsString( 'translation-lookup-config', $html );
 	}
@@ -132,7 +132,7 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 				'subprojects' => false,
 			)
 		);
-		$html   = do_blocks( '<!-- wp:translation-lookup/table ' . wp_json_encode( array( 'projects' => array( $first, $second ) ) ) . ' /-->' );
+		$html   = do_blocks( '<!-- wp:translation-lookup/translation-lookup ' . wp_json_encode( array( 'projects' => array( $first, $second ) ) ) . ' /-->' );
 		$this->assertStringContainsString( '"projects":"admin"', $html );
 		$this->assertStringContainsString( 'Painel', $html );
 		$this->assertStringNotContainsString( 'Artigo', $html );

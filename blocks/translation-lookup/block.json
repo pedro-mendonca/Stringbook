@@ -1,16 +1,19 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
-	"name": "translation-lookup/table",
+	"name": "translation-lookup/translation-lookup",
 	"version": "1.0.0",
 	"title": "Translation Lookup",
 	"category": "widgets",
 	"icon": "translation",
 	"description": "Searchable table of translations synced from a translation platform, such as GlotPress.",
 	"keywords": [
-		"glotpress",
+		"lookup",
 		"translation",
-		"glossary"
+		"glotpress",
+		"glossary",
+		"search",
+		"table"
 	],
 	"textdomain": "translation-lookup",
 	"attributes": {

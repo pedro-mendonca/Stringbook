@@ -30,7 +30,7 @@ test.describe( 'Block in the editor', () => {
 
 		await admin.createNewPost();
 		await editor.insertBlock( {
-			name: 'translation-lookup/table',
+			name: 'translation-lookup/translation-lookup',
 			attributes: { projects: [ definition ] },
 		} );
 

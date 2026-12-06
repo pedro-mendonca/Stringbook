@@ -49,7 +49,7 @@ class Test_Translation_Lookup_Plugin extends Translation_Lookup_TestCase {
 	 * Test the hooks are registered.
 	 */
 	public function test_hooks() {
-		$this->assertTrue( WP_Block_Type_Registry::get_instance()->is_registered( 'translation-lookup/table' ) );
+		$this->assertTrue( WP_Block_Type_Registry::get_instance()->is_registered( 'translation-lookup/translation-lookup' ) );
 		$routes = rest_get_server()->get_routes();
 		$this->assertArrayHasKey( '/translation-lookup/v1/strings', $routes );
 		$this->assertArrayHasKey( '/translation-lookup/v1/editor/tree', $routes );

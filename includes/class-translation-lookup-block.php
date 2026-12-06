@@ -30,7 +30,7 @@ class Translation_Lookup_Block {
 	 */
 	protected static $prefixes = array();
 
-	const NAME = 'translation-lookup/table';
+	const NAME = 'translation-lookup/translation-lookup';
 
 	/**
 	 * Hooks.
@@ -62,7 +62,7 @@ class Translation_Lookup_Block {
 	 */
 	public static function register() {
 		register_block_type(
-			TRANSLATION_LOOKUP_DIR . 'blocks/table',
+			TRANSLATION_LOOKUP_DIR . 'blocks/translation-lookup',
 			array( 'render_callback' => array( __CLASS__, 'render' ) )
 		);
 		wp_set_script_translations( generate_block_asset_handle( self::NAME, 'editorScript' ), 'translation-lookup' );

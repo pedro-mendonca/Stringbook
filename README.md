@@ -114,7 +114,7 @@ change it:
     {
     	"styles": {
     		"blocks": {
-    			"translation-lookup/table": {
+    			"translation-lookup/translation-lookup": {
     				"color": { "text": "var:preset|color|contrast" },
     				"typography": { "fontSize": "var:preset|font-size|medium" },
     				"css": "--translation-lookup-progress-color: var(--wp--preset--color--accent-3); --translation-lookup-font-mono: var(--wp--preset--font-family--fira-code);"

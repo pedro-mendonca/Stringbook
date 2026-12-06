@@ -1,5 +1,5 @@
 /**
- * Tests of the block's front end (blocks/table/view.js).
+ * Tests of the block's front end (blocks/translation-lookup/view.js).
  */
 
 /**

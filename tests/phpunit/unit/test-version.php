@@ -58,20 +58,20 @@ class Test_Translation_Lookup_Version extends Translation_Lookup_Unit_Test_Case 
 	public function copies() {
 		$package = json_decode( self::read( 'package.json' ), true );
 		$lock    = json_decode( self::read( 'package-lock.json' ), true );
-		$block   = json_decode( self::read( 'blocks/table/block.json' ), true );
-		$editor  = include TRANSLATION_LOOKUP_DIR . 'blocks/table/editor.asset.php';
-		$view    = include TRANSLATION_LOOKUP_DIR . 'blocks/table/view.asset.php';
+		$block   = json_decode( self::read( 'blocks/translation-lookup/block.json' ), true );
+		$editor  = include TRANSLATION_LOOKUP_DIR . 'blocks/translation-lookup/editor.asset.php';
+		$view    = include TRANSLATION_LOOKUP_DIR . 'blocks/translation-lookup/view.asset.php';
 
 		return array(
-			'TRANSLATION_LOOKUP_VERSION'     => array( self::find( 'translation-lookup.php', "/define\(\s*'TRANSLATION_LOOKUP_VERSION',\s*'([^']*)'\s*\)/" ) ),
-			'readme.txt Stable tag'          => array( self::find( 'readme.txt', '/^Stable tag:(.*)$/mi' ) ),
-			'readme.txt changelog'           => array( self::find( 'readme.txt', '/== Changelog ==\s*= ([^=]+?) =/' ) ),
-			'package.json'                   => array( $package['version'] ?? '' ),
-			'package-lock.json'              => array( $lock['version'] ?? '' ),
-			'package-lock.json packages[""]' => array( $lock['packages']['']['version'] ?? '' ),
-			'blocks/table/block.json'        => array( $block['version'] ?? '' ),
-			'blocks/table/editor.asset.php'  => array( $editor['version'] ?? '' ),
-			'blocks/table/view.asset.php'    => array( $view['version'] ?? '' ),
+			'TRANSLATION_LOOKUP_VERSION'                 => array( self::find( 'translation-lookup.php', "/define\(\s*'TRANSLATION_LOOKUP_VERSION',\s*'([^']*)'\s*\)/" ) ),
+			'readme.txt Stable tag'                      => array( self::find( 'readme.txt', '/^Stable tag:(.*)$/mi' ) ),
+			'readme.txt changelog'                       => array( self::find( 'readme.txt', '/== Changelog ==\s*= ([^=]+?) =/' ) ),
+			'package.json'                               => array( $package['version'] ?? '' ),
+			'package-lock.json'                          => array( $lock['version'] ?? '' ),
+			'package-lock.json packages[""]'             => array( $lock['packages']['']['version'] ?? '' ),
+			'blocks/translation-lookup/block.json'       => array( $block['version'] ?? '' ),
+			'blocks/translation-lookup/editor.asset.php' => array( $editor['version'] ?? '' ),
+			'blocks/translation-lookup/view.asset.php'   => array( $view['version'] ?? '' ),
 		);
 	}
 

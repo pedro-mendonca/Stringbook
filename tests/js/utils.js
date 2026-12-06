@@ -41,7 +41,7 @@ async function loadTable( config ) {
 
 	// A fresh copy of the script each time, imported so the coverage counts it.
 	vi.resetModules();
-	await import( '../../blocks/table/view.js' );
+	await import( '../../blocks/translation-lookup/view.js' );
 	return root;
 }
 

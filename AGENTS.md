@@ -37,7 +37,7 @@ What happens:
   stores the strings in two custom tables. A cron (daily by default; see
   `translation_lookup_sync_frequency`) asks the provider for each catalog's
   `last_modified` and only downloads catalogs that changed.
-- **Block:** the block `translation-lookup/table` (dynamic, apiVersion 3,
+- **Block:** the block `translation-lookup/translation-lookup` (dynamic, apiVersion 3,
   no build step) shows **one project** with its sub-projects. Its table is
   searched, sorted and paged with AJAX through a public REST endpoint. The
   first page's data is rendered on the server into the page (JSON that
@@ -49,7 +49,7 @@ What happens:
 
 **Names.** The plugin is "Translation Lookup": slug and text domain
 `translation-lookup`, main file `translation-lookup.php`, block
-`translation-lookup/table` ("Translation Lookup", in `blocks/table/`), REST
+`translation-lookup/translation-lookup` ("Translation Lookup", in `blocks/translation-lookup/`), REST
 namespace `translation-lookup/v1`, settings page
 `options-general.php?page=translation-lookup`. Every prefix is the full name:
 
@@ -81,7 +81,7 @@ never in the plugin's name, so it does not look like a GlotPress add-on.
   unless the whole project moves to a build. `@wordpress/scripts` is only used
   for linting.
 - The dependencies of the editor script are listed by hand in
-  `blocks/table/editor.asset.php`. Update that list when you use a
+  `blocks/translation-lookup/editor.asset.php`. Update that list when you use a
   new `wp.*` package.
 
 ## File map
@@ -104,7 +104,7 @@ includes/
   class-translation-lookup-block.php               Block registration and server render (form, first page, config JSON).
   class-translation-lookup-admin.php               Settings page: tabs Projects, Synchronisation, Advanced; admin REST routes.
   class-translation-lookup-abilities.php           Abilities API registrations (MCP).
-blocks/table/
+blocks/translation-lookup/
   block.json                                       Attributes, supports (align, etc.), scripts and styles.
   editor.js / editor.css                           Inspector UI: project picker, language, sub-projects, options.
   view.js                                          Front end: the Table class (fetch, render rows, sort, paging, URL state).
@@ -343,12 +343,12 @@ to REST as `catalog`.
 **Editor preview.** The editor shows the real table:
 
 - `Preview` in `editor.js` posts the attributes to
-  `/wp/v2/block-renderer/translation-lookup/table`, about 400 ms after the
+  `/wp/v2/block-renderer/translation-lookup/translation-lookup`, about 400 ms after the
   last change.
 - It writes the HTML into a div that React does not manage, then calls
   `window.translationLookupTable.mount( root )` from `view.js`. `view.js` is a
   dependency of the editor script, handle
-  `translation-lookup-table-view-script`.
+  `translation-lookup-translation-lookup-view-script`.
 - A table mounted this way is in preview mode: it never reads or writes the
   URL. Search, sort and paging still work.
 - Every block option therefore shows or hides parts of the preview exactly as
@@ -484,7 +484,7 @@ all optional, so calls without input pass validation.
   changelog entry), `package.json`, `package-lock.json`, `block.json`,
   `editor.asset.php` and `view.asset.php`. `tests/phpunit/unit/test-version.php`
   fails until they all match. For example, from 1.0.0 to 1.1.0:
-    - `sed -i "s/1\.0\.0/1.1.0/" translation-lookup.php blocks/table/block.json blocks/table/editor.asset.php blocks/table/view.asset.php`
+    - `sed -i "s/1\.0\.0/1.1.0/" translation-lookup.php blocks/translation-lookup/block.json blocks/translation-lookup/editor.asset.php blocks/translation-lookup/view.asset.php`
     - `sed -i "s/^Stable tag: .*/Stable tag: 1.1.0/" readme.txt`, then add
       `= 1.1.0 =` at the top of the changelog;
     - `npm version 1.1.0 --no-git-tag-version` (`package.json` and

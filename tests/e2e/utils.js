@@ -78,7 +78,7 @@ function removeProjects() {
 function tableBlock( attributes = {} ) {
 	const { label, ...definition } = PROJECT;
 	return (
-		'<!-- wp:translation-lookup/table ' +
+		'<!-- wp:translation-lookup/translation-lookup ' +
 		JSON.stringify( { projects: [ definition ], ...attributes } ) +
 		' /-->'
 	);
