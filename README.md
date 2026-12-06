@@ -12,6 +12,7 @@ Search translations from translate.wordpress.org, or any GlotPress install, on y
 [![JavaScript Unit Tests](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/js-unit-tests.yml/badge.svg)](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/js-unit-tests.yml)
 [![End-to-end Tests](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/e2e-tests.yml/badge.svg)](https://github.com/pedro-mendonca/Translation-Lookup/actions/workflows/e2e-tests.yml)
 [![codecov](https://codecov.io/gh/pedro-mendonca/Translation-Lookup/branch/main/graph/badge.svg)](https://codecov.io/gh/pedro-mendonca/Translation-Lookup)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/a62f88cc2bb044fbb9cc9a234883ea4a)](https://app.codacy.com/gh/pedro-mendonca/Translation-Lookup/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 
 ## Description
 
