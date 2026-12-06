@@ -358,7 +358,7 @@ class Translation_Lookup_REST {
 			'plural'       => $or_null( $row->plural ),
 			'translations' => is_array( $translations ) ? $translations : array(),
 			'comments'     => $or_null( $row->comments ),
-			'references'   => '' !== (string) $row->refs ? explode( "\n", $row->refs ) : array(),
+			'references'   => '' !== (string) $row->refs ? explode( "\n", (string) $row->refs ) : array(),
 			'catalog'      => array(
 				'id'      => (int) $row->catalog_id,
 				'name'    => $row->catalog_name,

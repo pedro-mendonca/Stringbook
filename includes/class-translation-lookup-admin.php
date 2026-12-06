@@ -405,7 +405,8 @@ class Translation_Lookup_Admin {
 	 */
 	protected static function render_projects_tab() {
 		$projects = Translation_Lookup_Projects::get_manual();
-		$provider = Translation_Lookup_Provider::class_of( '' );
+		// GlotPress when a filter removed the default provider.
+		$provider = Translation_Lookup_Provider::class_of( '' ) ?? Translation_Lookup_Provider_GlotPress::class;
 		$blank    = array(
 			'id'          => '',
 			'label'       => '',
@@ -743,8 +744,8 @@ class Translation_Lookup_Admin {
 	/**
 	 * A stored UTC date and time in the site's format.
 	 *
-	 * @param string $mysql_utc UTC date and time, as MySQL stores it.
-	 * @param string $date_time Date and time format.
+	 * @param string|null $mysql_utc UTC date and time, as MySQL stores it.
+	 * @param string      $date_time Date and time format.
 	 * @return string A dash when empty.
 	 */
 	public static function date_text( $mysql_utc, $date_time ) {

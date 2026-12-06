@@ -114,7 +114,7 @@ class Translation_Lookup_Block {
 	 * @return string
 	 */
 	public static function param_prefix( $attributes ) {
-		$key    = isset( $attributes['key'] ) ? preg_replace( '/[^0-9]/', '', (string) $attributes['key'] ) : '';
+		$key    = isset( $attributes['key'] ) ? (string) preg_replace( '/[^0-9]/', '', (string) $attributes['key'] ) : '';
 		$prefix = 'lookup' . substr( $key, 0, 4 );
 		// Tables without their own key (made outside the editor), or with a
 		// key already used, get the next free number, in the order they appear.
