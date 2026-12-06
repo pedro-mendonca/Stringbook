@@ -1,5 +1,6 @@
 === Translation Lookup ===
 Contributors: pedromendonca
+Donate link: https://github.com/sponsors/pedro-mendonca
 Tags: translation, glotpress, glossary, localization, search
 Requires at least: 6.5
 Tested up to: 7.2

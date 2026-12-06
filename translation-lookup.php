@@ -1,12 +1,13 @@
 <?php
 /**
  * Plugin Name:       Translation Lookup
- * Plugin URI:        https://github.com/pedro-mendonca/Translation-Lookup
+ * Plugin URI:        https://wordpress.org/plugins/translation-lookup/
  * Description:       Search translations from translate.wordpress.org, or any GlotPress install, on your site: a local copy, kept in sync, shown in a block with search.
  * Version:           1.0.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Pedro Mendonça
+ * Author URI:        https://profiles.wordpress.org/pedromendonca/
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       translation-lookup
