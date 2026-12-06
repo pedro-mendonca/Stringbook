@@ -558,7 +558,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 		if ( is_wp_error( $response ) ) {
 			return new WP_Error( 'translation_lookup_http', $response->get_error_message(), array( 'status' => 502 ) );
 		}
-		$code = wp_remote_retrieve_response_code( $response );
+		$code = (int) wp_remote_retrieve_response_code( $response );
 		if ( 404 === $code ) {
 			return new WP_Error( 'translation_lookup_not_found', __( 'Project not found.', 'translation-lookup' ), array( 'status' => 404 ) );
 		}
@@ -677,7 +677,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 		$list = self::directory_list(
 			$type,
 			$mode,
-			wp_remote_retrieve_response_code( $response ),
+			(int) wp_remote_retrieve_response_code( $response ),
 			json_decode( wp_remote_retrieve_body( $response ), true )
 		);
 		if ( null === $list ) {

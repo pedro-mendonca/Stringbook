@@ -9,6 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Settings › Translation Lookup.
+ *
+ * @phpstan-import-type Catalog_Row from Translation_Lookup_DB
  */
 class Translation_Lookup_Admin {
 
@@ -597,7 +599,7 @@ class Translation_Lookup_Admin {
 								<?php $provider = Translation_Lookup_Projects::provider( $block_project ); ?>
 								<tr>
 									<td><?php echo esc_html( $block_project['label'] ); ?></td>
-									<td><code><?php echo esc_html( $block_project['path'] . ( $block_project['subprojects'] ? '/*' : '' ) ); ?></code><br /><?php echo esc_html( wp_parse_url( $block_project['base_url'], PHP_URL_HOST ) ); ?></td>
+									<td><code><?php echo esc_html( $block_project['path'] . ( $block_project['subprojects'] ? '/*' : '' ) ); ?></code><br /><?php echo esc_html( (string) wp_parse_url( $block_project['base_url'], PHP_URL_HOST ) ); ?></td>
 									<td><?php echo esc_html( is_wp_error( $provider ) ? $block_project['locale'] : $provider->language_code() ); ?></td>
 									<td>
 										<?php
@@ -704,6 +706,7 @@ class Translation_Lookup_Admin {
 	 * @param array|null $project   Its project; null when it is gone.
 	 * @param string     $date_time Date and time format.
 	 * @return void
+	 * @phpstan-param Catalog_Row $catalog
 	 */
 	protected static function render_status_row( $catalog, $project, $date_time ) {
 		$provider = $project ? Translation_Lookup_Projects::provider( $project ) : null;
@@ -719,7 +722,7 @@ class Translation_Lookup_Admin {
 				<?php endif; ?>
 				<br /><code><?php echo esc_html( $catalog->path ); ?></code>
 			</td>
-			<td><?php echo esc_html( number_format_i18n( $catalog->string_count ) ); ?></td>
+			<td><?php echo esc_html( number_format_i18n( (int) $catalog->string_count ) ); ?></td>
 			<td><?php echo esc_html( self::changed_text( $catalog->last_modified ) ); ?></td>
 			<td><?php echo esc_html( self::date_text( $catalog->synced_at, $date_time ) ); ?></td>
 		</tr>
@@ -745,7 +748,8 @@ class Translation_Lookup_Admin {
 	 * @return string A dash when empty.
 	 */
 	public static function date_text( $mysql_utc, $date_time ) {
-		return $mysql_utc ? wp_date( $date_time, strtotime( $mysql_utc . ' UTC' ) ) : '—';
+		$time = $mysql_utc ? strtotime( $mysql_utc . ' UTC' ) : false;
+		return false !== $time ? (string) wp_date( $date_time, $time ) : '—';
 	}
 
 	/**
@@ -763,7 +767,7 @@ class Translation_Lookup_Admin {
 		<h3>
 			<?php
 			/* translators: %s: date and time. */
-			printf( esc_html__( 'Last run: %s', 'translation-lookup' ), esc_html( wp_date( $date_time, $log['time'] ) ) );
+			printf( esc_html__( 'Last run: %s', 'translation-lookup' ), esc_html( (string) wp_date( $date_time, $log['time'] ) ) );
 			?>
 		</h3>
 		<?php if ( empty( $log['messages'] ) ) : ?>

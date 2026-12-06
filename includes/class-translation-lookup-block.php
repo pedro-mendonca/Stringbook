@@ -10,6 +10,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Dynamic block: the server writes the form and the first page of results as
  * JSON, and view.js handles searching and paging through the REST endpoint.
+ *
+ * @phpstan-import-type Catalog_Row from Translation_Lookup_DB
  */
 class Translation_Lookup_Block {
 
@@ -135,6 +137,7 @@ class Translation_Lookup_Block {
 	 *
 	 * @param object[] $catalogs Catalogs, with id and name.
 	 * @return string[] Labels keyed by catalog id.
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	public static function catalog_labels( $catalogs ) {
 		$labels = array();
@@ -176,6 +179,7 @@ class Translation_Lookup_Block {
 	 * @param string   $project    Project id of the block.
 	 * @param object[] $catalogs   Catalogs the block shows.
 	 * @return void
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	protected static function render_header( array $attributes, $project, array $catalogs ) {
 		$heading     = self::heading( $attributes, $project );
@@ -276,7 +280,7 @@ class Translation_Lookup_Block {
 					printf(
 						/* translators: %s: date. */
 						esc_html__( 'Last updated on %s', 'translation-lookup' ),
-						'<time datetime="' . esc_attr( gmdate( 'c', $details['updated'] ) ) . '">' . esc_html( wp_date( get_option( 'date_format' ), $details['updated'] ) ) . '</time>'
+						'<time datetime="' . esc_attr( gmdate( 'c', $details['updated'] ) ) . '">' . esc_html( (string) wp_date( get_option( 'date_format' ), $details['updated'] ) ) . '</time>'
 					);
 					?>
 				</span>
@@ -312,6 +316,7 @@ class Translation_Lookup_Block {
 	 * @param string   $label    Name.
 	 * @param object[] $catalogs Catalogs the option covers.
 	 * @return string
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	public static function with_percent( $label, array $catalogs ) {
 		$percent = self::percent_translated( $catalogs );
@@ -327,6 +332,7 @@ class Translation_Lookup_Block {
 	 *
 	 * @param object[] $catalogs Catalogs.
 	 * @return string Empty when unknown.
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	public static function language( array $catalogs ) {
 		foreach ( $catalogs as $catalog ) {
@@ -343,6 +349,7 @@ class Translation_Lookup_Block {
 	 *
 	 * @param object[] $catalogs Catalogs.
 	 * @return int|null Null when the platform gave no counts.
+	 * @phpstan-param array<object{translated_count: int|string, total_count: int|string}> $catalogs
 	 */
 	public static function percent_translated( array $catalogs ) {
 		$translated = 0;
@@ -363,6 +370,7 @@ class Translation_Lookup_Block {
 	 *
 	 * @param object[] $catalogs Catalogs.
 	 * @return int Unix time; 0 when never synced.
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	public static function last_updated( array $catalogs ) {
 		$latest = 0;
@@ -485,7 +493,7 @@ class Translation_Lookup_Block {
 			<script type="application/json" class="translation-lookup-initial"><?php echo wp_json_encode( $initial, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ); ?></script>
 		</div>
 		<?php
-		return ob_get_clean();
+		return (string) ob_get_clean();
 	}
 
 	/**
@@ -494,6 +502,7 @@ class Translation_Lookup_Block {
 	 * @param object[]      $catalogs Catalogs of the block's project.
 	 * @param string[]|null $paths    Catalog paths to show; null for all.
 	 * @return array The catalogs kept, and whether any was left out.
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	public static function filter_catalogs( $catalogs, $paths ) {
 		if ( null === $paths ) {
@@ -559,6 +568,7 @@ class Translation_Lookup_Block {
 	 * @param array    $attributes Block attributes.
 	 * @param object[] $catalogs   Catalogs the block shows.
 	 * @return array
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	public static function state( $attributes, $catalogs ) {
 		$param         = self::param_prefix( $attributes );
@@ -608,6 +618,7 @@ class Translation_Lookup_Block {
 	 * @param string   $param      URL parameter prefix.
 	 * @param object[] $catalogs   Catalogs the block shows.
 	 * @return array sortable, orderby, order.
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	protected static function sort_state( $attributes, $param, $catalogs ) {
 		$sortable = self::flag( $attributes, 'allowSorting' );
@@ -759,6 +770,7 @@ class Translation_Lookup_Block {
 	 * @param string   $uid           Prefix of the field ids.
 	 * @param bool     $show_progress Whether to add the percentages.
 	 * @return void
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	protected static function render_project_filter( $catalogs, $labels, $state, $uid, $show_progress ) {
 		$all = _x( 'All', 'every project', 'translation-lookup' );
@@ -784,6 +796,7 @@ class Translation_Lookup_Block {
 	 * @param array    $state    Table state, see state().
 	 * @param string   $uid      Prefix of the field ids.
 	 * @return void
+	 * @phpstan-param Catalog_Row[] $catalogs
 	 */
 	protected static function render_sort_field( $catalogs, $state, $uid ) {
 		$sorts = array(

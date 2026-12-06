@@ -348,7 +348,7 @@ class Translation_Lookup_Projects {
 			return $id;
 		}
 		$parts = array_merge( array( str_replace( '/', '-', $project['path'] ), $project['locale'] ), array_values( (array) $project['options'] ) );
-		return substr( sanitize_key( implode( '-', $parts ) ), 0, 56 );
+		return (string) substr( sanitize_key( implode( '-', $parts ) ), 0, 56 );
 	}
 
 	/**
@@ -446,7 +446,10 @@ class Translation_Lookup_Projects {
 	 * @return string[]
 	 */
 	public static function sanitize_hosts( $value ) {
-		$lines     = is_array( $value ) ? $value : preg_split( '/[\s,]+/', (string) $value );
+		$lines = is_array( $value ) ? $value : preg_split( '/[\s,]+/', (string) $value );
+		if ( false === $lines ) {
+			$lines = array();
+		}
 		$addresses = array();
 		foreach ( $lines as $line ) {
 			$address = self::address( (string) $line );

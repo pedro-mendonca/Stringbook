@@ -422,7 +422,7 @@ npm install
 | `composer lint` | Every linter below. |
 | `composer lint:php` | PHP_CodeSniffer, WordPress Coding Standards (`composer format:php` fixes). |
 | `composer compat:php` | PHP 7.4+ compatibility. |
-| `composer lint:phpstan` | PHPStan, level 6. |
+| `composer lint:phpstan` | PHPStan, level 7. |
 | `composer lint:phpmd` | PHP Mess Detector. |
 | `npm run lint:js` | ESLint (`npm run lint:js:fix` fixes). |
 | `npm run lint:css` | Stylelint (`npm run lint:css:fix` fixes). |

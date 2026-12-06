@@ -121,7 +121,13 @@ abstract class Translation_Lookup_Provider {
 		if ( null === $class_name ) {
 			return new WP_Error( 'translation_lookup_provider', __( 'Unknown translation platform.', 'translation-lookup' ) );
 		}
-		return new $class_name( $project );
+		/**
+		 * One of the classes providers() checked.
+		 *
+		 * @var Translation_Lookup_Provider $provider
+		 */
+		$provider = new $class_name( $project );
+		return $provider;
 	}
 
 	/**

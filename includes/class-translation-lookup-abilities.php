@@ -152,6 +152,7 @@ class Translation_Lookup_Abilities {
 	 * Every ability, by name without the namespace.
 	 *
 	 * @return array[]
+	 * @phpstan-return array<lowercase-string&non-empty-string, array<string, mixed>>
 	 */
 	public static function abilities() {
 		return array(

@@ -308,8 +308,8 @@ class Translation_Lookup_REST_Editor {
 			'percent' => Translation_Lookup_Block::percent_translated(
 				array(
 					(object) array(
-						'translated_count' => $catalog['translated_count'],
-						'total_count'      => $catalog['total_count'],
+						'translated_count' => (int) $catalog['translated_count'],
+						'total_count'      => (int) $catalog['total_count'],
 					),
 				)
 			),

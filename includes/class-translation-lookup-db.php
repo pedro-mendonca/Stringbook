@@ -10,6 +10,11 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Two tables: one row per catalog (a set of translations downloaded as one PO
  * file, see Translation_Lookup_Provider), one row per translated string.
+ *
+ * The rows as $wpdb returns them, with every column as a string:
+ *
+ * @phpstan-type Catalog_Row object{id: string, project_id: string, path: string, name: string, fingerprint: string, last_modified: string, string_count: string, plural_forms: string, language: string, wp_locale: string, translated_count: string, total_count: string, synced_at: string|null}
+ * @phpstan-type String_Row object{id: string, catalog_id: string, position: string, context: string|null, singular: string, plural: string|null, translations: string, translation: string, comments: string|null, refs: string|null, project_id: string, path: string, catalog_name: string, plural_forms: string}
  */
 class Translation_Lookup_DB {
 
@@ -130,6 +135,7 @@ CREATE TABLE {$strings} (
 	 *
 	 * @param string[] $project_ids Limit to these projects; empty for all.
 	 * @return object[]
+	 * @phpstan-return Catalog_Row[]
 	 */
 	public static function get_catalogs( array $project_ids = array() ) {
 		global $wpdb;
@@ -139,6 +145,11 @@ CREATE TABLE {$strings} (
 			$sql .= ' WHERE project_id IN (' . implode( ',', array_fill( 0, count( $project_ids ), '%s' ) ) . ')';
 			$sql  = $wpdb->prepare( $sql, $project_ids ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		}
+		/**
+		 * The catalogs' rows.
+		 *
+		 * @var Catalog_Row[] $rows
+		 */
 		$rows = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		return self::sort_catalogs( $rows, array_keys( Translation_Lookup_Projects::get_all() ) );
 	}
@@ -149,6 +160,8 @@ CREATE TABLE {$strings} (
 	 * @param object[] $catalogs    Catalogs.
 	 * @param string[] $project_ids Project ids, in order.
 	 * @return object[]
+	 * @phpstan-param Catalog_Row[] $catalogs
+	 * @phpstan-return Catalog_Row[]
 	 */
 	public static function sort_catalogs( array $catalogs, array $project_ids ) {
 		$order = array_flip( $project_ids );
@@ -169,11 +182,18 @@ CREATE TABLE {$strings} (
 	 * @param string $project_id Project id.
 	 * @param string $path       Catalog path.
 	 * @return object|null
+	 * @phpstan-return Catalog_Row|null
 	 */
 	public static function get_catalog( $project_id, $path ) {
 		global $wpdb;
 		$table = self::catalogs_table();
-		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE project_id = %s AND path = %s", $project_id, $path ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		/**
+		 * The catalog's row.
+		 *
+		 * @var Catalog_Row|null $row
+		 */
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE project_id = %s AND path = %s", $project_id, $path ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $row;
 	}
 
 	/**
@@ -207,7 +227,7 @@ CREATE TABLE {$strings} (
 	/**
 	 * Deletes catalogs and their strings.
 	 *
-	 * @param int[] $catalog_ids Catalog ids.
+	 * @param int[]|string[] $catalog_ids Catalog ids, as numbers or as the strings $wpdb returns.
 	 * @return void
 	 */
 	public static function delete_catalogs( array $catalog_ids ) {
@@ -285,9 +305,13 @@ CREATE TABLE {$strings} (
 		preg_match_all( '/(?<!\S)"(.*?)"(?!\S)|(?<!\S)"(.*)$|(\S+)/us', $search, $matches, PREG_SET_ORDER );
 		foreach ( $matches as $match ) {
 			// Group 3, the last one, is only set when it matched a word.
-			$term = isset( $match[3] )
-				? $match[3]
-				: trim( preg_replace( '/\s+/u', ' ', isset( $match[2] ) && '' !== $match[2] ? $match[2] : $match[1] ) );
+			if ( isset( $match[3] ) ) {
+				$term = $match[3];
+			} else {
+				// A quoted phrase: group 1 closed, group 2 unclosed.
+				$phrase = isset( $match[2] ) && '' !== $match[2] ? $match[2] : ( $match[1] ?? '' );
+				$term   = trim( (string) preg_replace( '/\s+/u', ' ', $phrase ) );
+			}
 			if ( '' !== $term && ! in_array( $term, $terms, true ) ) {
 				$terms[] = $term;
 			}
@@ -313,6 +337,7 @@ CREATE TABLE {$strings} (
 	 *     @type int      $per_page   Rows per page.
 	 * }
 	 * @return array { total, items }
+	 * @phpstan-return array{total: int, items: String_Row[]}
 	 */
 	public static function search( array $args ) {
 		global $wpdb;
@@ -362,7 +387,12 @@ CREATE TABLE {$strings} (
 		$per_page = max( 1, (int) $args['per_page'] );
 		$offset   = ( max( 1, (int) $args['page'] ) - 1 ) * $per_page;
 		$sql      = "SELECT s.*, c.project_id, c.path, c.name AS catalog_name, c.plural_forms {$from} ORDER BY {$order} LIMIT %d OFFSET %d";
-		$rows     = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $params, $order_params, array( $per_page, $offset ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		/**
+		 * The strings' rows, with their catalogs' columns.
+		 *
+		 * @var String_Row[] $rows
+		 */
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $params, $order_params, array( $per_page, $offset ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 
 		return array(
 			'total' => $total,

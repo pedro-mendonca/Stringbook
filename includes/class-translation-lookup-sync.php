@@ -10,6 +10,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Downloads each catalog's PO file and replaces its strings, but only when
  * the platform reports a change since the last sync.
+ *
+ * @phpstan-import-type Catalog_Row from Translation_Lookup_DB
  */
 class Translation_Lookup_Sync {
 
@@ -370,6 +372,7 @@ class Translation_Lookup_Sync {
 	 * @param string                      $fingerprint Project fingerprint.
 	 * @param bool                        $force       Rewrite even if the file is unchanged.
 	 * @return int Catalog id, or 0 on failure.
+	 * @phpstan-param Catalog_Row|null $stored
 	 */
 	protected static function sync_catalog( Translation_Lookup_Provider $provider, $id, array $project, array $catalog, $stored, $fingerprint, $force ) {
 		$label = $project['label'] . ' › ' . $catalog['path'];
@@ -446,6 +449,7 @@ class Translation_Lookup_Sync {
 	 *
 	 * @param object|null $stored Stored catalog.
 	 * @return int 0 when there is none.
+	 * @phpstan-param Catalog_Row|null $stored
 	 */
 	public static function stored_id( $stored ) {
 		return $stored ? (int) $stored->id : 0;
@@ -458,6 +462,7 @@ class Translation_Lookup_Sync {
 	 * @param string      $fingerprint Fingerprint of the project.
 	 * @param string      $version     Version from the API or the file hash.
 	 * @return bool
+	 * @phpstan-param Catalog_Row|null $stored
 	 */
 	public static function is_current( $stored, $fingerprint, $version ) {
 		return $stored && $stored->fingerprint === $fingerprint && $stored->last_modified === $version;

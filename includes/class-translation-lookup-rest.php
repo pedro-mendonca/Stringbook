@@ -9,6 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * GET /wp-json/translation-lookup/v1/strings
+ *
+ * @phpstan-import-type String_Row from Translation_Lookup_DB
  */
 class Translation_Lookup_REST {
 
@@ -340,6 +342,7 @@ class Translation_Lookup_REST {
 	 * @param object                               $row      String row, joined with its catalog.
 	 * @param Translation_Lookup_Provider|WP_Error $provider Provider of its project; null or an error for no link.
 	 * @return array
+	 * @phpstan-param String_Row $row
 	 */
 	public static function format_row( $row, $provider = null ) {
 		$has_link = $provider instanceof Translation_Lookup_Provider;
