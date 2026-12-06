@@ -32,6 +32,25 @@
 			window.translationLookupEditor.settingsUrl ) ||
 		'';
 
+	/*
+	 * The block's icon: the plugin's logo in one color (a table with its
+	 * header, a row found in two columns, and the lens), drawn on the 24px
+	 * grid of the editor's icons. currentColor follows the editor's colors.
+	 */
+	var ICON = el(
+		'svg',
+		{ xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24' },
+		el( 'path', { d: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3H3Z' } ),
+		el( 'path', { d: 'M3 9h1.5v9.5h8V20H5a2 2 0 0 1-2-2Z' } ),
+		el( 'path', { d: 'M19.5 9H21v3.5h-1.5Z' } ),
+		el( 'path', { d: 'M6 11h5v2H6ZM13 11h5v2h-5ZM6 15h4v1.5H6Z' } ),
+		el( 'path', {
+			fillRule: 'evenodd',
+			d: 'M13.25 16.5a3.25 3.25 0 1 0 6.5 0a3.25 3.25 0 1 0-6.5 0ZM14.75 16.5a1.75 1.75 0 1 1 3.5 0a1.75 1.75 0 1 1-3.5 0Z',
+		} ),
+		el( 'path', { d: 'M19.13 18.07 21.53 20.47 20.47 21.53 18.07 19.13Z' } )
+	);
+
 	// Props that keep current components free of deprecation notices.
 	function sized( extra ) {
 		return Object.assign(
@@ -1195,7 +1214,7 @@
 				: el(
 						c.Placeholder,
 						{
-							icon: 'translation',
+							icon: ICON,
 							label: __(
 								'Translation Lookup',
 								'translation-lookup'
@@ -1232,6 +1251,7 @@
 	}
 
 	wp.blocks.registerBlockType( 'translation-lookup/table', {
+		icon: ICON,
 		edit: Edit,
 		save: function () {
 			return null;
