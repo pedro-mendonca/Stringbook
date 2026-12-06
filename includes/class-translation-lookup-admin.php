@@ -399,7 +399,15 @@ class Translation_Lookup_Admin {
 			<?php settings_errors( Translation_Lookup_Projects::OPTION ); ?>
 			<?php self::render_removed_notice(); ?>
 
-			<?php call_user_func( array( __CLASS__, 'render_' . $tab . '_tab' ) ); ?>
+			<?php
+			if ( 'sync' === $tab ) {
+				self::render_sync_tab();
+			} elseif ( 'advanced' === $tab ) {
+				self::render_advanced_tab();
+			} else {
+				self::render_projects_tab();
+			}
+			?>
 		</div>
 		<?php
 	}
