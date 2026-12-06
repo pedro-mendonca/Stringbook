@@ -10,21 +10,17 @@
  * The Update and trash actions run through the REST API, without reloading
  * the page, and end with an admin notice at the top. Their links and the
  * <noscript> checkbox still work without JavaScript.
+ *
+ * @param {Object} wp The wp global.
  */
-( function () {
+( function ( wp ) {
 	'use strict';
 
 	var config = window.translationLookupAdmin || {};
 	var t = config.i18n || {};
 	var table = document.querySelector( '.translation-lookup-projects' );
 	var $ = window.jQuery;
-	if (
-		! table ||
-		! window.wp ||
-		! wp.apiFetch ||
-		! $ ||
-		! $.fn.autocomplete
-	) {
+	if ( ! table || ! wp || ! wp.apiFetch || ! $ || ! $.fn.autocomplete ) {
 		return;
 	}
 	var tbody = table.querySelector( 'tbody' );
@@ -99,7 +95,9 @@
 					current.replaceWith( document.importNode( fresh, true ) );
 				}
 			} )
-			.catch( function () {} );
+			.catch( function () {
+				// The status stays as it was until the page is reloaded.
+			} );
 	}
 
 	function failed( error ) {
@@ -312,11 +310,13 @@
 		$input.autocomplete( 'instance' )._renderItem = function ( ul, item ) {
 			var li = $( '<li>' );
 			var wrap = $( '<div>' ).appendTo( li );
-			$( '<span class="translation-lookup-ac-label">' )
+			$( '<span>' )
+				.addClass( 'translation-lookup-ac-label' )
 				.text( item.label )
 				.appendTo( wrap );
 			if ( item.detail ) {
-				$( '<span class="translation-lookup-ac-detail">' )
+				$( '<span>' )
+					.addClass( 'translation-lookup-ac-detail' )
 					.text( item.detail )
 					.appendTo( wrap );
 			}
@@ -533,14 +533,25 @@
 	var add = document.querySelector( '.translation-lookup-add-project' );
 	add.hidden = false;
 	add.addEventListener( 'click', function () {
-		var holder = document.createElement( 'tbody' );
-		holder.innerHTML = template.innerHTML.replace(
-			/__i__/g,
-			String( next++ )
-		);
-		var row = holder.querySelector( 'tr' );
+		var row = template.content.querySelector( 'tr' ).cloneNode( true );
+		var index = String( next++ );
+		// The template's names and ids hold __i__ in place of the row index.
+		[ row ]
+			.concat( Array.prototype.slice.call( row.querySelectorAll( '*' ) ) )
+			.forEach( function ( node ) {
+				Array.prototype.forEach.call(
+					node.attributes,
+					function ( attr ) {
+						if ( attr.value.indexOf( '__i__' ) !== -1 ) {
+							attr.value = attr.value
+								.split( '__i__' )
+								.join( index );
+						}
+					}
+				);
+			} );
 		tbody.appendChild( row );
 		setupRow( row );
 		field( row, 'label' ).focus();
 	} );
-} )();
+} )( window.wp );
