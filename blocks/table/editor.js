@@ -207,6 +207,8 @@
 					alive = false;
 				};
 			},
+			// The key holds route, args and enabled: args is a new object on each render.
+			// eslint-disable-next-line react-hooks/exhaustive-deps
 			[ key ]
 		);
 		return state[ 0 ];
@@ -461,6 +463,8 @@
 				} )[ 0 ];
 				p.onChange( match || list[ 0 ] );
 			},
+			// Only when the languages arrive: p is new on each render.
+			// eslint-disable-next-line react-hooks/exhaustive-deps
 			[ languages.data ]
 		);
 
@@ -524,6 +528,8 @@
 		var queryState = useState( '' );
 		var debouncedState = useState( '' );
 		var timer = useRef();
+		var query = queryState[ 0 ];
+		var setDebounced = debouncedState[ 1 ];
 		var host = hostState[ 0 ];
 		var provider =
 			( current && current.provider ) ||
@@ -535,13 +541,13 @@
 			function () {
 				clearTimeout( timer.current );
 				timer.current = setTimeout( function () {
-					debouncedState[ 1 ]( queryState[ 0 ].trim() );
+					setDebounced( query.trim() );
 				}, 400 );
 				return function () {
 					clearTimeout( timer.current );
 				};
 			},
-			[ queryState[ 0 ] ]
+			[ query, setDebounced ]
 		);
 
 		var hostAllowed = info.hosts.indexOf( host ) !== -1;
@@ -782,6 +788,9 @@
 					clearTimeout( timer );
 				};
 			},
+			// The key holds the attributes, a new object on each render; the
+			// HTML only sets the delay, and a new one must not reload it.
+			// eslint-disable-next-line react-hooks/exhaustive-deps
 			[ key ]
 		);
 
@@ -844,6 +853,8 @@
 			);
 		}
 
+		// Once: the retry button calls load() again.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 		useEffect( load, [] );
 
 		// Each table on a page keeps its search in its own URL parameters
@@ -882,7 +893,7 @@
 				}
 				setAttributes( { key: String( n ) } );
 			},
-			[ otherKeys, attributes.key ]
+			[ otherKeys, attributes.key, setAttributes ]
 		);
 
 		var projectPanel = el(
