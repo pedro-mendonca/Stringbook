@@ -1,44 +1,50 @@
-# Directories left out of the plugin zip.
-.git
-.github
-artifacts
-bin
-build-zip
-coverage
-node_modules
-test-results
-tests
-vendor
+# Left out of the plugin zip (composer zip, the WordPress.org deploy and the
+# Plugin Check workflow). The same list as .pcpignore, and, without the files
+# Git ignores, as the export-ignore lines of .gitattributes: see
+# tests/phpunit/unit/test-ignore-lists.php. Directories first, then files,
+# each in byte order (LC_ALL=C sort); paths start at the plugin root.
 
-# Files left out of the plugin zip.
-.distignore
-.pcpignore
-.editorconfig
-.gitattributes
-.gitignore
-.nvmrc
-.phpcs-cache
-.phpunit.result.cache
-eslint.config.mjs
-.stylelintrc.json
-.wp-env.json
-codecov.yml
-AGENTS.md
-CLAUDE.md
-README.md
-composer.json
-composer.lock
-coverage.xml
-package-lock.json
-package.json
-phpcompat.xml.dist
-phpcs.xml.dist
-phpmd.xml.dist
-phpstan.neon.dist
-phpunit.xml.dist
-phpunit-integration.xml.dist
-coverage-integration.xml
-playwright.config.js
-vitest.config.mjs
-/.wordpress-org
-/design
+# Directories.
+/.git/
+/.github/
+/.wordpress-org/
+/artifacts/
+/bin/
+/build-zip/
+/coverage/
+/design/
+/node_modules/
+/test-results/
+/tests/
+/vendor/
+
+# Files.
+/.distignore
+/.editorconfig
+/.gitattributes
+/.gitignore
+/.nvmrc
+/.pcpignore
+/.phpcs-cache
+/.phpunit.result.cache
+/.stylelintrc.json
+/.wp-env.json
+/AGENTS.md
+/CLAUDE.md
+/README.md
+/codecov.yml
+/composer.json
+/composer.lock
+/coverage-integration.xml
+/coverage.xml
+/eslint.config.mjs
+/package-lock.json
+/package.json
+/phpcompat.xml.dist
+/phpcs.xml.dist
+/phpmd.xml.dist
+/phpstan.neon.dist
+/phpunit-integration.xml.dist
+/phpunit.xml.dist
+/playwright.config.js
+/vitest.config.mjs

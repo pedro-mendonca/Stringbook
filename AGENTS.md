@@ -523,8 +523,20 @@ Install the tools once with `composer install` and `npm install`. Then:
    - the abilities: `wp_get_ability( 'translation-lookup/…' )->execute( … )`
      from a PHP script that loads `wp-load.php`, as an administrator and as an
      anonymous user.
-6. To ship: `composer zip` builds `translation-lookup.zip` without the files
+6. Plugin Check on the development folder: tick "Use .pcpignore custom
+   exclusions" (or `wp plugin check translation-lookup --use-pcpignore`), so
+   it checks only what goes in the zip, as the workflow does.
+7. To ship: `composer zip` builds `translation-lookup.zip` without the files
    in `.distignore`, with the folder at the root of the zip.
+
+**Files left out of the plugin.** `.distignore` (the zip, the deploy and the
+Plugin Check workflow), `.pcpignore` (a local Plugin Check run) and the
+`export-ignore` lines of `.gitattributes` (`git archive`) hold one list: paths
+from the plugin root, directories (with a trailing slash) first, then files,
+each in byte order (`LC_ALL=C sort`). `.pcpignore` is a copy of `.distignore`;
+`.gitattributes` leaves out what `.gitignore` already keeps out of Git.
+`tests/phpunit/unit/test-ignore-lists.php` fails when they drift: a new
+development file goes in all three.
 
 The workflows in `.github/workflows` run all of this on pushes and pull
 requests (PHP 7.4 to 8.6, several WordPress versions, single site and

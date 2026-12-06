@@ -16,6 +16,11 @@ on:
       - 'bin/install-wp-tests.sh'
       # The block's metadata is read by the PHP code.
       - 'blocks/**/block.json'
+      # The lists of files left out of the plugin, compared by a unit test.
+      - '.distignore'
+      - '.pcpignore'
+      - '.gitattributes'
+      - '.gitignore'
       # Changes to workflow files should always verify all workflows are successful.
       - '.github/workflows/*.yml'
   push:

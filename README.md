@@ -483,6 +483,9 @@ composer zip
 ```
 
 `translation-lookup.zip` leaves out the files listed in `.distignore`.
+`.pcpignore` (for a local Plugin Check run with `--use-pcpignore`) and the
+`export-ignore` lines of `.gitattributes` hold the same list, and a unit test
+checks that they agree.
 
 ## License
 
