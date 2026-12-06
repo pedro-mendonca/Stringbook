@@ -75,13 +75,13 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up ${{ 'mariadb' == inputs.db-type && 'MariaDB' || 'MySQL' }}
-        uses: shogo82148/actions-setup-mysql@v1
+        uses: shogo82148/actions-setup-mysql@13a38f2af408e58a0c80168fc620a63a15357339 # v1.56.2
         with:
           distribution: ${{ inputs.db-type }}
           root-password: password
 
       - name: Set up PHP ${{ inputs.php }}
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ inputs.php }}
           coverage: ${{ inputs.coverage && 'xdebug' || 'none' }}
@@ -103,7 +103,7 @@ jobs:
         run: composer validate --strict
 
       - name: Install Composer dependencies
-        uses: ramsey/composer-install@v4
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
       - name: Install WordPress test setup
         run: bash bin/install-wp-tests.sh wordpress root password 127.0.0.1:${{ job.services.mysql.ports[3306] }} ${{ inputs.wp }}
@@ -122,7 +122,7 @@ jobs:
 
       - name: Upload coverage reports to Codecov
         if: ${{ inputs.coverage }}
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: ./coverage-integration.xml
           disable_search: true
@@ -135,7 +135,7 @@ jobs:
         if: ${{ inputs.coverage && ! inputs.multisite }}
         # Pull requests from Dependabot or forks don't have access to the token.
         continue-on-error: true
-        uses: codacy/codacy-coverage-reporter-action@v1.3.0
+        uses: codacy/codacy-coverage-reporter-action@89d6c85cfafaec52c72b6c5e8b2878d33104c699 # v1.3.0
         with:
           project-token: ${{ secrets.codacy-project-token }}
           coverage-reports: coverage-integration.xml
