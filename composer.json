@@ -2,12 +2,18 @@
 	"name": "pedro-mendonca/stringbook",
 	"description": "Search translations from translate.wordpress.org, or any GlotPress install, on your site: a local copy, kept in sync, shown in a block with search.",
 	"license": "GPL-2.0-or-later",
+	"type": "wordpress-plugin",
 	"homepage": "https://github.com/pedro-mendonca/Stringbook",
 	"support": {
 		"issues": "https://github.com/pedro-mendonca/Stringbook/issues",
 		"source": "https://github.com/pedro-mendonca/Stringbook"
 	},
-	"type": "wordpress-plugin",
+	"funding": [
+		{
+			"type": "github",
+			"url": "https://github.com/sponsors/pedro-mendonca"
+		}
+	],
 	"require": {
 		"php": "^7.4 || ^8.0"
 	},
