@@ -15,6 +15,7 @@
 	--translation-lookup-border-color: color-mix(in srgb, currentcolor 15%, transparent);
 	--translation-lookup-separator-color: color-mix(in srgb, currentcolor 18%, transparent);
 	--translation-lookup-header-background: color-mix(in srgb, currentcolor 5%, transparent);
+	--translation-lookup-sorted-background: color-mix(in srgb, currentcolor 7.5%, transparent);
 	--translation-lookup-hover-background: color-mix(in srgb, currentcolor 10%, transparent);
 	--translation-lookup-tag-background: color-mix(in srgb, currentcolor 9%, transparent);
 	--translation-lookup-highlight: color-mix(in srgb, var(--wp--preset--color--luminous-vivid-amber, #fcb900) 45%, transparent);
@@ -178,6 +179,12 @@
 	& th.translation-lookup-sortable {
 		position: relative;
 
+		&[aria-sort="ascending"],
+		&[aria-sort="descending"] {
+			background: var(--translation-lookup-sorted-background);
+		}
+
+		/* After the sorted one, so the hover still shows on it. */
 		&:hover,
 		&:has(.translation-lookup-sort:focus-visible) {
 			background: var(--translation-lookup-hover-background);
