@@ -2,7 +2,7 @@
 /**
  * Base unit test case.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 use WP_Mock\Tools\TestCase;
@@ -11,7 +11,7 @@ use WP_Mock\Tools\TestCase;
  * Mocks the WordPress helpers most classes call, with their real behaviour
  * reduced to what the plugin relies on.
  */
-abstract class Translation_Lookup_Unit_Test_Case extends TestCase {
+abstract class Stringbook_Unit_Test_Case extends TestCase {
 
 	/**
 	 * Sets up the common mocks.
@@ -93,7 +93,7 @@ abstract class Translation_Lookup_Unit_Test_Case extends TestCase {
 	}
 
 	/**
-	 * A catalog row as Translation_Lookup_DB::get_catalogs() gives it.
+	 * A catalog row as Stringbook_DB::get_catalogs() gives it.
 	 *
 	 * @param array $fields Fields to set.
 	 * @return object
@@ -120,7 +120,7 @@ abstract class Translation_Lookup_Unit_Test_Case extends TestCase {
 	}
 
 	/**
-	 * A project as Translation_Lookup_Projects stores it.
+	 * A project as Stringbook_Projects stores it.
 	 *
 	 * @param array $fields Fields to set.
 	 * @return array
@@ -147,7 +147,7 @@ abstract class Translation_Lookup_Unit_Test_Case extends TestCase {
 	 */
 	protected function allow_hosts( $hosts ) {
 		WP_Mock::userFunction( 'get_option' )
-			->with( Translation_Lookup_Projects::HOSTS_OPTION, null )
+			->with( Stringbook_Projects::HOSTS_OPTION, null )
 			->andReturn( $hosts );
 	}
 }

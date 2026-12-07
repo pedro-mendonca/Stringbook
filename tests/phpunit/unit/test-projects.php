@@ -1,15 +1,15 @@
 <?php
 /**
- * Tests for Translation_Lookup_Projects: addresses, allowed addresses,
+ * Tests for Stringbook_Projects: addresses, allowed addresses,
  * cleaning, validation and ids.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
- * Translation_Lookup_Projects tests.
+ * Stringbook_Projects tests.
  */
-class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case {
+class Test_Stringbook_Projects extends Stringbook_Unit_Test_Case {
 
 	/**
 	 * URLs and the address kept from them.
@@ -40,16 +40,16 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 * @param string $expected Address.
 	 */
 	public function test_address( $url, $expected ) {
-		$this->assertSame( $expected, Translation_Lookup_Projects::address( $url ) );
+		$this->assertSame( $expected, Stringbook_Projects::address( $url ) );
 	}
 
 	/**
 	 * Test base_url() keeps http only when asked, and is https otherwise.
 	 */
 	public function test_base_url() {
-		$this->assertSame( 'https://example.com/gp', Translation_Lookup_Projects::base_url( 'example.com/gp/projects/' ) );
-		$this->assertSame( 'http://example.com', Translation_Lookup_Projects::base_url( 'HTTP://example.com' ) );
-		$this->assertSame( '', Translation_Lookup_Projects::base_url( 'not a url' ) );
+		$this->assertSame( 'https://example.com/gp', Stringbook_Projects::base_url( 'example.com/gp/projects/' ) );
+		$this->assertSame( 'http://example.com', Stringbook_Projects::base_url( 'HTTP://example.com' ) );
+		$this->assertSame( '', Stringbook_Projects::base_url( 'not a url' ) );
 	}
 
 	/**
@@ -58,9 +58,9 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	public function test_sanitize_hosts() {
 		$this->assertSame(
 			array( 'translate.wordpress.org', 'example.com/gp' ),
-			Translation_Lookup_Projects::sanitize_hosts( "https://translate.wordpress.org/\nexample.com/gp, translate.wordpress.org bad_host" )
+			Stringbook_Projects::sanitize_hosts( "https://translate.wordpress.org/\nexample.com/gp, translate.wordpress.org bad_host" )
 		);
-		$this->assertSame( array( 'example.com' ), Translation_Lookup_Projects::sanitize_hosts( array( 'example.com', '' ) ) );
+		$this->assertSame( array( 'example.com' ), Stringbook_Projects::sanitize_hosts( array( 'example.com', '' ) ) );
 	}
 
 	/**
@@ -68,7 +68,7 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 */
 	public function test_allowed_hosts_default() {
 		$this->allow_hosts( null );
-		$this->assertSame( array( 'translate.wordpress.org' ), Translation_Lookup_Projects::allowed_hosts() );
+		$this->assertSame( array( 'translate.wordpress.org' ), Stringbook_Projects::allowed_hosts() );
 	}
 
 	/**
@@ -76,8 +76,8 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 */
 	public function test_allowed_hosts_filter() {
 		$this->allow_hosts( array() );
-		WP_Mock::onFilter( 'translation_lookup_allowed_hosts' )->with( array() )->reply( array( 'https://example.com/gp/', 'bad host' ) );
-		$this->assertSame( array( 'example.com/gp' ), Translation_Lookup_Projects::allowed_hosts() );
+		WP_Mock::onFilter( 'stringbook_allowed_hosts' )->with( array() )->reply( array( 'https://example.com/gp/', 'bad host' ) );
+		$this->assertSame( array( 'example.com/gp' ), Stringbook_Projects::allowed_hosts() );
 	}
 
 	/**
@@ -111,22 +111,22 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 */
 	public function test_is_allowed_url( $url, $expected ) {
 		$this->allow_hosts( array( 'translate.wordpress.org', 'example.com/gp' ) );
-		$this->assertSame( $expected, Translation_Lookup_Projects::is_allowed_url( $url ) );
+		$this->assertSame( $expected, Stringbook_Projects::is_allowed_url( $url ) );
 	}
 
 	/**
 	 * Test is_valid_path().
 	 */
 	public function test_is_valid_path() {
-		$this->assertTrue( Translation_Lookup_Projects::is_valid_path( 'wp-plugins/akismet/stable' ) );
-		$this->assertTrue( Translation_Lookup_Projects::is_valid_path( 'wp/dev' ) );
-		$this->assertTrue( Translation_Lookup_Projects::is_valid_path( 'v1.2' ) );
-		$this->assertFalse( Translation_Lookup_Projects::is_valid_path( '' ) );
-		$this->assertFalse( Translation_Lookup_Projects::is_valid_path( 'wp/../admin' ) );
-		$this->assertFalse( Translation_Lookup_Projects::is_valid_path( './wp' ) );
-		$this->assertFalse( Translation_Lookup_Projects::is_valid_path( '/wp' ) );
-		$this->assertFalse( Translation_Lookup_Projects::is_valid_path( 'WP/Dev' ) );
-		$this->assertFalse( Translation_Lookup_Projects::is_valid_path( 'wp//dev' ) );
+		$this->assertTrue( Stringbook_Projects::is_valid_path( 'wp-plugins/akismet/stable' ) );
+		$this->assertTrue( Stringbook_Projects::is_valid_path( 'wp/dev' ) );
+		$this->assertTrue( Stringbook_Projects::is_valid_path( 'v1.2' ) );
+		$this->assertFalse( Stringbook_Projects::is_valid_path( '' ) );
+		$this->assertFalse( Stringbook_Projects::is_valid_path( 'wp/../admin' ) );
+		$this->assertFalse( Stringbook_Projects::is_valid_path( './wp' ) );
+		$this->assertFalse( Stringbook_Projects::is_valid_path( '/wp' ) );
+		$this->assertFalse( Stringbook_Projects::is_valid_path( 'WP/Dev' ) );
+		$this->assertFalse( Stringbook_Projects::is_valid_path( 'wp//dev' ) );
 	}
 
 	/**
@@ -134,12 +134,12 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 */
 	public function test_validate() {
 		$this->allow_hosts( null );
-		$this->assertSame( '', Translation_Lookup_Projects::validate( self::project() ) );
-		$this->assertStringContainsString( 'allowed addresses', Translation_Lookup_Projects::validate( self::project( array( 'base_url' => 'https://example.com' ) ) ) );
-		$this->assertStringContainsString( 'path', Translation_Lookup_Projects::validate( self::project( array( 'path' => '../x' ) ) ) );
-		$this->assertStringContainsString( 'locale', Translation_Lookup_Projects::validate( self::project( array( 'locale' => 'pt BR' ) ) ) );
-		$this->assertStringContainsString( 'translation set', Translation_Lookup_Projects::validate( self::project( array( 'options' => array( 'set' => 'a b' ) ) ) ) );
-		$this->assertStringContainsString( 'platform', Translation_Lookup_Projects::validate( self::project( array( 'provider' => 'nope' ) ) ) );
+		$this->assertSame( '', Stringbook_Projects::validate( self::project() ) );
+		$this->assertStringContainsString( 'allowed addresses', Stringbook_Projects::validate( self::project( array( 'base_url' => 'https://example.com' ) ) ) );
+		$this->assertStringContainsString( 'path', Stringbook_Projects::validate( self::project( array( 'path' => '../x' ) ) ) );
+		$this->assertStringContainsString( 'locale', Stringbook_Projects::validate( self::project( array( 'locale' => 'pt BR' ) ) ) );
+		$this->assertStringContainsString( 'translation set', Stringbook_Projects::validate( self::project( array( 'options' => array( 'set' => 'a b' ) ) ) ) );
+		$this->assertStringContainsString( 'platform', Stringbook_Projects::validate( self::project( array( 'provider' => 'nope' ) ) ) );
 	}
 
 	/**
@@ -156,7 +156,7 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 				'options'     => array( 'set' => 'ao90' ),
 				'subprojects' => true,
 			),
-			Translation_Lookup_Projects::clean(
+			Stringbook_Projects::clean(
 				array(
 					'label'       => ' <b>Core</b> ',
 					'path'        => '/WP/dev/',
@@ -166,10 +166,10 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 				)
 			)
 		);
-		$this->assertSame( array( 'set' => 'default' ), Translation_Lookup_Projects::clean( array( 'path' => 'wp/dev' ) )['options'] );
-		$this->assertNull( Translation_Lookup_Projects::clean( array( 'path' => ' / ' ) ) );
+		$this->assertSame( array( 'set' => 'default' ), Stringbook_Projects::clean( array( 'path' => 'wp/dev' ) )['options'] );
+		$this->assertNull( Stringbook_Projects::clean( array( 'path' => ' / ' ) ) );
 		$this->assertNull(
-			Translation_Lookup_Projects::clean(
+			Stringbook_Projects::clean(
 				array(
 					'path'     => 'wp/dev',
 					'provider' => 'nope',
@@ -182,33 +182,33 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 * Test the providers can be filtered, keeping only real providers.
 	 */
 	public function test_providers_filter() {
-		WP_Mock::onFilter( 'translation_lookup_providers' )
-			->with( array( 'glotpress' => 'Translation_Lookup_Provider_GlotPress' ) )
+		WP_Mock::onFilter( 'stringbook_providers' )
+			->with( array( 'glotpress' => 'Stringbook_Provider_GlotPress' ) )
 			->reply(
 				array(
-					'glotpress' => 'Translation_Lookup_Provider_GlotPress',
+					'glotpress' => 'Stringbook_Provider_GlotPress',
 					'fake'      => 'stdClass',
 					'other'     => 42,
 				)
 			);
-		$this->assertSame( array( 'glotpress' => 'Translation_Lookup_Provider_GlotPress' ), Translation_Lookup_Provider::providers() );
+		$this->assertSame( array( 'glotpress' => 'Stringbook_Provider_GlotPress' ), Stringbook_Provider::providers() );
 	}
 
 	/**
 	 * Test sanitize_row() drops removed or empty rows.
 	 */
 	public function test_sanitize_row() {
-		$this->assertNull( Translation_Lookup_Projects::sanitize_row( 'x' ) );
+		$this->assertNull( Stringbook_Projects::sanitize_row( 'x' ) );
 		$this->assertNull(
-			Translation_Lookup_Projects::sanitize_row(
+			Stringbook_Projects::sanitize_row(
 				array(
 					'path'   => 'wp/dev',
 					'delete' => '1',
 				)
 			)
 		);
-		$this->assertNull( Translation_Lookup_Projects::sanitize_row( array( 'path' => ' / ' ) ) );
-		$this->assertSame( 'wp/dev', Translation_Lookup_Projects::sanitize_row( array( 'path' => 'wp/dev' ) )['path'] );
+		$this->assertNull( Stringbook_Projects::sanitize_row( array( 'path' => ' / ' ) ) );
+		$this->assertSame( 'wp/dev', Stringbook_Projects::sanitize_row( array( 'path' => 'wp/dev' ) )['path'] );
 	}
 
 	/**
@@ -216,15 +216,15 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 */
 	public function test_ids() {
 		$project = self::project( array( 'path' => 'wp-plugins/akismet' ) );
-		$this->assertSame( 'kept', Translation_Lookup_Projects::row_id( array( 'id' => 'Kept' ), 0, $project ) );
-		$this->assertSame( 'key', Translation_Lookup_Projects::row_id( array(), 'key', $project ) );
-		$this->assertSame( 'wp-plugins-akismet-pt-default', Translation_Lookup_Projects::row_id( array(), 3, $project ) );
-		$this->assertSame( 56, strlen( Translation_Lookup_Projects::row_id( array(), 3, self::project( array( 'path' => str_repeat( 'a', 80 ) ) ) ) ) );
+		$this->assertSame( 'kept', Stringbook_Projects::row_id( array( 'id' => 'Kept' ), 0, $project ) );
+		$this->assertSame( 'key', Stringbook_Projects::row_id( array(), 'key', $project ) );
+		$this->assertSame( 'wp-plugins-akismet-pt-default', Stringbook_Projects::row_id( array(), 3, $project ) );
+		$this->assertSame( 56, strlen( Stringbook_Projects::row_id( array(), 3, self::project( array( 'path' => str_repeat( 'a', 80 ) ) ) ) ) );
 
-		$this->assertSame( 'a', Translation_Lookup_Projects::unique_id( 'a', array() ) );
+		$this->assertSame( 'a', Stringbook_Projects::unique_id( 'a', array() ) );
 		$this->assertSame(
 			'a-3',
-			Translation_Lookup_Projects::unique_id(
+			Stringbook_Projects::unique_id(
 				'a',
 				array(
 					'a'   => 1,
@@ -240,7 +240,7 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	public function test_sanitize() {
 		$this->allow_hosts( null );
 		WP_Mock::userFunction( 'add_settings_error' );
-		$clean = Translation_Lookup_Projects::sanitize(
+		$clean = Stringbook_Projects::sanitize(
 			array(
 				array(
 					'path'   => 'wp/dev',
@@ -265,7 +265,7 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 		$this->assertSame( array( 'wp-dev-pt-default', 'wp-dev-pt-default-2', 'core' ), array_keys( $clean ) );
 		$this->assertSame( 'wp/dev', $clean['wp-dev-pt-default']['label'] );
 		$this->assertSame( 'Core', $clean['core']['label'] );
-		$this->assertSame( array(), Translation_Lookup_Projects::sanitize( 'nope' ) );
+		$this->assertSame( array(), Stringbook_Projects::sanitize( 'nope' ) );
 	}
 
 	/**
@@ -273,7 +273,7 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 */
 	public function test_normalize() {
 		$this->allow_hosts( null );
-		$project = Translation_Lookup_Projects::normalize(
+		$project = Stringbook_Projects::normalize(
 			array(
 				'path'    => 'wp-plugins/akismet',
 				'locale'  => 'pt',
@@ -285,10 +285,10 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 		$this->assertSame( array( 'set' => 'default' ), $project['options'] );
 		$this->assertSame( 'wp-plugins/akismet', $project['label'] );
 
-		$this->assertInstanceOf( WP_Error::class, Translation_Lookup_Projects::normalize( 'x' ) );
+		$this->assertInstanceOf( WP_Error::class, Stringbook_Projects::normalize( 'x' ) );
 		$this->assertInstanceOf(
 			WP_Error::class,
-			Translation_Lookup_Projects::normalize(
+			Stringbook_Projects::normalize(
 				array(
 					'path'   => 'wp/dev',
 					'locale' => '',
@@ -302,7 +302,7 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 * same id.
 	 */
 	public function test_merge() {
-		$all = Translation_Lookup_Projects::merge(
+		$all = Stringbook_Projects::merge(
 			array( 'a' => array( 'label' => 'manual' ) ),
 			array(
 				'a' => array( 'label' => 'block' ),
@@ -329,11 +329,11 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	 */
 	public function test_key_and_fingerprint() {
 		$project = self::project();
-		$this->assertSame( Translation_Lookup_Projects::key( $project ), Translation_Lookup_Projects::key( array( 'label' => 'other' ) + $project ) );
-		$this->assertNotSame( Translation_Lookup_Projects::key( $project ), Translation_Lookup_Projects::key( array( 'subprojects' => true ) + $project ) );
-		$this->assertNotSame( Translation_Lookup_Projects::key( $project ), Translation_Lookup_Projects::key( array( 'options' => array( 'set' => 'ao90' ) ) + $project ) );
-		$this->assertSame( Translation_Lookup_Projects::fingerprint( $project ), Translation_Lookup_Projects::fingerprint( array( 'path' => 'wp/6.9' ) + $project ) );
-		$this->assertNotSame( Translation_Lookup_Projects::fingerprint( $project ), Translation_Lookup_Projects::fingerprint( array( 'locale' => 'fr' ) + $project ) );
+		$this->assertSame( Stringbook_Projects::key( $project ), Stringbook_Projects::key( array( 'label' => 'other' ) + $project ) );
+		$this->assertNotSame( Stringbook_Projects::key( $project ), Stringbook_Projects::key( array( 'subprojects' => true ) + $project ) );
+		$this->assertNotSame( Stringbook_Projects::key( $project ), Stringbook_Projects::key( array( 'options' => array( 'set' => 'ao90' ) ) + $project ) );
+		$this->assertSame( Stringbook_Projects::fingerprint( $project ), Stringbook_Projects::fingerprint( array( 'path' => 'wp/6.9' ) + $project ) );
+		$this->assertNotSame( Stringbook_Projects::fingerprint( $project ), Stringbook_Projects::fingerprint( array( 'locale' => 'fr' ) + $project ) );
 	}
 
 	/**
@@ -342,7 +342,7 @@ class Test_Translation_Lookup_Projects extends Translation_Lookup_Unit_Test_Case
 	public function test_included_paths() {
 		$this->assertSame(
 			array( 'wp/dev', 'wp/dev/admin' ),
-			Translation_Lookup_Projects::included_paths( 'wp/dev', array( 'wp/dev', 'WP/dev/admin/', 'wp/devx', 'wp/6.9', '../wp/dev' ) )
+			Stringbook_Projects::included_paths( 'wp/dev', array( 'wp/dev', 'WP/dev/admin/', 'wp/devx', 'wp/6.9', '../wp/dev' ) )
 		);
 	}
 }

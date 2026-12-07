@@ -31,9 +31,9 @@ function read( file ) {
  */
 async function loadTable( config ) {
 	document.body.innerHTML = read( 'tests/js/fixtures/table.html' );
-	const root = document.querySelector( '.translation-lookup' );
+	const root = document.querySelector( '.stringbook' );
 	if ( config ) {
-		const script = root.querySelector( '.translation-lookup-config' );
+		const script = root.querySelector( '.stringbook-config' );
 		script.textContent = JSON.stringify(
 			Object.assign( JSON.parse( script.textContent ), config )
 		);
@@ -41,7 +41,7 @@ async function loadTable( config ) {
 
 	// A fresh copy of the script each time, imported so the coverage counts it.
 	vi.resetModules();
-	await import( '../../blocks/translation-lookup/view.js' );
+	await import( '../../blocks/stringbook/view.js' );
 	return root;
 }
 
@@ -53,7 +53,7 @@ async function loadTable( config ) {
 function initialData() {
 	const html = read( 'tests/js/fixtures/table.html' );
 	const match = html.match(
-		/class="translation-lookup-initial">([\s\S]*?)<\/script>/
+		/class="stringbook-initial">([\s\S]*?)<\/script>/
 	);
 	return JSON.parse( match[ 1 ] );
 }

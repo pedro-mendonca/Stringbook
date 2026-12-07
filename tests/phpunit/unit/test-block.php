@@ -1,14 +1,14 @@
 <?php
 /**
- * Tests for Translation_Lookup_Block helpers.
+ * Tests for Stringbook_Block helpers.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
- * Translation_Lookup_Block tests.
+ * Stringbook_Block tests.
  */
-class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
+class Test_Stringbook_Block extends Stringbook_Unit_Test_Case {
 
 	/**
 	 * Test catalog_labels() drops the start every catalog name shares.
@@ -40,9 +40,9 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 				2 => 'Administration',
 				3 => 'Administration › Network Admin',
 			),
-			Translation_Lookup_Block::catalog_labels( $catalogs )
+			Stringbook_Block::catalog_labels( $catalogs )
 		);
-		$this->assertSame( array(), Translation_Lookup_Block::catalog_labels( array( $catalogs[0] ) ) );
+		$this->assertSame( array(), Stringbook_Block::catalog_labels( array( $catalogs[0] ) ) );
 	}
 
 	/**
@@ -54,11 +54,11 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 			self::catalog( array( 'path' => 'wp/dev/admin' ) ),
 			self::catalog( array( 'path' => 'wp/dev/cc' ) ),
 		);
-		list( $kept, $filtered ) = Translation_Lookup_Block::filter_catalogs( $catalogs, array( 'wp/dev/admin', 'wp/dev/cc' ) );
+		list( $kept, $filtered ) = Stringbook_Block::filter_catalogs( $catalogs, array( 'wp/dev/admin', 'wp/dev/cc' ) );
 		$this->assertSame( array( 'wp/dev/admin', 'wp/dev/cc' ), array_column( $kept, 'path' ) );
 		$this->assertTrue( $filtered );
 
-		list( $kept, $filtered ) = Translation_Lookup_Block::filter_catalogs( $catalogs, null );
+		list( $kept, $filtered ) = Stringbook_Block::filter_catalogs( $catalogs, null );
 		$this->assertCount( 3, $kept );
 		$this->assertFalse( $filtered );
 	}
@@ -69,7 +69,7 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 	public function test_percent_translated() {
 		$this->assertSame(
 			99,
-			Translation_Lookup_Block::percent_translated(
+			Stringbook_Block::percent_translated(
 				array(
 					self::catalog(
 						array(
@@ -88,7 +88,7 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 		);
 		$this->assertSame(
 			100,
-			Translation_Lookup_Block::percent_translated(
+			Stringbook_Block::percent_translated(
 				array(
 					self::catalog(
 						array(
@@ -99,8 +99,8 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 				)
 			)
 		);
-		$this->assertNull( Translation_Lookup_Block::percent_translated( array( self::catalog() ) ) );
-		$this->assertNull( Translation_Lookup_Block::percent_translated( array() ) );
+		$this->assertNull( Stringbook_Block::percent_translated( array( self::catalog() ) ) );
+		$this->assertNull( Stringbook_Block::percent_translated( array() ) );
 	}
 
 	/**
@@ -109,7 +109,7 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 	public function test_last_updated() {
 		$this->assertSame(
 			strtotime( '2026-11-28 10:00:00 UTC' ),
-			Translation_Lookup_Block::last_updated(
+			Stringbook_Block::last_updated(
 				array(
 					self::catalog(
 						array(
@@ -127,7 +127,7 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 		);
 		$this->assertSame(
 			strtotime( '2026-12-01 00:00:00 UTC' ),
-			Translation_Lookup_Block::last_updated(
+			Stringbook_Block::last_updated(
 				array(
 					self::catalog(
 						array(
@@ -138,15 +138,15 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 				)
 			)
 		);
-		$this->assertSame( 0, Translation_Lookup_Block::last_updated( array( self::catalog() ) ) );
+		$this->assertSame( 0, Stringbook_Block::last_updated( array( self::catalog() ) ) );
 	}
 
 	/**
 	 * Test language() and with_percent().
 	 */
 	public function test_language_and_with_percent() {
-		$this->assertSame( 'Português', Translation_Lookup_Block::language( array( self::catalog(), self::catalog( array( 'language' => 'Português' ) ) ) ) );
-		$this->assertSame( '', Translation_Lookup_Block::language( array( self::catalog() ) ) );
+		$this->assertSame( 'Português', Stringbook_Block::language( array( self::catalog(), self::catalog( array( 'language' => 'Português' ) ) ) ) );
+		$this->assertSame( '', Stringbook_Block::language( array( self::catalog() ) ) );
 
 		$catalog = self::catalog(
 			array(
@@ -154,33 +154,33 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 				'total_count'      => 100,
 			)
 		);
-		$this->assertSame( 'Admin · 98%', Translation_Lookup_Block::with_percent( 'Admin', array( $catalog ) ) );
-		$this->assertSame( 'Admin', Translation_Lookup_Block::with_percent( 'Admin', array( self::catalog() ) ) );
+		$this->assertSame( 'Admin · 98%', Stringbook_Block::with_percent( 'Admin', array( $catalog ) ) );
+		$this->assertSame( 'Admin', Stringbook_Block::with_percent( 'Admin', array( self::catalog() ) ) );
 	}
 
 	/**
 	 * Test width_style() accepts CSS lengths only.
 	 */
 	public function test_width_style() {
-		$this->assertSame( array( 'style' => 'max-width:800px;' ), Translation_Lookup_Block::width_style( array( 'width' => '800px' ) ) );
-		$this->assertSame( array( 'style' => 'max-width:60.5rem;' ), Translation_Lookup_Block::width_style( array( 'width' => '60.5rem' ) ) );
-		$this->assertSame( array(), Translation_Lookup_Block::width_style( array( 'width' => '100px;color:red' ) ) );
-		$this->assertSame( array(), Translation_Lookup_Block::width_style( array() ) );
+		$this->assertSame( array( 'style' => 'max-width:800px;' ), Stringbook_Block::width_style( array( 'width' => '800px' ) ) );
+		$this->assertSame( array( 'style' => 'max-width:60.5rem;' ), Stringbook_Block::width_style( array( 'width' => '60.5rem' ) ) );
+		$this->assertSame( array(), Stringbook_Block::width_style( array( 'width' => '100px;color:red' ) ) );
+		$this->assertSame( array(), Stringbook_Block::width_style( array() ) );
 	}
 
 	/**
 	 * Test page_size(): the block's size, among the visitor's choices.
 	 */
 	public function test_page_size() {
-		$size = Translation_Lookup_Block::page_size( array( 'perPage' => 30 ), 25 );
+		$size = Stringbook_Block::page_size( array( 'perPage' => 30 ), 25 );
 		$this->assertSame( 30, $size['default_size'] );
 		$this->assertSame( 25, $size['per_page'] );
 		$this->assertSame( array( 10, 25, 30, 50, 100 ), $size['page_sizes'] );
 
-		$this->assertSame( 30, Translation_Lookup_Block::page_size( array( 'perPage' => 30 ), 7 )['per_page'] );
+		$this->assertSame( 30, Stringbook_Block::page_size( array( 'perPage' => 30 ), 7 )['per_page'] );
 		$this->assertSame(
 			30,
-			Translation_Lookup_Block::page_size(
+			Stringbook_Block::page_size(
 				array(
 					'perPage'     => 30,
 					'showPerPage' => false,
@@ -188,17 +188,17 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 				25
 			)['per_page']
 		);
-		$this->assertSame( 5, Translation_Lookup_Block::page_size( array( 'perPage' => 1 ), 0 )['default_size'] );
-		$this->assertSame( Translation_Lookup_REST::MAX_PER_PAGE, Translation_Lookup_Block::page_size( array( 'perPage' => 900 ), 0 )['default_size'] );
+		$this->assertSame( 5, Stringbook_Block::page_size( array( 'perPage' => 1 ), 0 )['default_size'] );
+		$this->assertSame( Stringbook_REST::MAX_PER_PAGE, Stringbook_Block::page_size( array( 'perPage' => 900 ), 0 )['default_size'] );
 	}
 
 	/**
 	 * Test flag(): on unless turned off.
 	 */
 	public function test_flag() {
-		$this->assertTrue( Translation_Lookup_Block::flag( array(), 'showLanguage' ) );
-		$this->assertFalse( Translation_Lookup_Block::flag( array( 'showLanguage' => false ), 'showLanguage' ) );
-		$this->assertTrue( Translation_Lookup_Block::flag( array( 'showLanguage' => 1 ), 'showLanguage' ) );
+		$this->assertTrue( Stringbook_Block::flag( array(), 'showLanguage' ) );
+		$this->assertFalse( Stringbook_Block::flag( array( 'showLanguage' => false ), 'showLanguage' ) );
+		$this->assertTrue( Stringbook_Block::flag( array( 'showLanguage' => 1 ), 'showLanguage' ) );
 	}
 
 	/**
@@ -207,8 +207,8 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 	 */
 	public function test_resolve_project() {
 		$this->allow_hosts( null );
-		WP_Mock::userFunction( 'get_option' )->with( Translation_Lookup_Projects::OPTION, array() )->andReturn( array( 'core' => self::project( array( 'subprojects' => true ) ) ) );
-		WP_Mock::userFunction( 'get_option' )->with( Translation_Lookup_Projects::BLOCK_OPTION, array() )->andReturn( array() );
+		WP_Mock::userFunction( 'get_option' )->with( Stringbook_Projects::OPTION, array() )->andReturn( array( 'core' => self::project( array( 'subprojects' => true ) ) ) );
+		WP_Mock::userFunction( 'get_option' )->with( Stringbook_Projects::BLOCK_OPTION, array() )->andReturn( array() );
 
 		$definition = array(
 			'path'        => 'wp/dev',
@@ -224,18 +224,18 @@ class Test_Translation_Lookup_Block extends Translation_Lookup_Unit_Test_Case {
 				'include'   => array( 'wp/dev/admin' ),
 				'requested' => true,
 			),
-			Translation_Lookup_Block::resolve_project( array( 'projects' => array( $definition, $other ) ) )
+			Stringbook_Block::resolve_project( array( 'projects' => array( $definition, $other ) ) )
 		);
 
 		// All sub-projects.
-		$all = Translation_Lookup_Block::resolve_project( array( 'projects' => array( array( 'include' => array() ) + $definition ) ) );
+		$all = Stringbook_Block::resolve_project( array( 'projects' => array( array( 'include' => array() ) + $definition ) ) );
 		$this->assertNull( $all['include'] );
 
 		// Not on the site yet: requested, but no id.
-		$missing = Translation_Lookup_Block::resolve_project( array( 'projects' => array( $other ) ) );
+		$missing = Stringbook_Block::resolve_project( array( 'projects' => array( $other ) ) );
 		$this->assertNull( $missing['id'] );
 		$this->assertTrue( $missing['requested'] );
 
-		$this->assertFalse( Translation_Lookup_Block::resolve_project( array() )['requested'] );
+		$this->assertFalse( Stringbook_Block::resolve_project( array() )['requested'] );
 	}
 }

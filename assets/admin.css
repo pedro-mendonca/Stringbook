@@ -1,4 +1,4 @@
-.translation-lookup-projects {
+.stringbook-projects {
 
 	& input[type="text"],
 	& input[type="url"],
@@ -26,7 +26,7 @@
 	}
 }
 
-.translation-lookup-update {
+.stringbook-update {
 	display: inline-block;
 	padding: 4px;
 	text-decoration: none;
@@ -37,19 +37,19 @@
 		opacity: 0.6;
 
 		& .dashicons {
-			animation: translation-lookup-spin 1s linear infinite;
+			animation: stringbook-spin 1s linear infinite;
 		}
 	}
 }
 
-@keyframes translation-lookup-spin {
+@keyframes stringbook-spin {
 
 	to {
 		transform: rotate(360deg);
 	}
 }
 
-.translation-lookup-remove.button-link {
+.stringbook-remove.button-link {
 	padding: 4px;
 	color: #b32d2e;
 	text-decoration: none;
@@ -60,10 +60,10 @@
 	}
 }
 
-.translation-lookup-projects-actions {
+.stringbook-projects-actions {
 	margin: 8px 0;
 
-	& .translation-lookup-add-project {
+	& .stringbook-add-project {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
@@ -73,7 +73,7 @@
 		}
 	}
 
-	& .button.translation-lookup-add-project .dashicons {
+	& .button.stringbook-add-project .dashicons {
 		width: 20px;
 		height: 20px;
 		margin: 0 0 0 -4px;
@@ -83,7 +83,7 @@
 }
 
 /* Core styles the list (.ui-autocomplete, .wp-tags-autocomplete): only the two lines of each item here. */
-.translation-lookup-autocomplete {
+.stringbook-autocomplete {
 	max-height: 18em;
 	overflow-y: auto;
 
@@ -92,22 +92,22 @@
 	}
 }
 
-.translation-lookup-ac-label,
-.translation-lookup-ac-detail {
+.stringbook-ac-label,
+.stringbook-ac-detail {
 	display: block;
 }
 
-.translation-lookup-ac-detail {
+.stringbook-ac-detail {
 	font-size: 12px;
 	opacity: 0.75;
 }
 
 /* Tabs and sections: room between the parts of each tab. */
-.translation-lookup-tabs {
+.stringbook-tabs {
 	margin-bottom: 1.5em;
 }
 
-.translation-lookup-section {
+.stringbook-section {
 	margin: 0 0 2.5em;
 
 	& > h2 {
@@ -127,16 +127,16 @@
 	}
 }
 
-.translation-lookup-sync-now .submit {
+.stringbook-sync-now .submit {
 	padding-top: 0;
 }
 
-#translation-lookup-sync-status h3 {
+#stringbook-sync-status h3 {
 	margin-top: 2em;
 }
 
 /* Links that open GlotPress in a new tab, like core's external links. */
-.translation-lookup-external-icon.dashicons {
+.stringbook-external-icon.dashicons {
 	width: 14px;
 	height: 14px;
 	margin-inline-start: 2px;

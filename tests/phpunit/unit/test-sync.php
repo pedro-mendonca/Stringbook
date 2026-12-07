@@ -1,31 +1,31 @@
 <?php
 /**
- * Tests for Translation_Lookup_Sync helpers.
+ * Tests for Stringbook_Sync helpers.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
- * Translation_Lookup_Sync tests.
+ * Stringbook_Sync tests.
  */
-class Test_Translation_Lookup_Sync extends Translation_Lookup_Unit_Test_Case {
+class Test_Stringbook_Sync extends Stringbook_Unit_Test_Case {
 
 	/**
 	 * Test sanitize_frequency() keeps known schedules only.
 	 */
 	public function test_sanitize_frequency() {
-		$this->assertSame( 'weekly', Translation_Lookup_Sync::sanitize_frequency( 'weekly' ) );
-		$this->assertSame( 'manual', Translation_Lookup_Sync::sanitize_frequency( 'manual' ) );
-		$this->assertSame( 'daily', Translation_Lookup_Sync::sanitize_frequency( 'every-minute' ) );
-		$this->assertSame( 'daily', Translation_Lookup_Sync::sanitize_frequency( array( 'weekly' ) ) );
+		$this->assertSame( 'weekly', Stringbook_Sync::sanitize_frequency( 'weekly' ) );
+		$this->assertSame( 'manual', Stringbook_Sync::sanitize_frequency( 'manual' ) );
+		$this->assertSame( 'daily', Stringbook_Sync::sanitize_frequency( 'every-minute' ) );
+		$this->assertSame( 'daily', Stringbook_Sync::sanitize_frequency( array( 'weekly' ) ) );
 	}
 
 	/**
 	 * Test frequency() falls back to daily.
 	 */
 	public function test_frequency() {
-		WP_Mock::userFunction( 'get_option' )->with( Translation_Lookup_Sync::FREQUENCY_OPTION, 'daily' )->andReturn( 'bogus' );
-		$this->assertSame( 'daily', Translation_Lookup_Sync::frequency() );
+		WP_Mock::userFunction( 'get_option' )->with( Stringbook_Sync::FREQUENCY_OPTION, 'daily' )->andReturn( 'bogus' );
+		$this->assertSame( 'daily', Stringbook_Sync::frequency() );
 	}
 
 	/**
@@ -34,10 +34,10 @@ class Test_Translation_Lookup_Sync extends Translation_Lookup_Unit_Test_Case {
 	 */
 	public function test_changed() {
 		$old = array( 'a' => self::project() );
-		$this->assertFalse( Translation_Lookup_Sync::changed( 'a', $old, array( 'a' => self::project( array( 'label' => 'Other' ) ) ) ) );
-		$this->assertTrue( Translation_Lookup_Sync::changed( 'a', $old, array( 'a' => self::project( array( 'locale' => 'fr' ) ) ) ) );
-		$this->assertTrue( Translation_Lookup_Sync::changed( 'a', $old, array() ) );
-		$this->assertTrue( Translation_Lookup_Sync::changed( 'a', array(), $old ) );
+		$this->assertFalse( Stringbook_Sync::changed( 'a', $old, array( 'a' => self::project( array( 'label' => 'Other' ) ) ) ) );
+		$this->assertTrue( Stringbook_Sync::changed( 'a', $old, array( 'a' => self::project( array( 'locale' => 'fr' ) ) ) ) );
+		$this->assertTrue( Stringbook_Sync::changed( 'a', $old, array() ) );
+		$this->assertTrue( Stringbook_Sync::changed( 'a', array(), $old ) );
 	}
 
 	/**
@@ -51,12 +51,12 @@ class Test_Translation_Lookup_Sync extends Translation_Lookup_Unit_Test_Case {
 				'last_modified' => 'v1',
 			)
 		);
-		$this->assertTrue( Translation_Lookup_Sync::is_current( $stored, 'f', 'v1' ) );
-		$this->assertFalse( Translation_Lookup_Sync::is_current( $stored, 'f', 'v2' ) );
-		$this->assertFalse( Translation_Lookup_Sync::is_current( $stored, 'g', 'v1' ) );
-		$this->assertFalse( Translation_Lookup_Sync::is_current( null, 'f', 'v1' ) );
-		$this->assertSame( 4, Translation_Lookup_Sync::stored_id( $stored ) );
-		$this->assertSame( 0, Translation_Lookup_Sync::stored_id( null ) );
+		$this->assertTrue( Stringbook_Sync::is_current( $stored, 'f', 'v1' ) );
+		$this->assertFalse( Stringbook_Sync::is_current( $stored, 'f', 'v2' ) );
+		$this->assertFalse( Stringbook_Sync::is_current( $stored, 'g', 'v1' ) );
+		$this->assertFalse( Stringbook_Sync::is_current( null, 'f', 'v1' ) );
+		$this->assertSame( 4, Stringbook_Sync::stored_id( $stored ) );
+		$this->assertSame( 0, Stringbook_Sync::stored_id( null ) );
 	}
 
 	/**
@@ -67,9 +67,9 @@ class Test_Translation_Lookup_Sync extends Translation_Lookup_Unit_Test_Case {
 			'path' => 'wp/dev/admin',
 			'name' => 'Administration',
 		);
-		$this->assertSame( 'WordPress - Admin', Translation_Lookup_Sync::catalog_name( array( 'Project-Id-Version' => ' WordPress - Admin ' ), $catalog ) );
-		$this->assertSame( 'Administration', Translation_Lookup_Sync::catalog_name( array(), $catalog ) );
-		$this->assertSame( 'wp/dev/admin', Translation_Lookup_Sync::catalog_name( array( 'Project-Id-Version' => '' ), array( 'name' => '' ) + $catalog ) );
+		$this->assertSame( 'WordPress - Admin', Stringbook_Sync::catalog_name( array( 'Project-Id-Version' => ' WordPress - Admin ' ), $catalog ) );
+		$this->assertSame( 'Administration', Stringbook_Sync::catalog_name( array(), $catalog ) );
+		$this->assertSame( 'wp/dev/admin', Stringbook_Sync::catalog_name( array( 'Project-Id-Version' => '' ), array( 'name' => '' ) + $catalog ) );
 	}
 
 	/**
@@ -89,12 +89,12 @@ class Test_Translation_Lookup_Sync extends Translation_Lookup_Unit_Test_Case {
 				'translated_count' => 9,
 				'total_count'      => 10,
 			),
-			Translation_Lookup_Sync::progress( $catalog, 3 )
+			Stringbook_Sync::progress( $catalog, 3 )
 		);
-		$no_counts = Translation_Lookup_Sync::progress( array( 'total_count' => 0 ) + $catalog, 3 );
+		$no_counts = Stringbook_Sync::progress( array( 'total_count' => 0 ) + $catalog, 3 );
 		$this->assertSame( 3, $no_counts['translated_count'] );
 		$this->assertArrayNotHasKey( 'total_count', $no_counts );
-		$this->assertArrayNotHasKey( 'translated_count', Translation_Lookup_Sync::progress( array( 'total_count' => 0 ) + $catalog ) );
+		$this->assertArrayNotHasKey( 'translated_count', Stringbook_Sync::progress( array( 'total_count' => 0 ) + $catalog ) );
 	}
 
 	/**
@@ -131,7 +131,7 @@ class Test_Translation_Lookup_Sync extends Translation_Lookup_Unit_Test_Case {
 				)
 			)
 		);
-		$rows = Translation_Lookup_Sync::rows_from_po( $po );
+		$rows = Stringbook_Sync::rows_from_po( $po );
 		$this->assertCount( 2, $rows );
 		$this->assertSame(
 			array(

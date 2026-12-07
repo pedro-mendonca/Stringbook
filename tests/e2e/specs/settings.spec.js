@@ -16,7 +16,7 @@ const {
  * @return {import('@playwright/test').Locator} Row.
  */
 function coreRow( page ) {
-	return page.locator( '.translation-lookup-projects tbody tr' ).filter( {
+	return page.locator( '.stringbook-projects tbody tr' ).filter( {
 		has: page.locator( 'input[name$="[path]"][value="wp/dev"]' ),
 	} );
 }
@@ -31,23 +31,20 @@ test.describe( 'Settings page', () => {
 		page,
 	} ) => {
 		syncProjects();
-		await admin.visitAdminPage(
-			'options-general.php',
-			'page=translation-lookup'
-		);
+		await admin.visitAdminPage( 'options-general.php', 'page=stringbook' );
 
 		const row = coreRow( page );
 		await expect( row ).toBeVisible();
-		await expect(
-			row.locator( '.translation-lookup-language' )
-		).toHaveValue( /pt\/default/ );
+		await expect( row.locator( '.stringbook-language' ) ).toHaveValue(
+			/pt\/default/
+		);
 		await attachScreenshot(
 			'Projects',
-			page.locator( '.translation-lookup-projects' )
+			page.locator( '.stringbook-projects' )
 		);
 
 		await page.getByRole( 'link', { name: 'Synchronisation' } ).click();
-		const status = page.locator( '#translation-lookup-sync-status' );
+		const status = page.locator( '#stringbook-sync-status' );
 		await expect( status ).toContainText( 'Development' );
 		await expect( status ).toContainText( 'Administration' );
 		await attachScreenshot( 'Sync status', status );
@@ -55,10 +52,7 @@ test.describe( 'Settings page', () => {
 
 	test( 'updates a project at once', async ( { admin, page } ) => {
 		syncProjects();
-		await admin.visitAdminPage(
-			'options-general.php',
-			'page=translation-lookup'
-		);
+		await admin.visitAdminPage( 'options-general.php', 'page=stringbook' );
 
 		await page
 			.getByRole( 'link', { name: 'Update WordPress now' } )
@@ -70,10 +64,7 @@ test.describe( 'Settings page', () => {
 
 	test( 'removes a project after confirming', async ( { admin, page } ) => {
 		syncProjects();
-		await admin.visitAdminPage(
-			'options-general.php',
-			'page=translation-lookup'
-		);
+		await admin.visitAdminPage( 'options-general.php', 'page=stringbook' );
 
 		page.once( 'dialog', ( dialog ) => dialog.accept() );
 		await coreRow( page )
@@ -87,21 +78,16 @@ test.describe( 'Settings page', () => {
 
 	test( 'suggests the languages of a path', async ( { admin, page } ) => {
 		removeProjects();
-		await admin.visitAdminPage(
-			'options-general.php',
-			'page=translation-lookup'
-		);
+		await admin.visitAdminPage( 'options-general.php', 'page=stringbook' );
 
 		await page.getByRole( 'button', { name: 'Add project' } ).click();
-		const row = page
-			.locator( '.translation-lookup-projects tbody tr' )
-			.last();
+		const row = page.locator( '.stringbook-projects tbody tr' ).last();
 		await row.locator( 'input[name$="[path]"]' ).fill( 'wp/dev' );
-		const language = row.locator( '.translation-lookup-language' );
+		const language = row.locator( '.stringbook-language' );
 		await language.click();
 		await language.fill( 'pt' );
 		const suggestion = page
-			.locator( '.translation-lookup-autocomplete li' )
+			.locator( '.stringbook-autocomplete li' )
 			.filter( { hasText: 'Portuguese (Portugal)' } );
 		await expect( suggestion ).toContainText( 'pt/default' );
 		await suggestion.click();

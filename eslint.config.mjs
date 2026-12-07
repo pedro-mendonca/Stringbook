@@ -16,8 +16,8 @@ export default [
 			globals: {
 				...globals.browser,
 				wp: 'readonly',
-				translationLookupAdmin: 'readonly',
-				translationLookupEditor: 'readonly',
+				stringbookAdmin: 'readonly',
+				stringbookEditor: 'readonly',
 			},
 		},
 		rules: {

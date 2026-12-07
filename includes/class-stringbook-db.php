@@ -2,7 +2,7 @@
 /**
  * Database schema and queries.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Two tables: one row per catalog (a set of translations downloaded as one PO
- * file, see Translation_Lookup_Provider), one row per translated string.
+ * file, see Stringbook_Provider), one row per translated string.
  *
  * The rows as $wpdb returns them, with every column as a string:
  *
@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * @phpstan-type Po_Row array{context: string|null, singular: string, plural: string|null, translations: list<string>, comments: string|null, refs: string|null}
  * @phpstan-type String_Row object{id: string, catalog_id: string, position: string, context: string|null, singular: string, plural: string|null, translations: string, translation: string, comments: string|null, refs: string|null, project_id: string, path: string, catalog_name: string, plural_forms: string}
  */
-class Translation_Lookup_DB {
+class Stringbook_DB {
 
 	/**
 	 * Rows per multi-row INSERT.
@@ -61,7 +61,7 @@ class Translation_Lookup_DB {
 	 */
 	public static function catalogs_table() {
 		$wpdb = self::wpdb();
-		return $wpdb->prefix . 'translation_lookup_catalogs';
+		return $wpdb->prefix . 'stringbook_catalogs';
 	}
 
 	/**
@@ -71,7 +71,7 @@ class Translation_Lookup_DB {
 	 */
 	public static function strings_table() {
 		$wpdb = self::wpdb();
-		return $wpdb->prefix . 'translation_lookup_strings';
+		return $wpdb->prefix . 'stringbook_strings';
 	}
 
 	/**
@@ -80,8 +80,8 @@ class Translation_Lookup_DB {
 	 * @return void
 	 */
 	public static function maybe_upgrade() {
-		$version = get_option( 'translation_lookup_db_version' );
-		if ( TRANSLATION_LOOKUP_DB_VERSION === $version ) {
+		$version = get_option( 'stringbook_db_version' );
+		if ( STRINGBOOK_DB_VERSION === $version ) {
 			return;
 		}
 		self::install();
@@ -137,7 +137,7 @@ CREATE TABLE {$strings} (
 ) {$collate};"
 		);
 
-		update_option( 'translation_lookup_db_version', TRANSLATION_LOOKUP_DB_VERSION, false );
+		update_option( 'stringbook_db_version', STRINGBOOK_DB_VERSION, false );
 	}
 
 	/**
@@ -149,7 +149,7 @@ CREATE TABLE {$strings} (
 		$wpdb = self::wpdb();
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::strings_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::catalogs_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
-		delete_option( 'translation_lookup_db_version' );
+		delete_option( 'stringbook_db_version' );
 	}
 
 	/**
@@ -173,7 +173,7 @@ CREATE TABLE {$strings} (
 		 * @var Catalog_Row[] $rows
 		 */
 		$rows = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
-		return self::sort_catalogs( $rows, array_keys( Translation_Lookup_Projects::get_all() ) );
+		return self::sort_catalogs( $rows, array_keys( Stringbook_Projects::get_all() ) );
 	}
 
 	/**
@@ -303,7 +303,7 @@ CREATE TABLE {$strings} (
 			if ( false === $wpdb->query( (string) $wpdb->prepare( $sql, $values ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 				$error = $wpdb->last_error;
 				$wpdb->query( 'ROLLBACK' );
-				return new WP_Error( 'translation_lookup_db', $error );
+				return new WP_Error( 'stringbook_db', $error );
 			}
 		}
 
@@ -448,19 +448,19 @@ CREATE TABLE {$strings} (
 		$where  = array( '1=1' );
 		$params = array();
 		if ( ! empty( $args['projects'] ) ) {
-			$params  = Translation_Lookup_Input::to_list( $args['projects'] );
+			$params  = Stringbook_Input::to_list( $args['projects'] );
 			$where[] = 'c.project_id IN (' . implode( ',', array_fill( 0, count( $params ), '%s' ) ) . ')';
 		}
 		if ( ! empty( $args['catalogs'] ) ) {
 			// Numbers only, so they cannot inject SQL.
-			$where[] = 's.catalog_id IN (' . implode( ',', array_map( 'intval', Translation_Lookup_Input::to_list( $args['catalogs'] ) ) ) . ')';
+			$where[] = 's.catalog_id IN (' . implode( ',', array_map( 'intval', Stringbook_Input::to_list( $args['catalogs'] ) ) ) . ')';
 		}
 		$filters = array(
 			'comment' => "s.comments <> ''",
 			'context' => "s.context <> ''",
 			'plural'  => "s.plural <> ''",
 		);
-		foreach ( isset( $args['with'] ) ? Translation_Lookup_Input::to_list( $args['with'] ) : array() as $with ) {
+		foreach ( isset( $args['with'] ) ? Stringbook_Input::to_list( $args['with'] ) : array() as $with ) {
 			if ( isset( $filters[ $with ] ) ) {
 				$where[] = $filters[ $with ];
 			}
@@ -567,11 +567,11 @@ CREATE TABLE {$strings} (
 	 * @phpstan-return Catalog_Row[]
 	 */
 	public static function search_catalogs( array $args ) {
-		$catalogs = self::get_catalogs( Translation_Lookup_Input::to_list( $args['projects'] ) );
+		$catalogs = self::get_catalogs( Stringbook_Input::to_list( $args['projects'] ) );
 		if ( empty( $args['catalogs'] ) ) {
 			return $catalogs;
 		}
-		$ids = array_map( 'intval', Translation_Lookup_Input::to_list( $args['catalogs'] ) );
+		$ids = array_map( 'intval', Stringbook_Input::to_list( $args['catalogs'] ) );
 		return array_values(
 			array_filter(
 				$catalogs,
@@ -584,7 +584,7 @@ CREATE TABLE {$strings} (
 
 	/**
 	 * The ids of catalogs in the order of the labels a table shows for them
-	 * (Translation_Lookup_Block::catalog_labels()), case and accent
+	 * (Stringbook_Block::catalog_labels()), case and accent
 	 * insensitively, as the database sorts the other columns. A root's name
 	 * starts the names of its sub-projects, so the names alone always put it
 	 * first.
@@ -595,7 +595,7 @@ CREATE TABLE {$strings} (
 	 * @phpstan-return list<int>
 	 */
 	public static function label_order( array $catalogs ) {
-		$labels = Translation_Lookup_Block::catalog_labels( $catalogs );
+		$labels = Stringbook_Block::catalog_labels( $catalogs );
 		if ( ! $labels ) {
 			return array();
 		}

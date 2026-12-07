@@ -4,13 +4,13 @@
  * sub-project tree, on a fake translate.wordpress.org and WordPress.org
  * directory.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
  * Editor REST tests.
  */
-class Test_Translation_Lookup_REST_Editor_Integration extends Translation_Lookup_TestCase {
+class Test_Stringbook_REST_Editor_Integration extends Stringbook_TestCase {
 
 	/**
 	 * Set up: an editor, and the root of the install and the directory.
@@ -37,7 +37,7 @@ class Test_Translation_Lookup_REST_Editor_Integration extends Translation_Lookup
 	 * @return WP_REST_Response
 	 */
 	protected function editor( $route, array $params ) {
-		$request = new WP_REST_Request( 'GET', '/translation-lookup/v1/editor/' . $route );
+		$request = new WP_REST_Request( 'GET', '/stringbook/v1/editor/' . $route );
 		$request->set_query_params(
 			$params + array(
 				'provider' => 'glotpress',
@@ -98,7 +98,7 @@ class Test_Translation_Lookup_REST_Editor_Integration extends Translation_Lookup
 	 * Test a search on another install looks only at its tree.
 	 */
 	public function test_search_other_install() {
-		update_option( Translation_Lookup_Projects::HOSTS_OPTION, array( 'translate.wordpress.org', 'glotpress.example.com' ) );
+		update_option( Stringbook_Projects::HOSTS_OPTION, array( 'translate.wordpress.org', 'glotpress.example.com' ) );
 
 		$data = $this->editor(
 			'search',
@@ -147,7 +147,7 @@ class Test_Translation_Lookup_REST_Editor_Integration extends Translation_Lookup
 
 		$response = $this->editor( 'languages', array( 'path' => 'wp/missing' ) );
 		$this->assertSame( 404, $response->get_status() );
-		$this->assertSame( 'translation_lookup_not_found', $response->get_data()['code'] );
+		$this->assertSame( 'stringbook_not_found', $response->get_data()['code'] );
 	}
 
 	/**
@@ -170,7 +170,7 @@ class Test_Translation_Lookup_REST_Editor_Integration extends Translation_Lookup
 		$params['locale'] = 'de';
 		$response         = $this->editor( 'tree', $params );
 		$this->assertSame( 404, $response->get_status() );
-		$this->assertSame( 'translation_lookup_no_catalogs', $response->get_data()['code'] );
+		$this->assertSame( 'stringbook_no_catalogs', $response->get_data()['code'] );
 	}
 
 	/**
@@ -178,7 +178,7 @@ class Test_Translation_Lookup_REST_Editor_Integration extends Translation_Lookup
 	 */
 	public function test_refused() {
 		$response = $this->editor( 'languages', array( 'path' => '../etc' ) );
-		$this->assertSame( 'translation_lookup_path', $response->get_data()['code'] );
+		$this->assertSame( 'stringbook_path', $response->get_data()['code'] );
 
 		$response = $this->editor(
 			'search',
@@ -187,7 +187,7 @@ class Test_Translation_Lookup_REST_Editor_Integration extends Translation_Lookup
 				'base' => 'https://evil.example.com',
 			)
 		);
-		$this->assertSame( 'translation_lookup_host', $response->get_data()['code'] );
+		$this->assertSame( 'stringbook_host', $response->get_data()['code'] );
 
 		$response = $this->editor(
 			'search',
@@ -196,7 +196,7 @@ class Test_Translation_Lookup_REST_Editor_Integration extends Translation_Lookup
 				'provider' => 'unknown',
 			)
 		);
-		$this->assertSame( 'translation_lookup_provider', $response->get_data()['code'] );
+		$this->assertSame( 'stringbook_provider', $response->get_data()['code'] );
 		$this->assertSame( array(), $this->requests );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );

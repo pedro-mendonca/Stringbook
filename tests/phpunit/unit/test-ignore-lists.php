@@ -6,13 +6,13 @@
  * export-ignore lines of .gitattributes (git archive) say the same thing in
  * three formats. These tests fail when one of them forgets a file.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
  * Ignore list tests.
  */
-class Test_Translation_Lookup_Ignore_Lists extends Translation_Lookup_Unit_Test_Case {
+class Test_Stringbook_Ignore_Lists extends Stringbook_Unit_Test_Case {
 
 	/**
 	 * The lines of a file of the plugin, without comments and blank lines.
@@ -21,7 +21,7 @@ class Test_Translation_Lookup_Ignore_Lists extends Translation_Lookup_Unit_Test_
 	 * @return string[]
 	 */
 	protected static function lines( $path ) {
-		$text  = (string) file_get_contents( TRANSLATION_LOOKUP_DIR . $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file, without WordPress.
+		$text  = (string) file_get_contents( STRINGBOOK_DIR . $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file, without WordPress.
 		$lines = array();
 		foreach ( explode( "\n", $text ) as $line ) {
 			$line = trim( $line );

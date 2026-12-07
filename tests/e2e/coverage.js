@@ -13,8 +13,8 @@ const {
 } = require( '@wordpress/e2e-test-utils-playwright' );
 const { CoverageReport } = require( 'monocart-coverage-reports' );
 
-// The plugin's folder, which wp-env names after the checkout (Translation-Lookup in CI).
-const PLUGIN_URL = /\/wp-content\/plugins\/translation-lookup\//i;
+// The plugin's folder, which wp-env names after the checkout (Stringbook in CI).
+const PLUGIN_URL = /\/wp-content\/plugins\/stringbook\//i;
 
 /**
  * Options of the coverage report: the plugin's scripts only, with their

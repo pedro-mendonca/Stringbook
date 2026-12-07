@@ -2,14 +2,14 @@
 /**
  * Tests of uninstall.php.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
  * Uninstall tests. uninstall.php has no functions, so it can be loaded
  * more than once.
  */
-class Test_Translation_Lookup_Uninstall extends Translation_Lookup_TestCase {
+class Test_Stringbook_Uninstall extends Stringbook_TestCase {
 
 	/**
 	 * Tear down: the tables back, for the other tests. DROP TABLE commits the
@@ -18,10 +18,10 @@ class Test_Translation_Lookup_Uninstall extends Translation_Lookup_TestCase {
 	 */
 	public function tear_down() {
 		parent::tear_down();
-		foreach ( array( Translation_Lookup_Projects::OPTION, 'translation_lookup_keep_settings', 'translation_lookup_sync_log' ) as $option ) {
+		foreach ( array( Stringbook_Projects::OPTION, 'stringbook_keep_settings', 'stringbook_sync_log' ) as $option ) {
 			delete_option( $option );
 		}
-		Translation_Lookup_DB::install();
+		Stringbook_DB::install();
 	}
 
 	/**
@@ -29,7 +29,7 @@ class Test_Translation_Lookup_Uninstall extends Translation_Lookup_TestCase {
 	 */
 	protected function uninstall() {
 		if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-			define( 'WP_UNINSTALL_PLUGIN', 'translation-lookup/translation-lookup.php' );
+			define( 'WP_UNINSTALL_PLUGIN', 'stringbook/stringbook.php' );
 		}
 		// Real DROP TABLE, not the test suite's DROP TEMPORARY TABLE.
 		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
@@ -57,23 +57,23 @@ class Test_Translation_Lookup_Uninstall extends Translation_Lookup_TestCase {
 	 */
 	public function test_deletes_everything() {
 		$this->add_projects( array( 'core' => self::definition() ) );
-		Translation_Lookup_Sync::schedule();
-		Translation_Lookup_Sync::schedule_soon();
-		update_option( 'translation_lookup_sync_log', array( 'x' ) );
-		set_transient( 'translation_lookup_test', 'x', HOUR_IN_SECONDS );
+		Stringbook_Sync::schedule();
+		Stringbook_Sync::schedule_soon();
+		update_option( 'stringbook_sync_log', array( 'x' ) );
+		set_transient( 'stringbook_test', 'x', HOUR_IN_SECONDS );
 		set_transient( 'other_plugin', 'x', HOUR_IN_SECONDS );
 		$this->uninstall();
 
-		$this->assertFalse( wp_next_scheduled( Translation_Lookup_Sync::HOOK ) );
-		$this->assertFalse( wp_next_scheduled( Translation_Lookup_Sync::HOOK, array( false ) ) );
-		$this->assertFalse( get_option( Translation_Lookup_Projects::OPTION ) );
-		$this->assertFalse( get_option( 'translation_lookup_sync_log' ) );
-		$this->assertFalse( get_option( 'translation_lookup_db_version' ) );
-		$this->assertFalse( self::table_exists( Translation_Lookup_DB::catalogs_table() ) );
-		$this->assertFalse( self::table_exists( Translation_Lookup_DB::strings_table() ) );
+		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK ) );
+		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK, array( false ) ) );
+		$this->assertFalse( get_option( Stringbook_Projects::OPTION ) );
+		$this->assertFalse( get_option( 'stringbook_sync_log' ) );
+		$this->assertFalse( get_option( 'stringbook_db_version' ) );
+		$this->assertFalse( self::table_exists( Stringbook_DB::catalogs_table() ) );
+		$this->assertFalse( self::table_exists( Stringbook_DB::strings_table() ) );
 
 		wp_cache_flush();
-		$this->assertFalse( get_transient( 'translation_lookup_test' ) );
+		$this->assertFalse( get_transient( 'stringbook_test' ) );
 		$this->assertSame( 'x', get_transient( 'other_plugin' ) );
 	}
 
@@ -83,20 +83,20 @@ class Test_Translation_Lookup_Uninstall extends Translation_Lookup_TestCase {
 	 */
 	public function test_keeps_settings() {
 		$this->add_projects( array( 'core' => self::definition() ) );
-		Translation_Lookup_Sync::schedule();
-		Translation_Lookup_Sync::schedule_soon();
-		update_option( 'translation_lookup_keep_settings', '1' );
-		update_option( 'translation_lookup_sync_log', array( 'x' ) );
+		Stringbook_Sync::schedule();
+		Stringbook_Sync::schedule_soon();
+		update_option( 'stringbook_keep_settings', '1' );
+		update_option( 'stringbook_sync_log', array( 'x' ) );
 		$this->uninstall();
 
-		$this->assertFalse( wp_next_scheduled( Translation_Lookup_Sync::HOOK ) );
-		$this->assertFalse( wp_next_scheduled( Translation_Lookup_Sync::HOOK, array( false ) ) );
+		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK ) );
+		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK, array( false ) ) );
 
-		$this->assertNotFalse( get_option( Translation_Lookup_Projects::OPTION ) );
-		$this->assertSame( '1', get_option( 'translation_lookup_keep_settings' ) );
-		$this->assertFalse( get_option( 'translation_lookup_sync_log' ) );
-		$this->assertFalse( get_option( 'translation_lookup_db_version' ) );
-		$this->assertFalse( self::table_exists( Translation_Lookup_DB::catalogs_table() ) );
+		$this->assertNotFalse( get_option( Stringbook_Projects::OPTION ) );
+		$this->assertSame( '1', get_option( 'stringbook_keep_settings' ) );
+		$this->assertFalse( get_option( 'stringbook_sync_log' ) );
+		$this->assertFalse( get_option( 'stringbook_db_version' ) );
+		$this->assertFalse( self::table_exists( Stringbook_DB::catalogs_table() ) );
 	}
 
 	/**
@@ -111,23 +111,23 @@ class Test_Translation_Lookup_Uninstall extends Translation_Lookup_TestCase {
 
 		foreach ( array( $keep, $delete ) as $site ) {
 			switch_to_blog( $site );
-			Translation_Lookup_DB::install();
+			Stringbook_DB::install();
 			$this->add_projects( array( 'core' => self::definition() ) );
-			Translation_Lookup_Sync::schedule();
-			Translation_Lookup_Sync::schedule_soon();
+			Stringbook_Sync::schedule();
+			Stringbook_Sync::schedule_soon();
 			restore_current_blog();
 		}
-		update_blog_option( $keep, 'translation_lookup_keep_settings', '1' );
+		update_blog_option( $keep, 'stringbook_keep_settings', '1' );
 		$this->add_projects( array( 'core' => self::definition() ) );
 
 		$this->uninstall();
 
 		foreach ( array( get_current_blog_id(), $keep, $delete ) as $site ) {
 			switch_to_blog( $site );
-			$this->assertFalse( wp_next_scheduled( Translation_Lookup_Sync::HOOK ), 'cron of site ' . $site );
-			$this->assertFalse( wp_next_scheduled( Translation_Lookup_Sync::HOOK, array( false ) ), 'sync soon of site ' . $site );
-			$this->assertFalse( self::table_exists( Translation_Lookup_DB::catalogs_table() ), 'table of site ' . $site );
-				$this->assertSame( $keep === $site, (bool) get_option( Translation_Lookup_Projects::OPTION ), 'settings of site ' . $site );
+			$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK ), 'cron of site ' . $site );
+			$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK, array( false ) ), 'sync soon of site ' . $site );
+			$this->assertFalse( self::table_exists( Stringbook_DB::catalogs_table() ), 'table of site ' . $site );
+				$this->assertSame( $keep === $site, (bool) get_option( Stringbook_Projects::OPTION ), 'settings of site ' . $site );
 			restore_current_blog();
 		}
 	}

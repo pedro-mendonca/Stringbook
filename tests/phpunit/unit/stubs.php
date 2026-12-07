@@ -4,7 +4,7 @@
  *
  * Only what the tests need: they check the plugin's logic, not WordPress.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 // phpcs:disable Generic.Files.OneObjectStructurePerFile.MultipleFound, Squiz.Commenting.ClassComment.Missing, Squiz.Commenting.FunctionComment.Missing, Squiz.Commenting.VariableComment.Missing, Generic.Commenting.DocComment.MissingShort

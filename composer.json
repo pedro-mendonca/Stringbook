@@ -1,11 +1,11 @@
 {
-	"name": "pedro-mendonca/translation-lookup",
+	"name": "pedro-mendonca/stringbook",
 	"description": "Search translations from translate.wordpress.org, or any GlotPress install, on your site: a local copy, kept in sync, shown in a block with search.",
 	"license": "GPL-2.0-or-later",
-	"homepage": "https://github.com/pedro-mendonca/Translation-Lookup",
+	"homepage": "https://github.com/pedro-mendonca/Stringbook",
 	"support": {
-		"issues": "https://github.com/pedro-mendonca/Translation-Lookup/issues",
-		"source": "https://github.com/pedro-mendonca/Translation-Lookup"
+		"issues": "https://github.com/pedro-mendonca/Stringbook/issues",
+		"source": "https://github.com/pedro-mendonca/Stringbook"
 	},
 	"type": "wordpress-plugin",
 	"require": {
@@ -52,7 +52,7 @@
 		"lint:js": "npm run lint:js",
 		"lint:md:docs": "npm run lint:md:docs",
 		"lint:php": "phpcs -v --standard=phpcs.xml.dist",
-		"lint:phpmd": "phpmd translation-lookup.php,uninstall.php,includes text phpmd.xml.dist",
+		"lint:phpmd": "phpmd stringbook.php,uninstall.php,includes text phpmd.xml.dist",
 		"lint:phpstan": "phpstan analyse -c phpstan.neon.dist --memory-limit=1G",
 		"lint:pkg-json": "npm run lint:pkg-json",
 		"phpcs-i": "phpcs -i",
@@ -68,10 +68,10 @@
 		],
 		"test:js": "npm run test:unit",
 		"zip": [
-			"rm -rf build-zip translation-lookup.zip",
+			"rm -rf build-zip stringbook.zip",
 			"mkdir -p build-zip",
-			"rsync -rc --exclude-from=.distignore ./ build-zip/translation-lookup/",
-			"cd build-zip && zip -rq ../translation-lookup.zip translation-lookup",
+			"rsync -rc --exclude-from=.distignore ./ build-zip/stringbook/",
+			"cd build-zip && zip -rq ../stringbook.zip stringbook",
 			"rm -rf build-zip"
 		]
 	},

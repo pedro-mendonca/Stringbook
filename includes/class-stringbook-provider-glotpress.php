@@ -2,7 +2,7 @@
 /**
  * GlotPress, the platform of translate.wordpress.org.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -23,10 +23,10 @@ defined( 'ABSPATH' ) || exit;
  * (parse_level(), catalog_row(), directory_items()...). The fixtures in
  * tests/phpunit/integration/data are real examples.
  *
- * @phpstan-import-type Project from Translation_Lookup_Projects
- * @phpstan-import-type Catalog_Info from Translation_Lookup_Provider
- * @phpstan-import-type Language from Translation_Lookup_Provider
- * @phpstan-import-type Search_Result from Translation_Lookup_Provider
+ * @phpstan-import-type Project from Stringbook_Projects
+ * @phpstan-import-type Catalog_Info from Stringbook_Provider
+ * @phpstan-import-type Language from Stringbook_Provider
+ * @phpstan-import-type Search_Result from Stringbook_Provider
  * @phpstan-type Api_Project array{name?: string, path?: string, active?: bool|int, sub_projects?: list<Api_Sub_Project>, translation_sets?: list<Api_Set>}
  * @phpstan-type Api_Sub_Project array{name?: string, path?: string, active?: bool|int}
  * @phpstan-type Api_Set array{name?: string, slug?: string, locale?: string, wp_locale?: string, last_modified?: string, current_count?: int, all_count?: int, percent_translated?: int}
@@ -37,7 +37,7 @@ defined( 'ABSPATH' ) || exit;
  * @phpstan-type GP_Level array{sub_projects: list<GP_Sub>, sets: list<GP_Set>}
  * @phpstan-type Dir_Item array{slug: string, name: string}
  */
-class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider {
+class Stringbook_Provider_GlotPress extends Stringbook_Provider {
 
 	const ID = 'glotpress';
 
@@ -82,7 +82,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @return string
 	 */
 	public static function catalog_label() {
-		return __( 'GlotPress project', 'translation-lookup' );
+		return __( 'GlotPress project', 'stringbook' );
 	}
 
 	/**
@@ -93,7 +93,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	public static function option_fields() {
 		return array(
 			'set' => array(
-				'label'   => __( 'Set', 'translation-lookup' ),
+				'label'   => __( 'Set', 'stringbook' ),
 				'default' => 'default',
 				'pattern' => '^[a-z0-9_-]+$',
 			),
@@ -108,7 +108,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @phpstan-param array<string> $options
 	 */
 	public static function validate_options( array $options ) {
-		return '' !== parent::validate_options( $options ) ? __( 'invalid translation set slug.', 'translation-lookup' ) : '';
+		return '' !== parent::validate_options( $options ) ? __( 'invalid translation set slug.', 'stringbook' ) : '';
 	}
 
 	/**
@@ -323,10 +323,10 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 
 		if ( ! $catalogs ) {
 			return new WP_Error(
-				'translation_lookup_no_catalogs',
+				'stringbook_no_catalogs',
 				sprintf(
 					/* translators: 1: locale, 2: translation set slug, 3: project path. */
-					__( 'No translation set %1$s/%2$s found in %3$s.', 'translation-lookup' ),
+					__( 'No translation set %1$s/%2$s found in %3$s.', 'stringbook' ),
 					$this->project['locale'],
 					$this->set(),
 					$this->project['path']
@@ -345,7 +345,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	public function download_po( $path ) {
 		$url = $this->catalog_url( $path ) . 'export-translations/?format=po';
 		require_once ABSPATH . 'wp-admin/includes/file.php'; // wp_tempnam() outside wp-admin, as in cron.
-		$file = wp_tempnam( 'translation-lookup' );
+		$file = wp_tempnam( 'stringbook' );
 
 		$response = wp_safe_remote_get(
 			$url,
@@ -364,7 +364,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 		if ( 200 !== $code ) {
 			wp_delete_file( $file );
 			/* translators: 1: HTTP status code, 2: URL. */
-			return new WP_Error( 'translation_lookup_http', sprintf( __( 'HTTP %1$d for %2$s', 'translation-lookup' ), $code, $url ) );
+			return new WP_Error( 'stringbook_http', sprintf( __( 'HTTP %1$d for %2$s', 'stringbook' ), $code, $url ) );
 		}
 		return $file;
 	}
@@ -385,7 +385,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 			return isset( $set[ $key ] ) && is_string( $set[ $key ] ) ? (string) substr( $set[ $key ], 0, $length ) : '';
 		};
 		$count = function ( string $key ) use ( $set ) {
-			return max( 0, (int) Translation_Lookup_Input::to_string( $set[ $key ] ?? 0 ) );
+			return max( 0, (int) Stringbook_Input::to_string( $set[ $key ] ?? 0 ) );
 		};
 		return array(
 			'path'             => $path,
@@ -410,11 +410,11 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	public static function sub_project_names( $subs, array $seen ) {
 		$names = array();
 		foreach ( is_array( $subs ) ? $subs : array() as $sub ) {
-			$path = is_array( $sub ) ? Translation_Lookup_Input::to_string( $sub['path'] ?? '' ) : '';
+			$path = is_array( $sub ) ? Stringbook_Input::to_string( $sub['path'] ?? '' ) : '';
 			if ( '' === $path || ( isset( $sub['active'] ) && ! $sub['active'] ) || isset( $seen[ $path ] ) ) {
 				continue;
 			}
-			$names[ $path ] = Translation_Lookup_Input::to_string( $sub['name'] ?? '' );
+			$names[ $path ] = Stringbook_Input::to_string( $sub['name'] ?? '' );
 		}
 		return $names;
 	}
@@ -462,7 +462,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 200 !== $code || ! is_array( $data ) ) {
 			/* translators: 1: HTTP status code, 2: URL. */
-			return new WP_Error( 'translation_lookup_http', sprintf( __( 'HTTP %1$d for %2$s', 'translation-lookup' ), $code, $url ) );
+			return new WP_Error( 'stringbook_http', sprintf( __( 'HTTP %1$d for %2$s', 'stringbook' ), $code, $url ) );
 		}
 		return $data;
 	}
@@ -575,7 +575,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @phpstan-return GP_Level|WP_Error
 	 */
 	protected static function fetch_level( $base, $path ) {
-		$cache_key = 'translation_lookup_gp_' . md5( $base . '|' . $path );
+		$cache_key = 'stringbook_gp_' . md5( $base . '|' . $path );
 		$cached    = get_transient( $cache_key );
 		if ( is_array( $cached ) ) {
 			return self::cached_level( $cached );
@@ -607,19 +607,19 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 		foreach ( is_array( $cached['sub_projects'] ?? null ) ? $cached['sub_projects'] : array() as $sub ) {
 			if ( is_array( $sub ) ) {
 				$level['sub_projects'][] = array(
-					'path' => Translation_Lookup_Input::to_string( $sub['path'] ?? '' ),
-					'name' => Translation_Lookup_Input::to_string( $sub['name'] ?? '' ),
+					'path' => Stringbook_Input::to_string( $sub['path'] ?? '' ),
+					'name' => Stringbook_Input::to_string( $sub['name'] ?? '' ),
 				);
 			}
 		}
 		foreach ( is_array( $cached['sets'] ?? null ) ? $cached['sets'] : array() as $set ) {
 			if ( is_array( $set ) ) {
 				$level['sets'][] = array(
-					'locale'    => Translation_Lookup_Input::to_string( $set['locale'] ?? '' ),
-					'slug'      => Translation_Lookup_Input::to_string( $set['slug'] ?? '' ),
-					'name'      => Translation_Lookup_Input::to_string( $set['name'] ?? '' ),
-					'wp_locale' => Translation_Lookup_Input::to_string( $set['wp_locale'] ?? '' ),
-					'percent'   => (int) Translation_Lookup_Input::to_string( $set['percent'] ?? 0 ),
+					'locale'    => Stringbook_Input::to_string( $set['locale'] ?? '' ),
+					'slug'      => Stringbook_Input::to_string( $set['slug'] ?? '' ),
+					'name'      => Stringbook_Input::to_string( $set['name'] ?? '' ),
+					'wp_locale' => Stringbook_Input::to_string( $set['wp_locale'] ?? '' ),
+					'percent'   => (int) Stringbook_Input::to_string( $set['percent'] ?? 0 ),
 				);
 			}
 		}
@@ -644,16 +644,16 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 			)
 		);
 		if ( is_wp_error( $response ) ) {
-			return new WP_Error( 'translation_lookup_http', $response->get_error_message(), array( 'status' => 502 ) );
+			return new WP_Error( 'stringbook_http', $response->get_error_message(), array( 'status' => 502 ) );
 		}
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		if ( 404 === $code ) {
-			return new WP_Error( 'translation_lookup_not_found', __( 'Project not found.', 'translation-lookup' ), array( 'status' => 404 ) );
+			return new WP_Error( 'stringbook_not_found', __( 'Project not found.', 'stringbook' ), array( 'status' => 404 ) );
 		}
 		$body = wp_remote_retrieve_body( $response );
 		$data = json_decode( $body, true );
 		if ( 200 !== $code || ! is_array( $data ) ) {
-			return new WP_Error( 'translation_lookup_http', self::http_error_message( $code, strlen( $body ) ), array( 'status' => 502 ) );
+			return new WP_Error( 'stringbook_http', self::http_error_message( $code, strlen( $body ) ), array( 'status' => 502 ) );
 		}
 		return $data;
 	}
@@ -667,10 +667,10 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 */
 	public static function http_error_message( $code, $length ) {
 		if ( $length >= self::MAX_RESPONSE ) {
-			return __( 'This project has too many sub-projects to list.', 'translation-lookup' );
+			return __( 'This project has too many sub-projects to list.', 'stringbook' );
 		}
 		/* translators: %d: HTTP status code. */
-		return sprintf( __( 'GlotPress answered with HTTP %d.', 'translation-lookup' ), $code );
+		return sprintf( __( 'GlotPress answered with HTTP %d.', 'stringbook' ), $code );
 	}
 
 	/**
@@ -703,11 +703,11 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	public static function parse_sub_projects( $subs ) {
 		$result = array();
 		foreach ( is_array( $subs ) ? $subs : array() as $sub ) {
-			$path = is_array( $sub ) ? Translation_Lookup_Input::to_string( $sub['path'] ?? '' ) : '';
+			$path = is_array( $sub ) ? Stringbook_Input::to_string( $sub['path'] ?? '' ) : '';
 			if ( '' === $path || ( isset( $sub['active'] ) && ! $sub['active'] ) ) {
 				continue;
 			}
-			$name     = Translation_Lookup_Input::to_string( $sub['name'] ?? '' );
+			$name     = Stringbook_Input::to_string( $sub['name'] ?? '' );
 			$result[] = array(
 				'path' => $path,
 				'name' => html_entity_decode( '' !== $name ? $name : $path, ENT_QUOTES, 'UTF-8' ),
@@ -729,13 +729,13 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 			if ( ! is_array( $set ) || empty( $set['locale'] ) || empty( $set['slug'] ) ) {
 				continue;
 			}
-			$locale   = Translation_Lookup_Input::to_string( $set['locale'] );
+			$locale   = Stringbook_Input::to_string( $set['locale'] );
 			$result[] = array(
 				'locale'    => $locale,
-				'slug'      => Translation_Lookup_Input::to_string( $set['slug'] ),
-				'name'      => Translation_Lookup_Input::to_string( $set['name'] ?? $locale ),
-				'wp_locale' => Translation_Lookup_Input::to_string( $set['wp_locale'] ?? '' ),
-				'percent'   => (int) Translation_Lookup_Input::to_string( $set['percent_translated'] ?? 0 ),
+				'slug'      => Stringbook_Input::to_string( $set['slug'] ),
+				'name'      => Stringbook_Input::to_string( $set['name'] ?? $locale ),
+				'wp_locale' => Stringbook_Input::to_string( $set['wp_locale'] ?? '' ),
+				'percent'   => (int) Stringbook_Input::to_string( $set['percent_translated'] ?? 0 ),
 			);
 		}
 		usort(
@@ -759,7 +759,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 	 * @phpstan-return list<Dir_Item>|WP_Error
 	 */
 	protected static function search_directory( $type, $query, $mode = 'search' ) {
-		$cache_key = 'translation_lookup_dir_' . md5( $type . '|' . $mode . '|' . strtolower( $query ) );
+		$cache_key = 'stringbook_dir_' . md5( $type . '|' . $mode . '|' . strtolower( $query ) );
 		$cached    = get_transient( $cache_key );
 		if ( is_array( $cached ) ) {
 			return self::directory_items( $cached );
@@ -776,7 +776,7 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 			json_decode( wp_remote_retrieve_body( $response ), true )
 		);
 		if ( null === $list ) {
-			return new WP_Error( 'translation_lookup_http', __( 'The WordPress.org plugin and theme directory did not answer.', 'translation-lookup' ) );
+			return new WP_Error( 'stringbook_http', __( 'The WordPress.org plugin and theme directory did not answer.', 'stringbook' ) );
 		}
 		$result = self::directory_items( $list );
 
@@ -861,8 +861,8 @@ class Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Provider 
 			if ( ! is_array( $item ) || empty( $item['slug'] ) ) {
 				continue;
 			}
-			$slug     = Translation_Lookup_Input::to_string( $item['slug'] );
-			$name     = Translation_Lookup_Input::to_string( $item['name'] ?? $slug );
+			$slug     = Stringbook_Input::to_string( $item['slug'] );
+			$name     = Stringbook_Input::to_string( $item['name'] ?? $slug );
 			$result[] = array(
 				'slug' => sanitize_key( $slug ),
 				'name' => wp_strip_all_tags( html_entity_decode( $name, ENT_QUOTES, 'UTF-8' ) ),

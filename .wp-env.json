@@ -6,6 +6,6 @@
 	"plugins": [ "." ],
 	"mappings": {
 		"wp-content/mu-plugins": "./tests/e2e/mu-plugins",
-		"wp-content/translation-lookup-fixtures": "./tests/phpunit/integration/data"
+		"wp-content/stringbook-fixtures": "./tests/phpunit/integration/data"
 	}
 }

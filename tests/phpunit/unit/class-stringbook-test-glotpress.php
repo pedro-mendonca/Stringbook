@@ -2,13 +2,13 @@
 /**
  * A GlotPress provider for the unit tests.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
  * A GlotPress provider that answers its API calls from an array, not HTTP.
  */
-class Translation_Lookup_Test_GlotPress extends Translation_Lookup_Provider_GlotPress {
+class Stringbook_Test_GlotPress extends Stringbook_Provider_GlotPress {
 
 	/**
 	 * API answers keyed by endpoint; a missing one is an HTTP error.
@@ -32,6 +32,6 @@ class Translation_Lookup_Test_GlotPress extends Translation_Lookup_Provider_Glot
 	 */
 	protected function get_json( $endpoint ) {
 		$this->requested[] = $endpoint;
-		return isset( $this->answers[ $endpoint ] ) ? $this->answers[ $endpoint ] : new WP_Error( 'translation_lookup_http', 'HTTP 404' );
+		return isset( $this->answers[ $endpoint ] ) ? $this->answers[ $endpoint ] : new WP_Error( 'stringbook_http', 'HTTP 404' );
 	}
 }

@@ -3,7 +3,7 @@
  * REST endpoints used by the block editor and the settings page to find and
  * pick projects.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -20,10 +20,10 @@ defined( 'ABSPATH' ) || exit;
  * Each takes the provider (default: GlotPress) and the install's address
  * (default: the provider's best-known one); the provider does the work.
  *
- * @phpstan-import-type Project from Translation_Lookup_Projects
- * @phpstan-import-type Catalog_Info from Translation_Lookup_Provider
+ * @phpstan-import-type Project from Stringbook_Projects
+ * @phpstan-import-type Catalog_Info from Stringbook_Provider
  */
-class Translation_Lookup_REST_Editor {
+class Stringbook_REST_Editor {
 
 	/**
 	 * How long the sub-project trees are cached.
@@ -69,7 +69,7 @@ class Translation_Lookup_REST_Editor {
 		);
 
 		register_rest_route(
-			Translation_Lookup_REST::NAMESPACE_V1,
+			Stringbook_REST::NAMESPACE_V1,
 			'/editor/projects',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -78,7 +78,7 @@ class Translation_Lookup_REST_Editor {
 			)
 		);
 		register_rest_route(
-			Translation_Lookup_REST::NAMESPACE_V1,
+			Stringbook_REST::NAMESPACE_V1,
 			'/editor/search',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -95,7 +95,7 @@ class Translation_Lookup_REST_Editor {
 			)
 		);
 		register_rest_route(
-			Translation_Lookup_REST::NAMESPACE_V1,
+			Stringbook_REST::NAMESPACE_V1,
 			'/editor/languages',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -105,7 +105,7 @@ class Translation_Lookup_REST_Editor {
 			)
 		);
 		register_rest_route(
-			Translation_Lookup_REST::NAMESPACE_V1,
+			Stringbook_REST::NAMESPACE_V1,
 			'/editor/tree',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -137,17 +137,17 @@ class Translation_Lookup_REST_Editor {
 	 */
 	public static function get_projects() {
 		$catalogs = array();
-		foreach ( Translation_Lookup_DB::get_catalogs() as $catalog ) {
+		foreach ( Stringbook_DB::get_catalogs() as $catalog ) {
 			$catalogs[ $catalog->project_id ][] = array(
 				'path'    => $catalog->path,
 				'name'    => $catalog->name,
 				'strings' => (int) $catalog->string_count,
-				'percent' => Translation_Lookup_Block::percent_translated( array( $catalog ) ),
+				'percent' => Stringbook_Block::percent_translated( array( $catalog ) ),
 			);
 		}
 
 		$projects = array();
-		foreach ( Translation_Lookup_Projects::get_all() as $id => $project ) {
+		foreach ( Stringbook_Projects::get_all() as $id => $project ) {
 			$list       = isset( $catalogs[ $id ] ) ? $catalogs[ $id ] : array();
 			$projects[] = array(
 				'id'          => $id,
@@ -166,8 +166,8 @@ class Translation_Lookup_REST_Editor {
 
 		return rest_ensure_response(
 			array(
-				'canAdd'     => Translation_Lookup_Block_Projects::current_user_can_add(),
-				'hosts'      => Translation_Lookup_Projects::allowed_hosts(),
+				'canAdd'     => Stringbook_Block_Projects::current_user_can_add(),
+				'hosts'      => Stringbook_Projects::allowed_hosts(),
 				'providers'  => self::providers(),
 				'siteLocale' => get_locale(),
 				'projects'   => $projects,
@@ -182,7 +182,7 @@ class Translation_Lookup_REST_Editor {
 	 */
 	public static function providers() {
 		$list = array();
-		foreach ( Translation_Lookup_Provider::providers() as $id => $class_name ) {
+		foreach ( Stringbook_Provider::providers() as $id => $class_name ) {
 			$list[] = array(
 				'id'      => $id,
 				'name'    => $class_name::name(),
@@ -205,7 +205,7 @@ class Translation_Lookup_REST_Editor {
 		if ( is_wp_error( $provider ) ) {
 			return $provider;
 		}
-		$query = trim( sanitize_text_field( Translation_Lookup_Input::to_string( $request['q'] ) ) );
+		$query = trim( sanitize_text_field( Stringbook_Input::to_string( $request['q'] ) ) );
 		$local = self::search_local( $provider, $query );
 		$found = $provider->search( $query );
 
@@ -229,15 +229,15 @@ class Translation_Lookup_REST_Editor {
 	 * Projects on the site already that match: one result per project, with
 	 * its language.
 	 *
-	 * @param Translation_Lookup_Provider $provider Provider and install searched.
-	 * @param string                      $query    Search.
+	 * @param Stringbook_Provider $provider Provider and install searched.
+	 * @param string              $query    Search.
 	 * @return array[]
 	 * @phpstan-return list<array{path: string, name: string, type: string, local: string, locale: string, options: object, subprojects: bool}>
 	 */
-	protected static function search_local( Translation_Lookup_Provider $provider, $query ) {
+	protected static function search_local( Stringbook_Provider $provider, $query ) {
 		$local = array();
-		foreach ( Translation_Lookup_Projects::get_all() as $id => $project ) {
-			if ( ! $provider->is_install_of( $project ) || ! ( Translation_Lookup_Provider::matches( $project['label'], $query ) || Translation_Lookup_Provider::matches( $project['path'], $query ) ) ) {
+		foreach ( Stringbook_Projects::get_all() as $id => $project ) {
+			if ( ! $provider->is_install_of( $project ) || ! ( Stringbook_Provider::matches( $project['label'], $query ) || Stringbook_Provider::matches( $project['path'], $query ) ) ) {
 				continue;
 			}
 			$local[] = array(
@@ -282,13 +282,13 @@ class Translation_Lookup_REST_Editor {
 			return $project;
 		}
 
-		$cache_key = 'translation_lookup_tree_' . md5( (string) wp_json_encode( $project ) );
+		$cache_key = 'stringbook_tree_' . md5( (string) wp_json_encode( $project ) );
 		$cached    = get_transient( $cache_key );
 		if ( is_array( $cached ) ) {
 			return rest_ensure_response( $cached );
 		}
 
-		$provider = Translation_Lookup_Projects::provider( $project );
+		$provider = Stringbook_Projects::provider( $project );
 		$catalogs = is_wp_error( $provider ) ? $provider : $provider->resolve_catalogs();
 		if ( is_wp_error( $catalogs ) ) {
 			return new WP_Error( $catalogs->get_error_code(), $catalogs->get_error_message(), array( 'status' => 404 ) );
@@ -310,7 +310,7 @@ class Translation_Lookup_REST_Editor {
 		return array(
 			'path'    => $catalog['path'],
 			'name'    => '' !== $catalog['name'] ? html_entity_decode( $catalog['name'], ENT_QUOTES, 'UTF-8' ) : $catalog['path'],
-			'percent' => Translation_Lookup_Block::percent_translated(
+			'percent' => Stringbook_Block::percent_translated(
 				array(
 					(object) array(
 						'translated_count' => $catalog['translated_count'],
@@ -327,11 +327,11 @@ class Translation_Lookup_REST_Editor {
 	 * The provider a request names, on an allowed install.
 	 *
 	 * @param WP_REST_Request $request Request with provider and base.
-	 * @return Translation_Lookup_Provider|WP_Error
+	 * @return Stringbook_Provider|WP_Error
 	 */
 	protected static function provider( WP_REST_Request $request ) {
 		$project = self::request_project( $request, '' );
-		return is_wp_error( $project ) ? $project : Translation_Lookup_Projects::provider( $project );
+		return is_wp_error( $project ) ? $project : Stringbook_Projects::provider( $project );
 	}
 
 	/**
@@ -343,22 +343,22 @@ class Translation_Lookup_REST_Editor {
 	 * @phpstan-return Project|WP_Error
 	 */
 	protected static function request_project( WP_REST_Request $request, $path ) {
-		$project = Translation_Lookup_Projects::clean(
+		$project = Stringbook_Projects::clean(
 			array(
-				'provider'    => Translation_Lookup_Input::to_string( $request['provider'] ),
-				'base_url'    => Translation_Lookup_Input::to_string( $request['base'] ),
+				'provider'    => Stringbook_Input::to_string( $request['provider'] ),
+				'base_url'    => Stringbook_Input::to_string( $request['base'] ),
 				// clean() needs a path; the searches have none.
 				'path'        => '' !== $path ? $path : '-',
-				'locale'      => Translation_Lookup_Input::to_string( $request['locale'] ),
+				'locale'      => Stringbook_Input::to_string( $request['locale'] ),
 				'options'     => is_array( $request['options'] ) ? $request['options'] : array(),
 				'subprojects' => true,
 			)
 		);
 		if ( null === $project ) {
-			return new WP_Error( 'translation_lookup_provider', __( 'Unknown translation platform.', 'translation-lookup' ), array( 'status' => 400 ) );
+			return new WP_Error( 'stringbook_provider', __( 'Unknown translation platform.', 'stringbook' ), array( 'status' => 400 ) );
 		}
-		if ( ! Translation_Lookup_Projects::is_allowed_url( $project['base_url'] ) ) {
-			return new WP_Error( 'translation_lookup_host', __( 'This address is not allowed. An administrator can add it in Settings › Translation Lookup › Advanced.', 'translation-lookup' ), array( 'status' => 400 ) );
+		if ( ! Stringbook_Projects::is_allowed_url( $project['base_url'] ) ) {
+			return new WP_Error( 'stringbook_host', __( 'This address is not allowed. An administrator can add it in Settings › Stringbook › Advanced.', 'stringbook' ), array( 'status' => 400 ) );
 		}
 		$project['path'] = $path;
 		return $project;
@@ -371,9 +371,9 @@ class Translation_Lookup_REST_Editor {
 	 * @return string|WP_Error
 	 */
 	protected static function check_path( $path ) {
-		$path = strtolower( trim( Translation_Lookup_Input::to_string( $path ), '/ ' ) );
-		if ( ! Translation_Lookup_Projects::is_valid_path( $path ) ) {
-			return new WP_Error( 'translation_lookup_path', __( 'Invalid project path.', 'translation-lookup' ), array( 'status' => 400 ) );
+		$path = strtolower( trim( Stringbook_Input::to_string( $path ), '/ ' ) );
+		if ( ! Stringbook_Projects::is_valid_path( $path ) ) {
+			return new WP_Error( 'stringbook_path', __( 'Invalid project path.', 'stringbook' ), array( 'status' => 400 ) );
 		}
 		return $path;
 	}

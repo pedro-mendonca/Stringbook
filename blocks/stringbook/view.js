@@ -1,5 +1,5 @@
 /**
- * Front end of the Translation Lookup block: search and paging over REST.
+ * Front end of the Stringbook block: search and paging over REST.
  */
 ( function () {
 	'use strict';
@@ -29,7 +29,7 @@
 		var svg = document.createElementNS( ns, 'svg' );
 		svg.setAttribute(
 			'class',
-			'translation-lookup-sort-icon' + ( order ? ' is-' + order : '' )
+			'stringbook-sort-icon' + ( order ? ' is-' + order : '' )
 		);
 		svg.setAttribute( 'viewBox', '0 0 10 16' );
 		svg.setAttribute( 'aria-hidden', 'true' );
@@ -39,10 +39,7 @@
 			[ 'desc', 'M1 9 5 14 9 9Z' ],
 		].forEach( function ( triangle ) {
 			var path = document.createElementNS( ns, 'path' );
-			path.setAttribute(
-				'class',
-				'translation-lookup-sort-' + triangle[ 0 ]
-			);
+			path.setAttribute( 'class', 'stringbook-sort-' + triangle[ 0 ] );
 			path.setAttribute( 'd', triangle[ 1 ] );
 			svg.appendChild( path );
 		} );
@@ -64,7 +61,7 @@
 
 	/**
 	 * Words and "quoted phrases" of a search, as the server reads them
-	 * (Translation_Lookup_DB::parse_terms).
+	 * (Stringbook_DB::parse_terms).
 	 *
 	 * @param {string} search The search.
 	 */
@@ -89,7 +86,7 @@
 
 	/**
 	 * The words of one character in a search, outside quotes: they count only
-	 * as whole words (Translation_Lookup_DB::single_letters).
+	 * as whole words (Stringbook_DB::single_letters).
 	 *
 	 * @param {string} search The search.
 	 */
@@ -117,7 +114,7 @@
 			}
 			parent.appendChild(
 				i % 2
-					? el( 'span', 'translation-lookup-placeholder', part )
+					? el( 'span', 'stringbook-placeholder', part )
 					: document.createTextNode( part )
 			);
 		} );
@@ -128,34 +125,22 @@
 		// In the block editor: the page's address is the editor's, so leave it alone.
 		this.preview = !! preview;
 		this.config = JSON.parse(
-			root.querySelector( '.translation-lookup-config' ).textContent
+			root.querySelector( '.stringbook-config' ).textContent
 		);
-		this.param = param || this.config.param || 'lookup';
+		this.param = param || this.config.param || 'stringbook';
 		this.t = this.config.i18n;
-		this.form = root.querySelector( '.translation-lookup-form' );
-		this.input = this.form.querySelector(
-			'.translation-lookup-input-search'
-		);
-		this.scopes = this.form.querySelectorAll(
-			'.translation-lookup-input-scope'
-		);
-		this.withs = this.form.querySelectorAll(
-			'.translation-lookup-input-with'
-		);
-		this.caseBox = this.form.querySelector(
-			'.translation-lookup-input-case'
-		);
-		this.project = this.form.querySelector(
-			'.translation-lookup-input-project'
-		);
-		this.size = this.form.querySelector(
-			'.translation-lookup-input-per-page'
-		);
-		this.sort = this.form.querySelector( '.translation-lookup-input-sort' );
+		this.form = root.querySelector( '.stringbook-form' );
+		this.input = this.form.querySelector( '.stringbook-input-search' );
+		this.scopes = this.form.querySelectorAll( '.stringbook-input-scope' );
+		this.withs = this.form.querySelectorAll( '.stringbook-input-with' );
+		this.caseBox = this.form.querySelector( '.stringbook-input-case' );
+		this.project = this.form.querySelector( '.stringbook-input-project' );
+		this.size = this.form.querySelector( '.stringbook-input-per-page' );
+		this.sort = this.form.querySelector( '.stringbook-input-sort' );
 		this.focusSort = '';
-		this.status = root.querySelector( '.translation-lookup-status' );
-		this.results = root.querySelector( '.translation-lookup-results' );
-		this.nav = root.querySelector( '.translation-lookup-pagination' );
+		this.status = root.querySelector( '.stringbook-status' );
+		this.results = root.querySelector( '.stringbook-results' );
+		this.nav = root.querySelector( '.stringbook-pagination' );
 		this.page = 1;
 		this.timer = null;
 		this.controller = null;
@@ -163,11 +148,11 @@
 			document.documentElement.lang || undefined
 		);
 
-		root.classList.add( 'translation-lookup-js' );
+		root.classList.add( 'stringbook-js' );
 		this.bind();
 
 		var initial = JSON.parse(
-			root.querySelector( '.translation-lookup-initial' ).textContent
+			root.querySelector( '.stringbook-initial' ).textContent
 		);
 		this.page = initial.page;
 		this.render( initial );
@@ -261,7 +246,7 @@
 		this.form.addEventListener( 'change', function ( event ) {
 			if (
 				event.target.matches(
-					'.translation-lookup-input-scope, .translation-lookup-input-with, .translation-lookup-input-case'
+					'.stringbook-input-scope, .stringbook-input-with, .stringbook-input-case'
 				)
 			) {
 				self.search( 1, 0 );
@@ -271,7 +256,7 @@
 
 	Table.prototype.scopeValue = function () {
 		var checked = this.form.querySelector(
-			'.translation-lookup-input-scope:checked'
+			'.stringbook-input-scope:checked'
 		);
 		return checked ? checked.value : this.config.defaultScope || 'any';
 	};
@@ -441,7 +426,7 @@
 		// Keep the keyboard on the header that was used to sort.
 		if ( this.focusSort ) {
 			var button = this.results.querySelector(
-				'.translation-lookup-sort[data-sort="' + this.focusSort + '"]'
+				'.stringbook-sort[data-sort="' + this.focusSort + '"]'
 			);
 			if ( button ) {
 				button.focus();
@@ -453,7 +438,7 @@
 
 	Table.prototype.renderTable = function ( items ) {
 		var self = this;
-		var table = el( 'table', 'translation-lookup-table' );
+		var table = el( 'table', 'stringbook-table' );
 		var head = table.createTHead().insertRow();
 		var columns = [
 			[ 'original', this.t.original ],
@@ -468,7 +453,7 @@
 
 		// One tbody per string, so its plural forms stay together.
 		items.forEach( function ( item ) {
-			var body = el( 'tbody', 'translation-lookup-item' );
+			var body = el( 'tbody', 'stringbook-item' );
 			self.renderRows( item ).forEach( function ( row ) {
 				body.appendChild( row );
 			} );
@@ -493,7 +478,7 @@
 			return th;
 		}
 
-		th.className = 'translation-lookup-sortable';
+		th.className = 'stringbook-sortable';
 		var current = this.sort.value.split( '|' );
 		var order = current[ 0 ] === key ? current[ 1 ] : '';
 		// Each click goes on to the next order: none, ascending, descending.
@@ -508,7 +493,7 @@
 
 		var button = el(
 			'button',
-			'translation-lookup-sort' + ( order ? ' is-sorted' : '' )
+			'stringbook-sort' + ( order ? ' is-sorted' : '' )
 		);
 		button.type = 'button';
 		button.setAttribute( 'data-sort', key );
@@ -546,7 +531,7 @@
 		var rows = [];
 
 		for ( var r = 0; r < count; r++ ) {
-			rows.push( el( 'tr', r ? 'translation-lookup-continued' : null ) );
+			rows.push( el( 'tr', r ? 'stringbook-continued' : null ) );
 		}
 
 		// Context and comment, to read before the string, get a row of their
@@ -556,10 +541,10 @@
 		var comment = this.renderComment( item );
 		var references = this.renderReferences( item );
 		if ( item.context || comment ) {
-			contextRow = el( 'tr', 'translation-lookup-meta-row' );
-			var meta = el( 'td', 'translation-lookup-meta' );
+			contextRow = el( 'tr', 'stringbook-meta-row' );
+			var meta = el( 'td', 'stringbook-meta' );
 			if ( item.context ) {
-				var context = el( 'span', 'translation-lookup-context' );
+				var context = el( 'span', 'stringbook-context' );
 				context.title = t.context;
 				context.appendChild( this.renderText( item.context ) );
 				meta.appendChild( context );
@@ -569,19 +554,16 @@
 			}
 			contextRow.appendChild( meta );
 			contextRow.appendChild(
-				el(
-					'td',
-					'translation-lookup-meta translation-lookup-meta-empty'
-				)
+				el( 'td', 'stringbook-meta stringbook-meta-empty' )
 			);
 		}
 
 		// Original.
-		var first = this.cell( 'translation-lookup-original', t.original );
+		var first = this.cell( 'stringbook-original', t.original );
 		if ( plural ) {
 			first.appendChild( this.renderForm( t.singular, item.singular ) );
 			var second = this.cell(
-				'translation-lookup-original translation-lookup-cont',
+				'stringbook-original stringbook-cont',
 				t.original
 			);
 			second.rowSpan = count - 1;
@@ -614,8 +596,7 @@
 				: null;
 		forms.forEach( function ( text, i ) {
 			var cell = self.cell(
-				'translation-lookup-translation' +
-					( i ? ' translation-lookup-cont' : '' ),
+				'stringbook-translation' + ( i ? ' stringbook-cont' : '' ),
 				t.translation
 			);
 			if ( ! plural ) {
@@ -644,7 +625,7 @@
 		} );
 
 		if ( this.config.showProjects ) {
-			var project = this.cell( 'translation-lookup-project', t.project );
+			var project = this.cell( 'stringbook-project', t.project );
 			project.rowSpan = count + ( contextRow ? 1 : 0 );
 			project.appendChild( this.renderProject( item ) );
 			( contextRow || rows[ 0 ] ).appendChild( project );
@@ -675,12 +656,12 @@
 			return null;
 		}
 		// Comments can be long: a disclosure, open when the search is in them.
-		var comment = el( 'details', 'translation-lookup-comment' );
+		var comment = el( 'details', 'stringbook-comment' );
 		comment.open = this.scopeValue() === 'comments';
 		comment.appendChild(
-			el( 'summary', 'translation-lookup-label', this.t.comment )
+			el( 'summary', 'stringbook-label', this.t.comment )
 		);
-		var text = el( 'div', 'translation-lookup-comment-text' );
+		var text = el( 'div', 'stringbook-comment-text' );
 		this.appendHighlighted( text, item.comments );
 		comment.appendChild( text );
 		return comment;
@@ -697,7 +678,7 @@
 			link.target = '_blank';
 			link.rel = 'noopener';
 			link.title = item.catalog.name + ' — ' + this.openIn( item );
-			var icon = el( 'span', 'translation-lookup-external-icon', '↗' );
+			var icon = el( 'span', 'stringbook-external-icon', '↗' );
 			icon.setAttribute( 'aria-hidden', 'true' );
 			link.appendChild( icon );
 			link.appendChild(
@@ -715,7 +696,7 @@
 	};
 
 	Table.prototype.renderLink = function ( item ) {
-		var link = el( 'a', 'translation-lookup-link', '↗' );
+		var link = el( 'a', 'stringbook-link', '↗' );
 		link.href = item.link;
 		link.target = '_blank';
 		link.rel = 'noopener';
@@ -743,10 +724,10 @@
 	 * @param {string} title Numbers the form is for.
 	 */
 	Table.prototype.renderForm = function ( label, text, title ) {
-		var form = el( 'div', 'translation-lookup-plural-form' );
+		var form = el( 'div', 'stringbook-plural-form' );
 		var head = el(
 			'span',
-			'translation-lookup-label translation-lookup-form-label',
+			'stringbook-label stringbook-form-label',
 			label
 		);
 		if ( title ) {
@@ -758,7 +739,7 @@
 	};
 
 	Table.prototype.renderBlock = function ( text ) {
-		var block = el( 'div', 'translation-lookup-text' );
+		var block = el( 'div', 'stringbook-text' );
 		block.appendChild( this.renderText( text ) );
 		return block;
 	};
@@ -779,12 +760,12 @@
 		) {
 			return null;
 		}
-		var wrap = el( 'details', 'translation-lookup-references' );
+		var wrap = el( 'details', 'stringbook-references' );
 		wrap.open = scope === 'references';
 		wrap.appendChild(
-			el( 'summary', 'translation-lookup-label', this.t.references )
+			el( 'summary', 'stringbook-label', this.t.references )
 		);
-		var list = el( 'ul', 'translation-lookup-reference-list' );
+		var list = el( 'ul', 'stringbook-reference-list' );
 		item.references.forEach( function ( reference ) {
 			var code = el( 'code' );
 			self.appendHighlighted( code, reference );
@@ -828,7 +809,7 @@
 		};
 		Array.prototype.forEach.call( whitespace, function ( char ) {
 			var shown = invisibles[ char ] || invisibles[ ' ' ];
-			var span = el( 'span', 'translation-lookup-invisible', shown[ 0 ] );
+			var span = el( 'span', 'stringbook-invisible', shown[ 0 ] );
 			span.title = shown[ 1 ];
 			parent.appendChild( span );
 			if ( char === '\n' ) {
@@ -898,12 +879,10 @@
 			// wp-element-button: the theme's button colors, border and hover.
 			var b = el( 'button', className + ' wp-element-button' );
 			if ( arrow ) {
-				var symbol = el( 'span', 'translation-lookup-arrow', arrow );
+				var symbol = el( 'span', 'stringbook-arrow', arrow );
 				symbol.setAttribute( 'aria-hidden', 'true' );
 				b.appendChild( symbol );
-				b.appendChild(
-					el( 'span', 'translation-lookup-button-text', label )
-				);
+				b.appendChild( el( 'span', 'stringbook-button-text', label ) );
 			} else {
 				b.textContent = label;
 			}
@@ -920,17 +899,11 @@
 		}
 
 		this.nav.appendChild(
-			button(
-				'translation-lookup-first',
-				'«',
-				t.first,
-				1,
-				data.page <= 1
-			)
+			button( 'stringbook-first', '«', t.first, 1, data.page <= 1 )
 		);
 		this.nav.appendChild(
 			button(
-				'translation-lookup-previous',
+				'stringbook-previous',
 				t.previous,
 				'',
 				data.page - 1,
@@ -940,7 +913,7 @@
 		);
 
 		// "Page [56] of 286": the number can be typed, then Enter jumps there.
-		var input = el( 'input', 'translation-lookup-page-input' );
+		var input = el( 'input', 'stringbook-page-input' );
 		input.type = 'number';
 		input.min = '1';
 		input.max = String( data.pages );
@@ -966,7 +939,7 @@
 		} );
 		input.addEventListener( 'change', jump );
 
-		var label = el( 'span', 'translation-lookup-page' );
+		var label = el( 'span', 'stringbook-page' );
 		var parts = format(
 			t.pageOf,
 			'\u0000',
@@ -979,7 +952,7 @@
 
 		this.nav.appendChild(
 			button(
-				'translation-lookup-next',
+				'stringbook-next',
 				t.next,
 				'',
 				data.page + 1,
@@ -989,7 +962,7 @@
 		);
 		this.nav.appendChild(
 			button(
-				'translation-lookup-last',
+				'stringbook-last',
 				'»',
 				t.last,
 				data.pages,
@@ -1008,20 +981,19 @@
 
 	function init() {
 		var roots = Array.prototype.filter.call(
-			document.querySelectorAll( '.translation-lookup' ),
+			document.querySelectorAll( '.stringbook' ),
 			function ( root ) {
-				return root.querySelector( '.translation-lookup-config' );
+				return root.querySelector( '.stringbook-config' );
 			}
 		);
 		// The server numbers the tables of one post's content; tables from
 		// elsewhere on the page (a template, a widget) may repeat a prefix.
 		var declared = roots.map( function ( root ) {
-			return root.translationLookupTable
-				? root.translationLookupTable.param
+			return root.stringbookTable
+				? root.stringbookTable.param
 				: JSON.parse(
-						root.querySelector( '.translation-lookup-config' )
-							.textContent
-					).param || 'translation-lookup';
+						root.querySelector( '.stringbook-config' ).textContent
+					).param || 'stringbook';
 		} );
 		var used = [];
 		roots.forEach( function ( root, i ) {
@@ -1029,16 +1001,16 @@
 			if ( used.indexOf( param ) !== -1 ) {
 				var n = 2;
 				while (
-					used.indexOf( 'translation-lookup' + n ) !== -1 ||
-					declared.indexOf( 'translation-lookup' + n ) !== -1
+					used.indexOf( 'stringbook' + n ) !== -1 ||
+					declared.indexOf( 'stringbook' + n ) !== -1
 				) {
 					n++;
 				}
-				param = 'translation-lookup' + n;
+				param = 'stringbook' + n;
 			}
 			used.push( param );
-			if ( ! root.translationLookupTable ) {
-				root.translationLookupTable = new Table( root, param );
+			if ( ! root.stringbookTable ) {
+				root.stringbookTable = new Table( root, param );
 			}
 		} );
 	}
@@ -1047,18 +1019,15 @@
 	 * For the block editor: makes a server-rendered table work, without
 	 * touching the editor's address. Returns the table, or null.
 	 */
-	window.translationLookupTable = {
+	window.stringbookTable = {
 		mount: function ( root ) {
-			if (
-				! root ||
-				! root.querySelector( '.translation-lookup-config' )
-			) {
+			if ( ! root || ! root.querySelector( '.stringbook-config' ) ) {
 				return null;
 			}
-			if ( ! root.translationLookupTable ) {
-				root.translationLookupTable = new Table( root, null, true );
+			if ( ! root.stringbookTable ) {
+				root.stringbookTable = new Table( root, null, true );
 			}
-			return root.translationLookupTable;
+			return root.stringbookTable;
 		},
 	};
 

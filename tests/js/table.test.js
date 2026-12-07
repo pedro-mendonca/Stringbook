@@ -1,5 +1,5 @@
 /**
- * Tests of the block's front end (blocks/translation-lookup/view.js).
+ * Tests of the block's front end (blocks/stringbook/view.js).
  */
 
 /**
@@ -19,7 +19,7 @@ import { loadTable, initialData, jsonResponse, flush } from './utils';
  * @param {string}      text Search.
  */
 function type( root, text ) {
-	const input = root.querySelector( '.translation-lookup-input-search' );
+	const input = root.querySelector( '.stringbook-input-search' );
 	input.value = text;
 	input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 }
@@ -35,7 +35,7 @@ function lastUrl( fetch ) {
 	return new URL( fetch.mock.calls[ fetch.mock.calls.length - 1 ][ 0 ] );
 }
 
-describe( 'Translation Lookup table', () => {
+describe( 'Stringbook table', () => {
 	let fetch;
 
 	beforeEach( () => {
@@ -52,27 +52,25 @@ describe( 'Translation Lookup table', () => {
 	it( 'renders the first page from the page, without a request', async () => {
 		const root = await loadTable();
 
-		expect( root.classList.contains( 'translation-lookup-js' ) ).toBe(
-			true
+		expect( root.classList.contains( 'stringbook-js' ) ).toBe( true );
+		expect( root.querySelector( '.stringbook-status' ).textContent ).toBe(
+			'5 strings'
 		);
-		expect(
-			root.querySelector( '.translation-lookup-status' ).textContent
-		).toBe( '5 strings' );
-		expect(
-			root.querySelectorAll( 'tbody.translation-lookup-item' )
-		).toHaveLength( 5 );
+		expect( root.querySelectorAll( 'tbody.stringbook-item' ) ).toHaveLength(
+			5
+		);
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
 
 	it( 'boxes placeholders and shows the plural forms', async () => {
 		const root = await loadTable();
 		const placeholders = Array.from(
-			root.querySelectorAll( '.translation-lookup-placeholder' )
+			root.querySelectorAll( '.stringbook-placeholder' )
 		).map( ( node ) => node.textContent );
 
 		expect( placeholders ).toContain( '%s' );
 		const item = Array.from(
-			root.querySelectorAll( 'tbody.translation-lookup-item' )
+			root.querySelectorAll( 'tbody.stringbook-item' )
 		).find( ( node ) => node.textContent.includes( '%s posts' ) );
 		expect( item.textContent ).toContain( '%s artigos' );
 		expect( item.querySelectorAll( 'tr' ).length ).toBeGreaterThan( 1 );
@@ -81,11 +79,11 @@ describe( 'Translation Lookup table', () => {
 	it( 'shows the context and the short catalog label', async () => {
 		const root = await loadTable();
 		const item = Array.from(
-			root.querySelectorAll( 'tbody.translation-lookup-item' )
+			root.querySelectorAll( 'tbody.stringbook-item' )
 		).find( ( node ) => node.textContent.includes( 'Publicar' ) );
 
 		expect(
-			item.querySelector( '.translation-lookup-meta' ).textContent
+			item.querySelector( '.stringbook-meta' ).textContent
 		).toContain( 'verb' );
 		expect( root.textContent ).toContain( 'Administration' );
 	} );
@@ -93,7 +91,7 @@ describe( 'Translation Lookup table', () => {
 	it( 'links strings to their platform', async () => {
 		const root = await loadTable();
 		const link = root.querySelector(
-			'.translation-lookup-results a[href*="translate.wordpress.org"]'
+			'.stringbook-results a[href*="translate.wordpress.org"]'
 		);
 
 		expect( link ).not.toBeNull();
@@ -123,14 +121,14 @@ describe( 'Translation Lookup table', () => {
 
 		vi.useRealTimers();
 		await flush();
+		expect( root.querySelector( '.stringbook-status' ).textContent ).toBe(
+			'1 string'
+		);
 		expect(
-			root.querySelector( '.translation-lookup-status' ).textContent
-		).toBe( '1 string' );
-		expect(
-			root.querySelector( '.translation-lookup-results mark' ).textContent
+			root.querySelector( '.stringbook-results mark' ).textContent
 		).toMatch( /post/i );
 		expect(
-			new URL( window.location.href ).searchParams.get( 'lookup_s' )
+			new URL( window.location.href ).searchParams.get( 'stringbook_s' )
 		).toBe( 'post' );
 	} );
 
@@ -159,8 +157,8 @@ describe( 'Translation Lookup table', () => {
 				( mark ) => mark.textContent
 			);
 		// Not the "o" of "Move" and "to".
-		expect( marks( '.translation-lookup-original' ) ).toEqual( [] );
-		expect( marks( '.translation-lookup-translation' ) ).toEqual( [
+		expect( marks( '.stringbook-original' ) ).toEqual( [] );
+		expect( marks( '.stringbook-translation' ) ).toEqual( [
 			'Mover',
 			'para',
 			'o',
@@ -170,9 +168,7 @@ describe( 'Translation Lookup table', () => {
 
 	it( 'asks for one catalog when the Project filter changes', async () => {
 		const root = await loadTable();
-		const select = root.querySelector(
-			'.translation-lookup-input-project'
-		);
+		const select = root.querySelector( '.stringbook-input-project' );
 		select.value = select.options[ 2 ].value;
 		select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 		await flush();
@@ -181,20 +177,21 @@ describe( 'Translation Lookup table', () => {
 			select.options[ 2 ].value
 		);
 		expect(
-			new URL( window.location.href ).searchParams.get( 'lookup_project' )
+			new URL( window.location.href ).searchParams.get(
+				'stringbook_project'
+			)
 		).toBe( select.options[ 2 ].value );
 	} );
 
 	it( 'sends the search options', async () => {
 		const root = await loadTable();
-		root.querySelector( '.translation-lookup-input-case' ).checked = true;
+		root.querySelector( '.stringbook-input-case' ).checked = true;
 		root.querySelector(
-			'.translation-lookup-input-scope[value="translation"]'
+			'.stringbook-input-scope[value="translation"]'
 		).checked = true;
-		root.querySelector(
-			'.translation-lookup-input-with[value="plural"]'
-		).checked = true;
-		root.querySelector( '.translation-lookup-form' ).dispatchEvent(
+		root.querySelector( '.stringbook-input-with[value="plural"]' ).checked =
+			true;
+		root.querySelector( '.stringbook-form' ).dispatchEvent(
 			new Event( 'submit', { bubbles: true, cancelable: true } )
 		);
 		await flush();
@@ -208,14 +205,14 @@ describe( 'Translation Lookup table', () => {
 	it( 'says so when the search fails', async () => {
 		const root = await loadTable();
 		fetch.mockImplementation( () => jsonResponse( {}, 500 ) );
-		root.querySelector( '.translation-lookup-form' ).dispatchEvent(
+		root.querySelector( '.stringbook-form' ).dispatchEvent(
 			new Event( 'submit', { bubbles: true, cancelable: true } )
 		);
 		await flush();
 
-		expect(
-			root.querySelector( '.translation-lookup-status' ).textContent
-		).toBe( 'The search failed. Please try again.' );
+		expect( root.querySelector( '.stringbook-status' ).textContent ).toBe(
+			'The search failed. Please try again.'
+		);
 		expect( root.hasAttribute( 'aria-busy' ) ).toBe( false );
 	} );
 
@@ -227,10 +224,10 @@ describe( 'Translation Lookup table', () => {
 			jsonResponse( Object.assign( {}, many, { page: 2 } ) )
 		);
 		const root = await loadTable();
-		root.translationLookupTable.render( many );
+		root.stringbookTable.render( many );
 
 		const next = Array.from(
-			root.querySelectorAll( '.translation-lookup-pagination button' )
+			root.querySelectorAll( '.stringbook-pagination button' )
 		).find( ( button ) =>
 			/Next/.test( button.textContent + button.title )
 		);
@@ -240,22 +237,24 @@ describe( 'Translation Lookup table', () => {
 
 		expect( lastUrl( fetch ).searchParams.get( 'page' ) ).toBe( '2' );
 		expect(
-			new URL( window.location.href ).searchParams.get( 'lookup_page' )
+			new URL( window.location.href ).searchParams.get(
+				'stringbook_page'
+			)
 		).toBe( '2' );
 	} );
 
 	it( 'never touches the address in the block editor', async () => {
 		document.body.innerHTML = '';
 		await loadTable();
-		const root = document.querySelector( '.translation-lookup' );
+		const root = document.querySelector( '.stringbook' );
 		const preview = root.cloneNode( true );
 		document.body.appendChild( preview );
 
-		const table = window.translationLookupTable.mount( preview );
+		const table = window.stringbookTable.mount( preview );
 		expect( table.preview ).toBe( true );
 		type( preview, 'post' );
 		preview
-			.querySelector( '.translation-lookup-form' )
+			.querySelector( '.stringbook-form' )
 			.dispatchEvent(
 				new Event( 'submit', { bubbles: true, cancelable: true } )
 			);
@@ -263,6 +262,6 @@ describe( 'Translation Lookup table', () => {
 
 		expect( fetch ).toHaveBeenCalled();
 		expect( window.location.search ).toBe( '' );
-		expect( window.translationLookupTable.mount( null ) ).toBeNull();
+		expect( window.stringbookTable.mount( null ) ).toBeNull();
 	} );
 } );

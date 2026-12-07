@@ -1,8 +1,8 @@
 <?php
 /**
- * The Translation Lookup block.
+ * The Stringbook block.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -11,8 +11,8 @@ defined( 'ABSPATH' ) || exit;
  * Dynamic block: the server writes the form and the first page of results as
  * JSON, and view.js handles searching and paging through the REST endpoint.
  *
- * @phpstan-import-type Catalog_Row from Translation_Lookup_DB
- * @phpstan-import-type Project from Translation_Lookup_Projects
+ * @phpstan-import-type Catalog_Row from Stringbook_DB
+ * @phpstan-import-type Project from Stringbook_Projects
  * @phpstan-type Resolved array{id: string|null, include: list<string>|null, requested: bool}
  * @phpstan-type Heading array{title: string, link: string}
  * @phpstan-type Details array{language: string, percent: int|null, updated: int}
@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  * @phpstan-type Page_Size array{default_size: int, per_page: int, page_sizes: list<int>, show_per_page: bool}
  * @phpstan-type State array{param: string, search: string, enabled_withs: list<string>, with: list<string>, allow_case: bool, case: bool, project: int, page: int, scope: string, default_scope: string, enabled_scopes: list<string>, sortable: bool, orderby: string, order: string, default_size: int, per_page: int, page_sizes: list<int>, show_per_page: bool}
  */
-class Translation_Lookup_Block {
+class Stringbook_Block {
 
 	/**
 	 * URL parameter prefixes already given to tables in the content being rendered.
@@ -30,7 +30,7 @@ class Translation_Lookup_Block {
 	 */
 	protected static $prefixes = array();
 
-	const NAME = 'translation-lookup/translation-lookup';
+	const NAME = 'stringbook/stringbook';
 
 	/**
 	 * Hooks.
@@ -62,10 +62,10 @@ class Translation_Lookup_Block {
 	 */
 	public static function register() {
 		register_block_type(
-			TRANSLATION_LOOKUP_DIR . 'blocks/translation-lookup',
+			STRINGBOOK_DIR . 'blocks/stringbook',
 			array( 'render_callback' => array( __CLASS__, 'render' ) )
 		);
-		wp_set_script_translations( generate_block_asset_handle( self::NAME, 'editorScript' ), 'translation-lookup' );
+		wp_set_script_translations( generate_block_asset_handle( self::NAME, 'editorScript' ), 'stringbook' );
 	}
 
 	/**
@@ -75,11 +75,11 @@ class Translation_Lookup_Block {
 	 */
 	public static function editor_data() {
 		$data = array(
-			'settingsUrl' => current_user_can( 'manage_options' ) ? admin_url( 'options-general.php?page=translation-lookup&tab=sync' ) : '',
+			'settingsUrl' => current_user_can( 'manage_options' ) ? admin_url( 'options-general.php?page=stringbook&tab=sync' ) : '',
 		);
 		wp_add_inline_script(
 			generate_block_asset_handle( self::NAME, 'editorScript' ),
-			'window.translationLookupEditor = ' . wp_json_encode( $data ) . ';',
+			'window.stringbookEditor = ' . wp_json_encode( $data ) . ';',
 			'before'
 		);
 	}
@@ -107,31 +107,31 @@ class Translation_Lookup_Block {
 			return $resolved;
 		}
 		$resolved['requested'] = true;
-		$project               = Translation_Lookup_Projects::normalize( $definition );
+		$project               = Stringbook_Projects::normalize( $definition );
 		if ( is_wp_error( $project ) ) {
 			return $resolved;
 		}
-		$resolved['id']      = Translation_Lookup_Projects::find_id( $project );
+		$resolved['id']      = Stringbook_Projects::find_id( $project );
 		$resolved['include'] = ! empty( $project['include'] ) ? $project['include'] : null;
 		return $resolved;
 	}
 
 	/**
-	 * Prefix of the block's URL parameters: "lookup" for the first table on a
-	 * page, "lookup2", "lookup3"... for the others. The editor assigns the key;
+	 * Prefix of the block's URL parameters: "stringbook" for the first table on a
+	 * page, "stringbook2", "stringbook3"... for the others. The editor assigns the key;
 	 * a key already used on the page is replaced with the next free one.
 	 *
 	 * @param array $attributes Block attributes.
 	 * @return string
 	 */
 	public static function param_prefix( $attributes ) {
-		$key    = (string) preg_replace( '/[^0-9]/', '', Translation_Lookup_Input::to_string( $attributes['key'] ?? '' ) );
-		$prefix = 'lookup' . substr( $key, 0, 4 );
+		$key    = (string) preg_replace( '/[^0-9]/', '', Stringbook_Input::to_string( $attributes['key'] ?? '' ) );
+		$prefix = 'stringbook' . substr( $key, 0, 4 );
 		// Tables without their own key (made outside the editor), or with a
 		// key already used, get the next free number, in the order they appear.
 		$n = 2;
 		while ( in_array( $prefix, self::$prefixes, true ) ) {
-			$prefix = 'lookup' . $n;
+			$prefix = 'stringbook' . $n;
 			++$n;
 		}
 		self::$prefixes[] = $prefix;
@@ -205,10 +205,10 @@ class Translation_Lookup_Block {
 			return;
 		}
 		?>
-		<div class="translation-lookup-header">
+		<div class="stringbook-header">
 			<?php
 			if ( '' !== $heading['title'] ) {
-				self::render_title( $heading, min( 6, max( 2, (int) Translation_Lookup_Input::to_string( $attributes['titleLevel'] ?? 2 ) ) ) );
+				self::render_title( $heading, min( 6, max( 2, (int) Stringbook_Input::to_string( $attributes['titleLevel'] ?? 2 ) ) ) );
 			}
 			if ( $has_details ) {
 				self::render_details( $details );
@@ -232,11 +232,11 @@ class Translation_Lookup_Block {
 			'title' => '',
 			'link'  => '',
 		);
-		$project = ! empty( $attributes['showTitle'] ) ? Translation_Lookup_Projects::get( $project_id ) : null;
+		$project = ! empty( $attributes['showTitle'] ) ? Stringbook_Projects::get( $project_id ) : null;
 		if ( ! $project ) {
 			return $heading;
 		}
-		$root             = Translation_Lookup_DB::get_catalog( $project_id, $project['path'] );
+		$root             = Stringbook_DB::get_catalog( $project_id, $project['path'] );
 		$heading['title'] = $root && '' !== $root->name ? $root->name : $project['label'];
 		if ( self::flag( $attributes, 'linkTitle' ) ) {
 			$heading['link'] = self::title_url( $project, (bool) $root );
@@ -254,9 +254,9 @@ class Translation_Lookup_Block {
 	 */
 	protected static function render_title( array $heading, $level ) {
 		?>
-		<h<?php echo (int) $level; ?> class="translation-lookup-title">
+		<h<?php echo (int) $level; ?> class="stringbook-title">
 			<?php if ( $heading['link'] ) : ?>
-				<a href="<?php echo esc_url( $heading['link'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $heading['title'] ); ?><span class="translation-lookup-external-icon" aria-hidden="true">↗</span><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'translation-lookup' ); ?></span></a>
+				<a href="<?php echo esc_url( $heading['link'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $heading['title'] ); ?><span class="stringbook-external-icon" aria-hidden="true">↗</span><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'stringbook' ); ?></span></a>
 			<?php else : ?>
 				<?php echo esc_html( $heading['title'] ); ?>
 			<?php endif; ?>
@@ -275,26 +275,26 @@ class Translation_Lookup_Block {
 	 */
 	protected static function render_details( array $details ) {
 		?>
-		<p class="translation-lookup-details">
+		<p class="stringbook-details">
 			<?php if ( '' !== $details['language'] ) : ?>
-				<span class="translation-lookup-language"><?php echo esc_html( $details['language'] ); ?></span>
+				<span class="stringbook-language"><?php echo esc_html( $details['language'] ); ?></span>
 			<?php endif; ?>
 			<?php if ( null !== $details['percent'] ) : ?>
-				<span class="translation-lookup-progress">
-					<span class="translation-lookup-progress-bar" aria-hidden="true"><span style="width:<?php echo (int) $details['percent']; ?>%"></span></span>
+				<span class="stringbook-progress">
+					<span class="stringbook-progress-bar" aria-hidden="true"><span style="width:<?php echo (int) $details['percent']; ?>%"></span></span>
 					<?php
 					/* translators: %s: percentage of strings translated, such as 87%. */
-					echo esc_html( sprintf( __( '%s translated', 'translation-lookup' ), number_format_i18n( $details['percent'] ) . '%' ) );
+					echo esc_html( sprintf( __( '%s translated', 'stringbook' ), number_format_i18n( $details['percent'] ) . '%' ) );
 					?>
 				</span>
 			<?php endif; ?>
 			<?php if ( $details['updated'] ) : ?>
-				<span class="translation-lookup-updated">
+				<span class="stringbook-updated">
 					<?php
 					printf(
 						/* translators: %s: date. */
-						esc_html__( 'Last updated on %s', 'translation-lookup' ),
-						'<time datetime="' . esc_attr( gmdate( 'c', $details['updated'] ) ) . '">' . esc_html( (string) wp_date( Translation_Lookup_Input::to_string( get_option( 'date_format' ) ), $details['updated'] ) ) . '</time>'
+						esc_html__( 'Last updated on %s', 'stringbook' ),
+						'<time datetime="' . esc_attr( gmdate( 'c', $details['updated'] ) ) . '">' . esc_html( (string) wp_date( Stringbook_Input::to_string( get_option( 'date_format' ) ), $details['updated'] ) ) . '</time>'
 					);
 					?>
 				</span>
@@ -305,7 +305,7 @@ class Translation_Lookup_Block {
 
 	/**
 	 * Where the title links to: the provider says, see
-	 * Translation_Lookup_Provider::title_url().
+	 * Stringbook_Provider::title_url().
 	 *
 	 * @param array $project  Project.
 	 * @param bool  $has_root Whether the project's own path is a catalog.
@@ -313,7 +313,7 @@ class Translation_Lookup_Block {
 	 * @phpstan-param Project $project
 	 */
 	public static function title_url( array $project, $has_root ) {
-		$provider = Translation_Lookup_Projects::provider( $project );
+		$provider = Stringbook_Projects::provider( $project );
 		$url      = is_wp_error( $provider ) ? '' : $provider->title_url( (bool) $has_root );
 		/**
 		 * Filters the URL the block title links to.
@@ -321,7 +321,7 @@ class Translation_Lookup_Block {
 		 * @param string $url     URL on the translation platform.
 		 * @param array  $project Project.
 		 */
-		return Translation_Lookup_Input::to_string( apply_filters( 'translation_lookup_title_url', $url, $project ) );
+		return Stringbook_Input::to_string( apply_filters( 'stringbook_title_url', $url, $project ) );
 	}
 
 	/**
@@ -339,7 +339,7 @@ class Translation_Lookup_Block {
 			return $label;
 		}
 		/* translators: 1: project name, 2: percentage translated, such as 98%. */
-		return sprintf( __( '%1$s · %2$s', 'translation-lookup' ), $label, number_format_i18n( $percent ) . '%' );
+		return sprintf( __( '%1$s · %2$s', 'stringbook' ), $label, number_format_i18n( $percent ) . '%' );
 	}
 
 	/**
@@ -408,7 +408,7 @@ class Translation_Lookup_Block {
 	 * @phpstan-return array<string, string>
 	 */
 	public static function width_style( $attributes ) {
-		$width = Translation_Lookup_Input::to_string( $attributes['width'] ?? '' );
+		$width = Stringbook_Input::to_string( $attributes['width'] ?? '' );
 		if ( ! preg_match( '/^\d+(\.\d+)?(px|%|em|rem|vw|ch)$/', $width ) ) {
 			return array();
 		}
@@ -425,16 +425,16 @@ class Translation_Lookup_Block {
 	public static function render( $attributes ) {
 		$resolved = self::resolve_project( $attributes );
 		$project  = $resolved['id'];
-		$catalogs = null === $project ? array() : Translation_Lookup_DB::get_catalogs( array( $project ) );
+		$catalogs = null === $project ? array() : Stringbook_DB::get_catalogs( array( $project ) );
 
 		list( $catalogs, $filtered ) = self::filter_catalogs( $catalogs, $resolved['include'] );
 		if ( ! $catalogs ) {
-			return '<div ' . get_block_wrapper_attributes( array_merge( array( 'class' => 'translation-lookup translation-lookup-empty' ), self::width_style( $attributes ) ) ) . '><p>' . esc_html( self::empty_message( $resolved ) ) . '</p></div>';
+			return '<div ' . get_block_wrapper_attributes( array_merge( array( 'class' => 'stringbook stringbook-empty' ), self::width_style( $attributes ) ) ) . '><p>' . esc_html( self::empty_message( $resolved ) ) . '</p></div>';
 		}
 
 		$state       = self::state( $attributes, $catalogs );
 		$catalog_ids = self::catalog_ids( $catalogs );
-		$initial     = Translation_Lookup_REST::query(
+		$initial     = Stringbook_REST::query(
 			array(
 				'search'   => $state['search'],
 				'scope'    => $state['scope'],
@@ -452,7 +452,7 @@ class Translation_Lookup_Block {
 
 		$labels = self::catalog_labels( $catalogs );
 		$config = array(
-			'restUrl'       => rest_url( Translation_Lookup_REST::NAMESPACE_V1 . '/strings' ),
+			'restUrl'       => rest_url( Stringbook_REST::NAMESPACE_V1 . '/strings' ),
 			'param'         => $state['param'],
 			'projects'      => $project,
 			'include'       => $filtered ? implode(
@@ -477,15 +477,15 @@ class Translation_Lookup_Block {
 			'i18n'          => self::i18n(),
 		);
 
-		$uid = wp_unique_id( 'translation-lookup-' );
+		$uid = wp_unique_id( 'stringbook-' );
 		ob_start();
 		?>
-		<div <?php echo get_block_wrapper_attributes( array_merge( array( 'class' => 'translation-lookup' ), self::width_style( $attributes ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+		<div <?php echo get_block_wrapper_attributes( array_merge( array( 'class' => 'stringbook' ), self::width_style( $attributes ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 			<?php self::render_header( $attributes, (string) $project, $catalogs ); ?>
-			<form class="translation-lookup-form" role="search" method="get">
-				<p class="translation-lookup-field translation-lookup-field-search">
-					<label for="<?php echo esc_attr( $uid ); ?>-s"><?php esc_html_e( 'Search', 'translation-lookup' ); ?></label>
-					<input type="search" class="translation-lookup-input-search" id="<?php echo esc_attr( $uid ); ?>-s" name="<?php echo esc_attr( $state['param'] ); ?>_s" value="<?php echo esc_attr( $state['search'] ); ?>" maxlength="200" autocomplete="off" />
+			<form class="stringbook-form" role="search" method="get">
+				<p class="stringbook-field stringbook-field-search">
+					<label for="<?php echo esc_attr( $uid ); ?>-s"><?php esc_html_e( 'Search', 'stringbook' ); ?></label>
+					<input type="search" class="stringbook-input-search" id="<?php echo esc_attr( $uid ); ?>-s" name="<?php echo esc_attr( $state['param'] ); ?>_s" value="<?php echo esc_attr( $state['search'] ); ?>" maxlength="200" autocomplete="off" />
 				</p>
 				<?php
 				self::render_search_options( $state );
@@ -499,16 +499,16 @@ class Translation_Lookup_Block {
 					self::render_per_page_field( $state, $uid );
 				}
 				?>
-				<p class="translation-lookup-field translation-lookup-field-submit">
-					<button type="submit" class="wp-element-button"><?php esc_html_e( 'Search', 'translation-lookup' ); ?></button>
+				<p class="stringbook-field stringbook-field-submit">
+					<button type="submit" class="wp-element-button"><?php esc_html_e( 'Search', 'stringbook' ); ?></button>
 				</p>
 			</form>
-			<p class="translation-lookup-status" role="status" aria-live="polite"></p>
-			<div class="translation-lookup-results"></div>
-			<nav class="translation-lookup-pagination" aria-label="<?php esc_attr_e( 'Results pages', 'translation-lookup' ); ?>"></nav>
-			<noscript><p><?php esc_html_e( 'This table needs JavaScript to show results.', 'translation-lookup' ); ?></p></noscript>
-			<script type="application/json" class="translation-lookup-config"><?php echo wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ); ?></script>
-			<script type="application/json" class="translation-lookup-initial"><?php echo wp_json_encode( $initial, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ); ?></script>
+			<p class="stringbook-status" role="status" aria-live="polite"></p>
+			<div class="stringbook-results"></div>
+			<nav class="stringbook-pagination" aria-label="<?php esc_attr_e( 'Results pages', 'stringbook' ); ?>"></nav>
+			<noscript><p><?php esc_html_e( 'This table needs JavaScript to show results.', 'stringbook' ); ?></p></noscript>
+			<script type="application/json" class="stringbook-config"><?php echo wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ); ?></script>
+			<script type="application/json" class="stringbook-initial"><?php echo wp_json_encode( $initial, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ); ?></script>
 		</div>
 		<?php
 		return (string) ob_get_clean();
@@ -564,14 +564,14 @@ class Translation_Lookup_Block {
 	 */
 	protected static function empty_message( $resolved ) {
 		if ( ! $resolved['requested'] ) {
-			return __( 'Choose a project in the block settings.', 'translation-lookup' );
+			return __( 'Choose a project in the block settings.', 'stringbook' );
 		}
 		if ( null !== $resolved['id'] ) {
-			return __( 'The translations for this table are being downloaded. Reload the page in a moment.', 'translation-lookup' );
+			return __( 'The translations for this table are being downloaded. Reload the page in a moment.', 'stringbook' );
 		}
-		return Translation_Lookup_Block_Projects::current_user_can_add()
-			? __( 'The translations for this table are not available yet. Save the page to download them.', 'translation-lookup' )
-			: __( 'The translations for this table are not available yet. An administrator needs to save this page to add its project.', 'translation-lookup' );
+		return Stringbook_Block_Projects::current_user_can_add()
+			? __( 'The translations for this table are not available yet. Save the page to download them.', 'stringbook' )
+			: __( 'The translations for this table are not available yet. An administrator needs to save this page to add its project.', 'stringbook' );
 	}
 
 	/**
@@ -595,11 +595,11 @@ class Translation_Lookup_Block {
 	 */
 	protected static function query_arg( $name, $fallback = '' ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only, sanitized by the callers.
-		return isset( $_GET[ $name ] ) ? Translation_Lookup_Input::to_string( wp_unslash( $_GET[ $name ] ) ) : $fallback;
+		return isset( $_GET[ $name ] ) ? Stringbook_Input::to_string( wp_unslash( $_GET[ $name ] ) ) : $fallback;
 	}
 
 	/**
-	 * A list parameter of the page's URL, such as lookup_with[]=comment, or
+	 * A list parameter of the page's URL, such as stringbook_with[]=comment, or
 	 * a comma-separated one.
 	 *
 	 * @param string $name Parameter.
@@ -607,13 +607,13 @@ class Translation_Lookup_Block {
 	 */
 	protected static function query_list( $name ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only, sanitized by the callers.
-		return isset( $_GET[ $name ] ) ? Translation_Lookup_Input::to_list( wp_unslash( $_GET[ $name ] ) ) : array();
+		return isset( $_GET[ $name ] ) ? Stringbook_Input::to_list( wp_unslash( $_GET[ $name ] ) ) : array();
 	}
 
 	/**
 	 * The table's state from the URL, so a search can be shared as a link,
 	 * limited to the options the block offers. Each table on the page has its
-	 * own parameters: lookup_s, lookup2_s, ...
+	 * own parameters: stringbook_s, stringbook2_s, ...
 	 *
 	 * @param array    $attributes Block attributes.
 	 * @param object[] $catalogs   Catalogs the block shows.
@@ -624,16 +624,16 @@ class Translation_Lookup_Block {
 	 */
 	public static function state( $attributes, $catalogs ) {
 		$param         = self::param_prefix( $attributes );
-		$enabled_withs = array_values( array_intersect( Translation_Lookup_REST::WITH, isset( $attributes['withOptions'] ) ? Translation_Lookup_Input::to_list( $attributes['withOptions'] ) : Translation_Lookup_REST::WITH ) );
+		$enabled_withs = array_values( array_intersect( Stringbook_REST::WITH, isset( $attributes['withOptions'] ) ? Stringbook_Input::to_list( $attributes['withOptions'] ) : Stringbook_REST::WITH ) );
 		$allow_case    = self::flag( $attributes, 'allowCase' );
-		$with          = Translation_Lookup_REST::sanitize_with( self::query_list( $param . '_with' ) );
+		$with          = Stringbook_REST::sanitize_with( self::query_list( $param . '_with' ) );
 		$catalog       = absint( self::query_arg( $param . '_project', '0' ) );
 		if ( ! in_array( $catalog, self::catalog_ids( $catalogs ), true ) ) {
 			$catalog = 0;
 		}
 		return array(
 			'param'         => $param,
-			'search'        => mb_substr( Translation_Lookup_REST::sanitize_search( self::query_arg( $param . '_s' ) ), 0, 200 ),
+			'search'        => mb_substr( Stringbook_REST::sanitize_search( self::query_arg( $param . '_s' ) ), 0, 200 ),
 			'enabled_withs' => $enabled_withs,
 			'with'          => array_values( array_intersect( $with, $enabled_withs ) ),
 			'allow_case'    => $allow_case,
@@ -653,11 +653,11 @@ class Translation_Lookup_Block {
 	 * @phpstan-return Scope_State
 	 */
 	protected static function scope_state( $attributes, $param ) {
-		$enabled = array_values( array_intersect( Translation_Lookup_REST::SCOPES, isset( $attributes['scopes'] ) ? Translation_Lookup_Input::to_list( $attributes['scopes'] ) : Translation_Lookup_REST::SCOPES ) );
+		$enabled = array_values( array_intersect( Stringbook_REST::SCOPES, isset( $attributes['scopes'] ) ? Stringbook_Input::to_list( $attributes['scopes'] ) : Stringbook_REST::SCOPES ) );
 		$enabled = $enabled ? $enabled : array( 'any' );
 		$default = in_array( 'any', $enabled, true ) ? 'any' : $enabled[0];
 		$asked   = self::query_arg( $param . '_scope' );
-		$scope   = '' !== $asked ? Translation_Lookup_REST::sanitize_scope( $asked ) : $default;
+		$scope   = '' !== $asked ? Stringbook_REST::sanitize_scope( $asked ) : $default;
 		return array(
 			'scope'          => in_array( $scope, $enabled, true ) ? $scope : $default,
 			'default_scope'  => $default,
@@ -679,7 +679,7 @@ class Translation_Lookup_Block {
 	protected static function sort_state( $attributes, $param, $catalogs ) {
 		$sortable = self::flag( $attributes, 'allowSorting' );
 		$orderby  = sanitize_key( self::query_arg( $param . '_sort' ) );
-		$columns  = count( $catalogs ) > 1 ? Translation_Lookup_REST::SORTS : array_diff( Translation_Lookup_REST::SORTS, array( 'project' ) );
+		$columns  = count( $catalogs ) > 1 ? Stringbook_REST::SORTS : array_diff( Stringbook_REST::SORTS, array( 'project' ) );
 		return array(
 			'sortable' => $sortable,
 			'orderby'  => $sortable && in_array( $orderby, $columns, true ) ? $orderby : '',
@@ -697,7 +697,7 @@ class Translation_Lookup_Block {
 	 * @phpstan-return Page_Size
 	 */
 	public static function page_size( $attributes, $chosen ) {
-		$size  = min( Translation_Lookup_REST::MAX_PER_PAGE, max( 5, (int) Translation_Lookup_Input::to_string( $attributes['perPage'] ?? 50 ) ) );
+		$size  = min( Stringbook_REST::MAX_PER_PAGE, max( 5, (int) Stringbook_Input::to_string( $attributes['perPage'] ?? 50 ) ) );
 		$show  = self::flag( $attributes, 'showPerPage' );
 		$sizes = array_values( array_unique( array( 10, 25, 50, 100, $size ) ) );
 		sort( $sizes );
@@ -716,43 +716,43 @@ class Translation_Lookup_Block {
 	 */
 	protected static function i18n() {
 		return array(
-			'original'    => __( 'Original', 'translation-lookup' ),
-			'translation' => __( 'Translation', 'translation-lookup' ),
-			'project'     => __( 'Project', 'translation-lookup' ),
-			'context'     => __( 'Context', 'translation-lookup' ),
-			'singular'    => __( 'Singular', 'translation-lookup' ),
-			'plural'      => __( 'Plural', 'translation-lookup' ),
+			'original'    => __( 'Original', 'stringbook' ),
+			'translation' => __( 'Translation', 'stringbook' ),
+			'project'     => __( 'Project', 'stringbook' ),
+			'context'     => __( 'Context', 'stringbook' ),
+			'singular'    => __( 'Singular', 'stringbook' ),
+			'plural'      => __( 'Plural', 'stringbook' ),
 			/* translators: %d: plural form number. */
-			'form'        => __( 'Form %d', 'translation-lookup' ),
-			'examples'    => __( 'Used for numbers like these', 'translation-lookup' ),
-			'comment'     => __( 'Comment', 'translation-lookup' ),
-			'references'  => __( 'References', 'translation-lookup' ),
+			'form'        => __( 'Form %d', 'stringbook' ),
+			'examples'    => __( 'Used for numbers like these', 'stringbook' ),
+			'comment'     => __( 'Comment', 'stringbook' ),
+			'references'  => __( 'References', 'stringbook' ),
 			/* translators: %s: column name. */
-			'sortAsc'     => __( 'Sort by %s, A to Z', 'translation-lookup' ),
+			'sortAsc'     => __( 'Sort by %s, A to Z', 'stringbook' ),
 			/* translators: %s: column name. */
-			'sortDesc'    => __( 'Sort by %s, Z to A', 'translation-lookup' ),
-			'sortOff'     => __( 'Back to the default order', 'translation-lookup' ),
+			'sortDesc'    => __( 'Sort by %s, Z to A', 'stringbook' ),
+			'sortOff'     => __( 'Back to the default order', 'stringbook' ),
 			/* translators: %s: translation platform, such as GlotPress. */
-			'openIn'      => __( 'Open in %s', 'translation-lookup' ),
-			'newTab'      => __( '(opens in a new tab)', 'translation-lookup' ),
-			'space'       => __( 'space', 'translation-lookup' ),
-			'tab'         => __( 'tab', 'translation-lookup' ),
-			'newline'     => __( 'line break', 'translation-lookup' ),
-			'loading'     => __( 'Searching…', 'translation-lookup' ),
-			'error'       => __( 'The search failed. Please try again.', 'translation-lookup' ),
-			'none'        => __( 'No strings found.', 'translation-lookup' ),
-			'tooShort'    => __( 'Type at least 2 characters.', 'translation-lookup' ),
+			'openIn'      => __( 'Open in %s', 'stringbook' ),
+			'newTab'      => __( '(opens in a new tab)', 'stringbook' ),
+			'space'       => __( 'space', 'stringbook' ),
+			'tab'         => __( 'tab', 'stringbook' ),
+			'newline'     => __( 'line break', 'stringbook' ),
+			'loading'     => __( 'Searching…', 'stringbook' ),
+			'error'       => __( 'The search failed. Please try again.', 'stringbook' ),
+			'none'        => __( 'No strings found.', 'stringbook' ),
+			'tooShort'    => __( 'Type at least 2 characters.', 'stringbook' ),
 			/* translators: %s: number of strings. */
-			'one'         => __( '%s string', 'translation-lookup' ),
+			'one'         => __( '%s string', 'stringbook' ),
 			/* translators: %s: number of strings. */
-			'many'        => __( '%s strings', 'translation-lookup' ),
-			'previous'    => __( 'Previous', 'translation-lookup' ),
-			'next'        => __( 'Next', 'translation-lookup' ),
-			'first'       => __( 'First page', 'translation-lookup' ),
-			'last'        => __( 'Last page', 'translation-lookup' ),
-			'pageNumber'  => __( 'Page number', 'translation-lookup' ),
+			'many'        => __( '%s strings', 'stringbook' ),
+			'previous'    => __( 'Previous', 'stringbook' ),
+			'next'        => __( 'Next', 'stringbook' ),
+			'first'       => __( 'First page', 'stringbook' ),
+			'last'        => __( 'Last page', 'stringbook' ),
+			'pageNumber'  => __( 'Page number', 'stringbook' ),
 			/* translators: 1: current page, 2: number of pages. */
-			'pageOf'      => __( 'Page %1$s of %2$s', 'translation-lookup' ),
+			'pageOf'      => __( 'Page %1$s of %2$s', 'stringbook' ),
 		);
 	}
 
@@ -766,21 +766,21 @@ class Translation_Lookup_Block {
 	protected static function render_search_options( $state ) {
 		$scopes = array_intersect_key(
 			array(
-				'original'    => __( 'Originals only', 'translation-lookup' ),
-				'translation' => __( 'Translations only', 'translation-lookup' ),
-				'context'     => __( 'Context only', 'translation-lookup' ),
-				'references'  => __( 'References only', 'translation-lookup' ),
-				'comments'    => __( 'Comments only', 'translation-lookup' ),
-				'both'        => __( 'Both originals and translations', 'translation-lookup' ),
-				'any'         => __( 'Any', 'translation-lookup' ),
+				'original'    => __( 'Originals only', 'stringbook' ),
+				'translation' => __( 'Translations only', 'stringbook' ),
+				'context'     => __( 'Context only', 'stringbook' ),
+				'references'  => __( 'References only', 'stringbook' ),
+				'comments'    => __( 'Comments only', 'stringbook' ),
+				'both'        => __( 'Both originals and translations', 'stringbook' ),
+				'any'         => __( 'Any', 'stringbook' ),
 			),
 			array_flip( $state['enabled_scopes'] )
 		);
 		$withs  = array_intersect_key(
 			array(
-				'comment' => __( 'With comment', 'translation-lookup' ),
-				'context' => __( 'With context', 'translation-lookup' ),
-				'plural'  => __( 'With plural', 'translation-lookup' ),
+				'comment' => __( 'With comment', 'stringbook' ),
+				'context' => __( 'With context', 'stringbook' ),
+				'plural'  => __( 'With plural', 'stringbook' ),
 			),
 			array_flip( $state['enabled_withs'] )
 		);
@@ -791,27 +791,27 @@ class Translation_Lookup_Block {
 		// Open when an option is set, so it is clear why results are narrowed.
 		$open = $state['case'] || $state['default_scope'] !== $state['scope'] || $state['with'];
 		?>
-		<details class="translation-lookup-options"<?php echo $open ? ' open' : ''; ?>>
-			<summary><?php esc_html_e( 'Search options', 'translation-lookup' ); ?></summary>
-			<div class="translation-lookup-options-body">
+		<details class="stringbook-options"<?php echo $open ? ' open' : ''; ?>>
+			<summary><?php esc_html_e( 'Search options', 'stringbook' ); ?></summary>
+			<div class="stringbook-options-body">
 				<?php if ( $state['allow_case'] ) : ?>
-				<p class="translation-lookup-check">
-					<label><input type="checkbox" class="translation-lookup-input-case" name="<?php echo esc_attr( $param ); ?>_case" value="1" <?php checked( $state['case'] ); ?> /> <?php esc_html_e( 'Case-sensitive search', 'translation-lookup' ); ?></label>
+				<p class="stringbook-check">
+					<label><input type="checkbox" class="stringbook-input-case" name="<?php echo esc_attr( $param ); ?>_case" value="1" <?php checked( $state['case'] ); ?> /> <?php esc_html_e( 'Case-sensitive search', 'stringbook' ); ?></label>
 				</p>
 				<?php endif; ?>
 				<?php if ( count( $scopes ) > 1 ) : ?>
-				<fieldset class="translation-lookup-choices">
-					<legend><?php esc_html_e( 'Term scope', 'translation-lookup' ); ?></legend>
+				<fieldset class="stringbook-choices">
+					<legend><?php esc_html_e( 'Term scope', 'stringbook' ); ?></legend>
 					<?php foreach ( $scopes as $value => $label ) : ?>
-						<label><input type="radio" class="translation-lookup-input-scope" name="<?php echo esc_attr( $param ); ?>_scope" value="<?php echo esc_attr( $value ); ?>" <?php checked( $state['scope'], $value ); ?> /> <?php echo esc_html( $label ); ?></label>
+						<label><input type="radio" class="stringbook-input-scope" name="<?php echo esc_attr( $param ); ?>_scope" value="<?php echo esc_attr( $value ); ?>" <?php checked( $state['scope'], $value ); ?> /> <?php echo esc_html( $label ); ?></label>
 					<?php endforeach; ?>
 				</fieldset>
 				<?php endif; ?>
 				<?php if ( $withs ) : ?>
-				<fieldset class="translation-lookup-choices">
-					<legend><?php esc_html_e( 'Options', 'translation-lookup' ); ?></legend>
+				<fieldset class="stringbook-choices">
+					<legend><?php esc_html_e( 'Options', 'stringbook' ); ?></legend>
 					<?php foreach ( $withs as $value => $label ) : ?>
-						<label><input type="checkbox" class="translation-lookup-input-with" name="<?php echo esc_attr( $param ); ?>_with[]" value="<?php echo esc_attr( $value ); ?>" <?php checked( in_array( $value, $state['with'], true ) ); ?> /> <?php echo esc_html( $label ); ?></label>
+						<label><input type="checkbox" class="stringbook-input-with" name="<?php echo esc_attr( $param ); ?>_with[]" value="<?php echo esc_attr( $value ); ?>" <?php checked( in_array( $value, $state['with'], true ) ); ?> /> <?php echo esc_html( $label ); ?></label>
 					<?php endforeach; ?>
 				</fieldset>
 				<?php endif; ?>
@@ -833,11 +833,11 @@ class Translation_Lookup_Block {
 	 * @phpstan-param State $state
 	 */
 	protected static function render_project_filter( $catalogs, $labels, $state, $uid, $show_progress ) {
-		$all = _x( 'All', 'every project', 'translation-lookup' );
+		$all = _x( 'All', 'every project', 'stringbook' );
 		?>
-		<p class="translation-lookup-field translation-lookup-field-project">
-			<label for="<?php echo esc_attr( $uid ); ?>-project"><?php esc_html_e( 'Project', 'translation-lookup' ); ?></label>
-			<select class="translation-lookup-input-project" id="<?php echo esc_attr( $uid ); ?>-project" name="<?php echo esc_attr( $state['param'] ); ?>_project">
+		<p class="stringbook-field stringbook-field-project">
+			<label for="<?php echo esc_attr( $uid ); ?>-project"><?php esc_html_e( 'Project', 'stringbook' ); ?></label>
+			<select class="stringbook-input-project" id="<?php echo esc_attr( $uid ); ?>-project" name="<?php echo esc_attr( $state['param'] ); ?>_project">
 				<option value="0"><?php echo esc_html( $show_progress ? self::with_percent( $all, $catalogs ) : $all ); ?></option>
 				<?php foreach ( $catalogs as $item ) : ?>
 					<?php $name = isset( $labels[ $item->id ] ) ? $labels[ $item->id ] : $item->name; ?>
@@ -861,21 +861,21 @@ class Translation_Lookup_Block {
 	 */
 	protected static function render_sort_field( $catalogs, $state, $uid ) {
 		$sorts = array(
-			''                 => __( 'Default order', 'translation-lookup' ),
-			'original|asc'     => __( 'Original, A to Z', 'translation-lookup' ),
-			'original|desc'    => __( 'Original, Z to A', 'translation-lookup' ),
-			'translation|asc'  => __( 'Translation, A to Z', 'translation-lookup' ),
-			'translation|desc' => __( 'Translation, Z to A', 'translation-lookup' ),
+			''                 => __( 'Default order', 'stringbook' ),
+			'original|asc'     => __( 'Original, A to Z', 'stringbook' ),
+			'original|desc'    => __( 'Original, Z to A', 'stringbook' ),
+			'translation|asc'  => __( 'Translation, A to Z', 'stringbook' ),
+			'translation|desc' => __( 'Translation, Z to A', 'stringbook' ),
 		);
 		if ( count( $catalogs ) > 1 ) {
-			$sorts['project|asc']  = __( 'Project, A to Z', 'translation-lookup' );
-			$sorts['project|desc'] = __( 'Project, Z to A', 'translation-lookup' );
+			$sorts['project|asc']  = __( 'Project, A to Z', 'stringbook' );
+			$sorts['project|desc'] = __( 'Project, Z to A', 'stringbook' );
 		}
 		$current = $state['orderby'] ? $state['orderby'] . '|' . $state['order'] : '';
 		?>
-		<p class="translation-lookup-field translation-lookup-field-sort">
-			<label for="<?php echo esc_attr( $uid ); ?>-sort"><?php esc_html_e( 'Sort by', 'translation-lookup' ); ?></label>
-			<select class="translation-lookup-input-sort" id="<?php echo esc_attr( $uid ); ?>-sort">
+		<p class="stringbook-field stringbook-field-sort">
+			<label for="<?php echo esc_attr( $uid ); ?>-sort"><?php esc_html_e( 'Sort by', 'stringbook' ); ?></label>
+			<select class="stringbook-input-sort" id="<?php echo esc_attr( $uid ); ?>-sort">
 				<?php foreach ( $sorts as $value => $label ) : ?>
 					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $current, $value ); ?>><?php echo esc_html( $label ); ?></option>
 				<?php endforeach; ?>
@@ -894,9 +894,9 @@ class Translation_Lookup_Block {
 	 */
 	protected static function render_per_page_field( $state, $uid ) {
 		?>
-		<p class="translation-lookup-field">
-			<label for="<?php echo esc_attr( $uid ); ?>-per-page"><?php esc_html_e( 'Per page', 'translation-lookup' ); ?></label>
-			<select class="translation-lookup-input-per-page" id="<?php echo esc_attr( $uid ); ?>-per-page" name="<?php echo esc_attr( $state['param'] ); ?>_per_page">
+		<p class="stringbook-field">
+			<label for="<?php echo esc_attr( $uid ); ?>-per-page"><?php esc_html_e( 'Per page', 'stringbook' ); ?></label>
+			<select class="stringbook-input-per-page" id="<?php echo esc_attr( $uid ); ?>-per-page" name="<?php echo esc_attr( $state['param'] ); ?>_per_page">
 				<?php foreach ( $state['page_sizes'] as $size ) : ?>
 					<option value="<?php echo (int) $size; ?>" <?php selected( $state['per_page'], $size ); ?>><?php echo esc_html( number_format_i18n( $size ) ); ?></option>
 				<?php endforeach; ?>

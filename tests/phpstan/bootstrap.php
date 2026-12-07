@@ -2,13 +2,13 @@
 /**
  * PHPStan bootstrap: the plugin's constants.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 define( 'WPINC', 'wp-includes' );
 
-define( 'TRANSLATION_LOOKUP_VERSION', '0.0.0' );
-define( 'TRANSLATION_LOOKUP_DB_VERSION', '1' );
-define( 'TRANSLATION_LOOKUP_FILE', __DIR__ . '/../../translation-lookup.php' );
-define( 'TRANSLATION_LOOKUP_DIR', dirname( __DIR__, 2 ) . '/' );
-define( 'TRANSLATION_LOOKUP_URL', 'https://example.org/wp-content/plugins/translation-lookup/' );
+define( 'STRINGBOOK_VERSION', '0.0.0' );
+define( 'STRINGBOOK_DB_VERSION', '1' );
+define( 'STRINGBOOK_FILE', __DIR__ . '/../../stringbook.php' );
+define( 'STRINGBOOK_DIR', dirname( __DIR__, 2 ) . '/' );
+define( 'STRINGBOOK_URL', 'https://example.org/wp-content/plugins/stringbook/' );

@@ -2,7 +2,7 @@
 /**
  * Values from requests, options and filters.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  * filter results, into the strings and lists the plugin works with, before
  * they are sanitized.
  */
-class Translation_Lookup_Input {
+class Stringbook_Input {
 
 	/**
 	 * A value as a string.

@@ -1,4 +1,4 @@
-=== Translation Lookup ===
+=== Stringbook – Translation Catalog ===
 Contributors: pedromendonca
 Donate link: https://github.com/sponsors/pedro-mendonca
 Tags: translation, glotpress, glossary, localization, search
@@ -13,15 +13,15 @@ Search translations from translate.wordpress.org, or any GlotPress install, on y
 
 == Description ==
 
-Translation Lookup keeps a local copy of the translations of projects on a translation platform
+Stringbook keeps a local copy of the translations of projects on a translation platform
 (translate.wordpress.org, or any other GlotPress install) and shows them in a fast, searchable block.
 Translation teams use it as a glossary: how was this string translated in WordPress, in a plugin, in a theme?
 
-1. Settings › Translation Lookup › Projects: add projects (address, project path, language, sub-projects),
+1. Settings › Stringbook › Projects: add projects (address, project path, language, sub-projects),
    or add them from the block itself.
 2. The plugin downloads each project's translations (one PO export per project and sub-project), then
    checks again as often as set in the settings (once a day by default) and only downloads what changed.
-3. Add the "Translation Lookup" block to a page.
+3. Add the "Stringbook" block to a page.
 
 = Search =
 
@@ -36,7 +36,7 @@ those words together, as typed. Searches are case and accent insensitive (databa
 case-sensitive search is ticked. Exact matches come first, then strings that start with the search,
 then those that contain it.
 
-The search is kept in the page URL (?lookup_s=…, and lookup2_s=… for a second table on the page),
+The search is kept in the page URL (?stringbook_s=…, and stringbook2_s=… for a second table on the page),
 so results can be shared as links. The first page comes with the page, so the table shows at once,
 without waiting for a request.
 
@@ -49,7 +49,7 @@ are off (Display panel).
 
 = Automatic updates =
 
-Settings › Translation Lookup › Synchronisation › Automatic updates sets how often the plugin checks
+Settings › Stringbook › Synchronisation › Automatic updates sets how often the plugin checks
 for new translations: every hour, twice a day, once a day (default), once a week, or never (only
 "Sync now"). Only translations that changed are downloaded again.
 
@@ -58,14 +58,14 @@ and a trash action that removes it and its translations at once, after confirmin
 
 = Allowed addresses =
 
-Settings › Translation Lookup › Advanced lists the installs the site may download from. Each line is
+Settings › Stringbook › Advanced lists the installs the site may download from. Each line is
 a host (translate.wordpress.org) or, for an install in a folder, the host and folder
 (translate.example.com/glotpress). Pasting any page of the install works too.
 
 = Abilities (MCP) =
 
 On WordPress 6.9+ the plugin registers abilities with the Abilities API, so AI agents and MCP clients
-(through the MCP Adapter) can use it. All are named translation-lookup/*:
+(through the MCP Adapter) can use it. All are named stringbook/*:
 
 * search-strings (anyone);
 * list-projects, find-projects, list-languages, get-sync-status (users who can edit posts);
@@ -75,7 +75,7 @@ On WordPress 6.9+ the plugin registers abilities with the Abilities API, so AI a
 
 The block searches through a public endpoint, which other sites and tools can use too:
 
-`GET /wp-json/translation-lookup/v1/strings`
+`GET /wp-json/stringbook/v1/strings`
 
 Parameters: `s`, `scope` (any, both, original, translation, context, references, comments),
 `with` (comment, context, plural), `case`, `orderby` (original, translation, project), `order`,
@@ -85,13 +85,13 @@ Parameters: `s`, `scope` (any, both, original, translation, context, references,
 
 Filters:
 
-* `translation_lookup_providers`: the translation platforms, as classes extending
-  `Translation_Lookup_Provider`, keyed by id. GlotPress is built in.
-* `translation_lookup_allowed_hosts`: the addresses the plugin may download from.
-* `translation_lookup_add_project_capability`: the capability needed to add projects from a block
+* `stringbook_providers`: the translation platforms, as classes extending
+  `Stringbook_Provider`, keyed by id. GlotPress is built in.
+* `stringbook_allowed_hosts`: the addresses the plugin may download from.
+* `stringbook_add_project_capability`: the capability needed to add projects from a block
   (default `manage_options`).
-* `translation_lookup_title_url`: where the block title links to.
-* `translation_lookup_language_name`: the language name shown in the block.
+* `stringbook_title_url`: where the block title links to.
+* `stringbook_language_name`: the language name shown in the block.
 
 The source code, tests and full developer documentation are in the plugin's repository (README.md).
 
@@ -104,9 +104,9 @@ your site.
 = translate.wordpress.org, or another GlotPress install =
 
 GlotPress is the translation platform of WordPress.org. The plugin connects to translate.wordpress.org, and
-to any other GlotPress install an administrator adds in Settings › Translation Lookup › Advanced:
+to any other GlotPress install an administrator adds in Settings › Stringbook › Advanced:
 
-* When it syncs (automatically at the frequency set in Settings › Translation Lookup › Synchronisation, with
+* When it syncs (automatically at the frequency set in Settings › Stringbook › Synchronisation, with
   "Sync now", or soon after a project is added or changed), to read the project, its sub-projects and their
   languages from the GlotPress API (`/api/projects/…`), and to download the translations as a PO file
   (`/projects/…/export-translations/`).
@@ -114,7 +114,7 @@ to any other GlotPress install an administrator adds in Settings › Translation
   page, or an AI agent does through the plugin's abilities.
 
 Each request sends the project path, its language and translation set, and a user agent with the plugin's
-version and your site's address, such as `Translation-Lookup/1.0.0; https://example.com/`.
+version and your site's address, such as `Stringbook/1.0.0; https://example.com/`.
 
 translate.wordpress.org is run by WordPress.org: [privacy policy](https://wordpress.org/about/privacy/).
 Another GlotPress install is run by whoever hosts it, under their own terms and privacy policy.
@@ -141,7 +141,7 @@ run on your own database.
 
 = Can I use another GlotPress install? =
 
-Yes. Add its address in Settings › Translation Lookup › Advanced, then pick it when you add a project.
+Yes. Add its address in Settings › Stringbook › Advanced, then pick it when you add a project.
 
 = Does it show translator names or warnings? =
 
@@ -151,17 +151,17 @@ No. The PO export the plugin downloads does not include them.
 
 Usually there is nothing to do: the table takes the theme's spacing, font sizes, text color and buttons, and works on
 dark backgrounds. Each block has Color, Typography and Dimensions settings, and Appearance › Editor › Styles › Blocks ›
-Translation Lookup changes every block of the site. Other details are CSS custom properties on `.translation-lookup`,
-which you can set in Additional CSS: `--translation-lookup-highlight` (search terms), `--translation-lookup-progress-color`,
-`--translation-lookup-font-mono` (placeholders such as %s), `--translation-lookup-radius`, `--translation-lookup-gap`,
-`--translation-lookup-space` and `--translation-lookup-border-color`. For example:
-`.translation-lookup { --translation-lookup-highlight: #ffe58a; }`
+Stringbook changes every block of the site. Other details are CSS custom properties on `.stringbook`,
+which you can set in Additional CSS: `--stringbook-highlight` (search terms), `--stringbook-progress-color`,
+`--stringbook-font-mono` (placeholders such as %s), `--stringbook-radius`, `--stringbook-gap`,
+`--stringbook-space` and `--stringbook-border-color`. For example:
+`.stringbook { --stringbook-highlight: #ffe58a; }`
 
 = What is removed when I delete the plugin? =
 
 The downloaded translations and their cache, always: they are downloaded again if you install the
 plugin again. The settings (projects, allowed addresses, sync frequency) are removed too, unless you
-turn on "Keep the settings when the plugin is deleted" in Settings › Translation Lookup › Advanced.
+turn on "Keep the settings when the plugin is deleted" in Settings › Stringbook › Advanced.
 Deactivating the plugin removes nothing.
 
 == Screenshots ==
@@ -169,7 +169,7 @@ Deactivating the plugin removes nothing.
 1. The table on the front end, here with Twenty Twenty-Five: search terms are highlighted, plural forms, placeholders, comments and references are shown.
 2. On phones, each string is a card.
 3. The block in the editor: pick a project on translate.wordpress.org or another GlotPress install, its language and sub-projects. The preview is the real table.
-4. Settings › Translation Lookup: the projects administrators added.
+4. Settings › Stringbook: the projects administrators added.
 5. Synchronisation: how often to check for new translations, Sync now, and the status of each catalog.
 
 == Changelog ==

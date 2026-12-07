@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="Translation Lookup">
-	<description>PHPCS rules for the Translation Lookup plugin.</description>
+<ruleset name="Stringbook">
+	<description>PHPCS rules for the Stringbook plugin.</description>
 
 	<!-- Files to check. -->
 	<file>.</file>
@@ -37,8 +37,8 @@
 		<properties>
 			<!-- The base test cases of the integration and unit tests, for the sniffs that check test classes. -->
 			<property name="custom_test_classes" type="array">
-				<element value="Translation_Lookup_TestCase"/>
-				<element value="Translation_Lookup_Unit_Test_Case"/>
+				<element value="Stringbook_TestCase"/>
+				<element value="Stringbook_Unit_Test_Case"/>
 			</property>
 		</properties>
 	</rule>
@@ -48,7 +48,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="translation-lookup"/>
+				<element value="stringbook"/>
 			</property>
 		</properties>
 	</rule>
@@ -56,7 +56,7 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="translation_lookup"/>
+				<element value="stringbook"/>
 			</property>
 		</properties>
 	</rule>
@@ -71,7 +71,7 @@
 
 	<!-- The main plugin file also holds the small activation class. -->
 	<rule ref="WordPress.Files.FileName.InvalidClassFileName">
-		<exclude-pattern>translation-lookup.php</exclude-pattern>
+		<exclude-pattern>stringbook.php</exclude-pattern>
 	</rule>
 
 	<!-- VariableAnalysis. -->

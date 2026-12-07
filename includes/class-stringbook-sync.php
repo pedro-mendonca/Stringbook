@@ -2,7 +2,7 @@
 /**
  * Synchronisation of the local copy with the translation platforms.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -11,23 +11,23 @@ defined( 'ABSPATH' ) || exit;
  * Downloads each catalog's PO file and replaces its strings, but only when
  * the platform reports a change since the last sync.
  *
- * @phpstan-import-type Catalog_Row from Translation_Lookup_DB
- * @phpstan-import-type Project from Translation_Lookup_Projects
- * @phpstan-import-type Catalog_Info from Translation_Lookup_Provider
- * @phpstan-import-type Po_Row from Translation_Lookup_DB
+ * @phpstan-import-type Catalog_Row from Stringbook_DB
+ * @phpstan-import-type Project from Stringbook_Projects
+ * @phpstan-import-type Catalog_Info from Stringbook_Provider
+ * @phpstan-import-type Po_Row from Stringbook_DB
  * @phpstan-type Log_Message array{level: string, message: string}
  * @phpstan-type Sync_Log array{time: int, completed: bool, messages: list<Log_Message>}
  */
-class Translation_Lookup_Sync {
+class Stringbook_Sync {
 
-	const HOOK       = 'translation_lookup_sync';
-	const LOCK       = 'translation_lookup_sync_lock';
-	const LOG_OPTION = 'translation_lookup_sync_log';
+	const HOOK       = 'stringbook_sync';
+	const LOCK       = 'stringbook_sync_lock';
+	const LOG_OPTION = 'stringbook_sync_log';
 
 	/**
 	 * Option with the automatic sync's frequency.
 	 */
-	const FREQUENCY_OPTION = 'translation_lookup_sync_frequency';
+	const FREQUENCY_OPTION = 'stringbook_sync_frequency';
 
 	/**
 	 * Messages of the current run.
@@ -44,10 +44,10 @@ class Translation_Lookup_Sync {
 	 */
 	public static function init() {
 		add_action( self::HOOK, array( __CLASS__, 'scheduled_run' ) );
-		add_action( 'update_option_' . Translation_Lookup_Projects::OPTION, array( __CLASS__, 'manual_projects_updated' ), 10, 2 );
-		add_action( 'update_option_' . Translation_Lookup_Projects::BLOCK_OPTION, array( __CLASS__, 'block_projects_updated' ), 10, 2 );
-		add_action( 'add_option_' . Translation_Lookup_Projects::OPTION, array( __CLASS__, 'schedule_soon' ) );
-		add_action( 'add_option_' . Translation_Lookup_Projects::BLOCK_OPTION, array( __CLASS__, 'schedule_soon' ) );
+		add_action( 'update_option_' . Stringbook_Projects::OPTION, array( __CLASS__, 'manual_projects_updated' ), 10, 2 );
+		add_action( 'update_option_' . Stringbook_Projects::BLOCK_OPTION, array( __CLASS__, 'block_projects_updated' ), 10, 2 );
+		add_action( 'add_option_' . Stringbook_Projects::OPTION, array( __CLASS__, 'schedule_soon' ) );
+		add_action( 'add_option_' . Stringbook_Projects::BLOCK_OPTION, array( __CLASS__, 'schedule_soon' ) );
 		add_action( 'update_option_' . self::FREQUENCY_OPTION, array( __CLASS__, 'reschedule' ) );
 		// Restores the event if it went missing (a symlinked or copied plugin is never activated).
 		add_action( 'admin_init', array( __CLASS__, 'schedule' ) );
@@ -62,11 +62,11 @@ class Translation_Lookup_Sync {
 	 */
 	public static function frequencies() {
 		return array(
-			'hourly'     => __( 'Every hour', 'translation-lookup' ),
-			'twicedaily' => __( 'Twice a day', 'translation-lookup' ),
-			'daily'      => __( 'Once a day', 'translation-lookup' ),
-			'weekly'     => __( 'Once a week', 'translation-lookup' ),
-			'manual'     => __( 'Never (only with "Sync now")', 'translation-lookup' ),
+			'hourly'     => __( 'Every hour', 'stringbook' ),
+			'twicedaily' => __( 'Twice a day', 'stringbook' ),
+			'daily'      => __( 'Once a day', 'stringbook' ),
+			'weekly'     => __( 'Once a week', 'stringbook' ),
+			'manual'     => __( 'Never (only with "Sync now")', 'stringbook' ),
 		);
 	}
 
@@ -76,7 +76,7 @@ class Translation_Lookup_Sync {
 	 * @return string A key of frequencies().
 	 */
 	public static function frequency() {
-		$frequency = Translation_Lookup_Input::to_string( get_option( self::FREQUENCY_OPTION, 'daily' ) );
+		$frequency = Stringbook_Input::to_string( get_option( self::FREQUENCY_OPTION, 'daily' ) );
 		return isset( self::frequencies()[ $frequency ] ) ? $frequency : 'daily';
 	}
 
@@ -110,11 +110,11 @@ class Translation_Lookup_Sync {
 	 */
 	public static function manual_projects_updated( $old_value, $value ) {
 		// Blocks keep showing projects just removed from the settings page.
-		Translation_Lookup_Block_Projects::rebuild_usage( true );
-		$block = Translation_Lookup_Projects::get_block();
+		Stringbook_Block_Projects::rebuild_usage( true );
+		$block = Stringbook_Projects::get_block();
 		self::projects_updated(
-			Translation_Lookup_Projects::merge( Translation_Lookup_Projects::typed_list( $old_value ), $block ),
-			Translation_Lookup_Projects::merge( Translation_Lookup_Projects::typed_list( $value ), $block )
+			Stringbook_Projects::merge( Stringbook_Projects::typed_list( $old_value ), $block ),
+			Stringbook_Projects::merge( Stringbook_Projects::typed_list( $value ), $block )
 		);
 	}
 
@@ -126,10 +126,10 @@ class Translation_Lookup_Sync {
 	 * @return void
 	 */
 	public static function block_projects_updated( $old_value, $value ) {
-		$manual = Translation_Lookup_Projects::get_manual();
+		$manual = Stringbook_Projects::get_manual();
 		self::projects_updated(
-			Translation_Lookup_Projects::merge( $manual, Translation_Lookup_Projects::typed_list( $old_value ) ),
-			Translation_Lookup_Projects::merge( $manual, Translation_Lookup_Projects::typed_list( $value ) )
+			Stringbook_Projects::merge( $manual, Stringbook_Projects::typed_list( $old_value ) ),
+			Stringbook_Projects::merge( $manual, Stringbook_Projects::typed_list( $value ) )
 		);
 	}
 
@@ -150,12 +150,12 @@ class Translation_Lookup_Sync {
 	 */
 	protected static function projects_updated( array $old_all, array $new_all ) {
 		$stale = array();
-		foreach ( Translation_Lookup_DB::get_catalogs() as $catalog ) {
+		foreach ( Stringbook_DB::get_catalogs() as $catalog ) {
 			if ( self::changed( $catalog->project_id, $old_all, $new_all ) ) {
 				$stale[] = $catalog->id;
 			}
 		}
-		Translation_Lookup_DB::delete_catalogs( $stale );
+		Stringbook_DB::delete_catalogs( $stale );
 
 		foreach ( array_keys( $new_all ) as $id ) {
 			if ( self::changed( $id, $old_all, $new_all ) ) {
@@ -176,7 +176,7 @@ class Translation_Lookup_Sync {
 	 * @phpstan-param array<Project> $new_all
 	 */
 	public static function changed( $id, array $old_all, array $new_all ) {
-		return ! isset( $new_all[ $id ], $old_all[ $id ] ) || Translation_Lookup_Projects::key( $old_all[ $id ] ) !== Translation_Lookup_Projects::key( $new_all[ $id ] );
+		return ! isset( $new_all[ $id ], $old_all[ $id ] ) || Stringbook_Projects::key( $old_all[ $id ] ) !== Stringbook_Projects::key( $new_all[ $id ] );
 	}
 
 	/**
@@ -256,7 +256,7 @@ class Translation_Lookup_Sync {
 		self::$messages = array();
 
 		if ( get_transient( self::LOCK ) ) {
-			self::log( 'warning', __( 'A sync is already running.', 'translation-lookup' ) );
+			self::log( 'warning', __( 'A sync is already running.', 'stringbook' ) );
 			return self::save_log( false );
 		}
 		set_transient( self::LOCK, time(), 30 * MINUTE_IN_SECONDS );
@@ -267,17 +267,17 @@ class Translation_Lookup_Sync {
 		}
 		require_once ABSPATH . WPINC . '/pomo/po.php';
 
-		Translation_Lookup_Block_Projects::rebuild_usage();
-		$projects = Translation_Lookup_Projects::get_all();
+		Stringbook_Block_Projects::rebuild_usage();
+		$projects = Stringbook_Projects::get_all();
 
 		// Drop the catalogs of projects that were removed.
 		$orphans = array();
-		foreach ( Translation_Lookup_DB::get_catalogs() as $catalog ) {
+		foreach ( Stringbook_DB::get_catalogs() as $catalog ) {
 			if ( ! isset( $projects[ $catalog->project_id ] ) ) {
 				$orphans[] = $catalog->id;
 			}
 		}
-		Translation_Lookup_DB::delete_catalogs( $orphans );
+		Stringbook_DB::delete_catalogs( $orphans );
 
 		try {
 			foreach ( $projects as $id => $project ) {
@@ -286,7 +286,7 @@ class Translation_Lookup_Sync {
 				}
 			}
 			if ( null !== $only && ! isset( $projects[ $only ] ) ) {
-				self::log( 'error', __( 'This project no longer exists.', 'translation-lookup' ) );
+				self::log( 'error', __( 'This project no longer exists.', 'stringbook' ) );
 			}
 		} finally {
 			delete_transient( self::LOCK );
@@ -311,11 +311,11 @@ class Translation_Lookup_Sync {
 			return;
 		}
 
-		$fingerprint = Translation_Lookup_Projects::fingerprint( $project );
+		$fingerprint = Stringbook_Projects::fingerprint( $project );
 		$keep        = array();
 
 		foreach ( $catalogs as $catalog ) {
-			$stored = Translation_Lookup_DB::get_catalog( $id, $catalog['path'] );
+			$stored = Stringbook_DB::get_catalog( $id, $catalog['path'] );
 			if ( $stored ) {
 				$keep[] = (int) $stored->id;
 			}
@@ -323,7 +323,7 @@ class Translation_Lookup_Sync {
 			// The progress changes without new translations (new originals,
 			// rejected strings), so it is saved on every run.
 			if ( $stored && '' !== $catalog['language'] ) {
-				Translation_Lookup_DB::upsert_catalog( $id, $catalog['path'], self::progress( $catalog ) );
+				Stringbook_DB::upsert_catalog( $id, $catalog['path'], self::progress( $catalog ) );
 			}
 
 			$unchanged = ! $force && '' !== $catalog['last_modified'] && self::is_current( $stored, $fingerprint, $catalog['last_modified'] );
@@ -344,17 +344,17 @@ class Translation_Lookup_Sync {
 	 * The provider to download a project with.
 	 *
 	 * @param array $project Project.
-	 * @return Translation_Lookup_Provider|WP_Error An error when the address
+	 * @return Stringbook_Provider|WP_Error An error when the address
 	 *                                              was removed from the
 	 *                                              allowed addresses after
 	 *                                              the project was added.
 	 * @phpstan-param Project $project
 	 */
 	protected static function provider_of( array $project ) {
-		if ( ! Translation_Lookup_Projects::is_allowed_url( $project['base_url'] ) ) {
-			return new WP_Error( 'translation_lookup_host', __( 'the address is not in the allowed addresses list.', 'translation-lookup' ) );
+		if ( ! Stringbook_Projects::is_allowed_url( $project['base_url'] ) ) {
+			return new WP_Error( 'stringbook_host', __( 'the address is not in the allowed addresses list.', 'stringbook' ) );
 		}
-		return Translation_Lookup_Projects::provider( $project );
+		return Stringbook_Projects::provider( $project );
 	}
 
 	/**
@@ -366,30 +366,30 @@ class Translation_Lookup_Sync {
 	 */
 	protected static function drop_unlisted( $id, array $keep ) {
 		$gone = array();
-		foreach ( Translation_Lookup_DB::get_catalogs( array( $id ) ) as $catalog ) {
+		foreach ( Stringbook_DB::get_catalogs( array( $id ) ) as $catalog ) {
 			if ( ! in_array( (int) $catalog->id, $keep, true ) ) {
 				$gone[] = $catalog->id;
 			}
 		}
-		Translation_Lookup_DB::delete_catalogs( $gone );
+		Stringbook_DB::delete_catalogs( $gone );
 	}
 
 	/**
 	 * Downloads one catalog and replaces its strings.
 	 *
-	 * @param Translation_Lookup_Provider $provider    Provider of the project.
-	 * @param string                      $id          Project id.
-	 * @param array                       $project     Project.
-	 * @param array                       $catalog     Catalog from resolve_catalogs().
-	 * @param object|null                 $stored      Stored catalog.
-	 * @param string                      $fingerprint Project fingerprint.
-	 * @param bool                        $force       Rewrite even if the file is unchanged.
+	 * @param Stringbook_Provider $provider    Provider of the project.
+	 * @param string              $id          Project id.
+	 * @param array               $project     Project.
+	 * @param array               $catalog     Catalog from resolve_catalogs().
+	 * @param object|null         $stored      Stored catalog.
+	 * @param string              $fingerprint Project fingerprint.
+	 * @param bool                $force       Rewrite even if the file is unchanged.
 	 * @return int Catalog id, or 0 on failure.
 	 * @phpstan-param Catalog_Row|null $stored
 	 * @phpstan-param Project $project
 	 * @phpstan-param Catalog_Info $catalog
 	 */
-	protected static function sync_catalog( Translation_Lookup_Provider $provider, $id, array $project, array $catalog, $stored, $fingerprint, $force ) {
+	protected static function sync_catalog( Stringbook_Provider $provider, $id, array $project, array $catalog, $stored, $fingerprint, $force ) {
 		$label = $project['label'] . ' › ' . $catalog['path'];
 		$file  = $provider->download_po( $catalog['path'] );
 		if ( is_wp_error( $file ) ) {
@@ -406,12 +406,12 @@ class Translation_Lookup_Sync {
 
 		$po = self::read_po( $file );
 		if ( ! $po ) {
-			self::log( 'error', $label . ': ' . __( 'could not read the PO file.', 'translation-lookup' ) );
+			self::log( 'error', $label . ': ' . __( 'could not read the PO file.', 'stringbook' ) );
 			return self::stored_id( $stored );
 		}
 
 		$rows       = self::rows_from_po( $po );
-		$catalog_id = Translation_Lookup_DB::upsert_catalog(
+		$catalog_id = Stringbook_DB::upsert_catalog(
 			$id,
 			$catalog['path'],
 			array(
@@ -425,13 +425,13 @@ class Translation_Lookup_Sync {
 			)
 		);
 
-		$result = Translation_Lookup_DB::replace_strings( $catalog_id, $rows );
+		$result = Stringbook_DB::replace_strings( $catalog_id, $rows );
 		if ( is_wp_error( $result ) ) {
 			self::log( 'error', $label . ': ' . $result->get_error_message() );
 			return $catalog_id;
 		}
 
-		Translation_Lookup_DB::upsert_catalog(
+		Stringbook_DB::upsert_catalog(
 			$id,
 			$catalog['path'],
 			array(
@@ -442,7 +442,7 @@ class Translation_Lookup_Sync {
 		);
 
 		/* translators: 1: catalog, 2: number of strings. */
-		self::log( 'success', sprintf( _n( '%1$s: %2$s string updated.', '%1$s: %2$s strings updated.', count( $rows ), 'translation-lookup' ), $label, number_format_i18n( count( $rows ) ) ) );
+		self::log( 'success', sprintf( _n( '%1$s: %2$s string updated.', '%1$s: %2$s strings updated.', count( $rows ), 'stringbook' ), $label, number_format_i18n( count( $rows ) ) ) );
 		return $catalog_id;
 	}
 
@@ -548,18 +548,18 @@ class Translation_Lookup_Sync {
 			// Cached by WordPress for a few hours; empty when it cannot connect.
 			$translations = wp_get_available_translations();
 		}
-		$name = Translation_Lookup_Input::to_string( $translations[ $wp_locale ]['native_name'] ?? '' );
+		$name = Stringbook_Input::to_string( $translations[ $wp_locale ]['native_name'] ?? '' );
 		if ( '' === $name && 'en_US' === $wp_locale ) {
 			$name = 'English (United States)';
 		}
 		/**
-		 * Filters the language name shown above a Translation Lookup table.
+		 * Filters the language name shown above a Stringbook table.
 		 *
 		 * @param string $name      Native name, or the set name when unknown.
 		 * @param string $wp_locale WordPress locale.
 		 * @param string $set_name  Language name on the platform.
 		 */
-		return (string) apply_filters( 'translation_lookup_language_name', '' !== $name ? $name : $set_name, $wp_locale, $set_name );
+		return (string) apply_filters( 'stringbook_language_name', '' !== $name ? $name : $set_name, $wp_locale, $set_name );
 	}
 
 	/**
@@ -572,17 +572,17 @@ class Translation_Lookup_Sync {
 	public static function rows_from_po( PO $po ) {
 		$rows = array();
 		foreach ( $po->entries as $entry ) {
-			$translations = array_map( array( 'Translation_Lookup_Input', 'to_string' ), array_values( (array) $entry->translations ) );
+			$translations = array_map( array( 'Stringbook_Input', 'to_string' ), array_values( (array) $entry->translations ) );
 			if ( '' === $entry->singular || '' === implode( '', $translations ) ) {
 				continue;
 			}
 			$rows[] = array(
-				'context'      => null !== $entry->context ? Translation_Lookup_Input::to_string( $entry->context ) : null,
-				'singular'     => Translation_Lookup_Input::to_string( $entry->singular ),
-				'plural'       => $entry->is_plural && null !== $entry->plural ? Translation_Lookup_Input::to_string( $entry->plural ) : null,
+				'context'      => null !== $entry->context ? Stringbook_Input::to_string( $entry->context ) : null,
+				'singular'     => Stringbook_Input::to_string( $entry->singular ),
+				'plural'       => $entry->is_plural && null !== $entry->plural ? Stringbook_Input::to_string( $entry->plural ) : null,
 				'translations' => $translations,
-				'comments'     => '' !== trim( Translation_Lookup_Input::to_string( $entry->extracted_comments ) ) ? trim( Translation_Lookup_Input::to_string( $entry->extracted_comments ) ) : null,
-				'refs'         => $entry->references ? implode( "\n", array_map( array( 'Translation_Lookup_Input', 'to_string' ), (array) $entry->references ) ) : null,
+				'comments'     => '' !== trim( Stringbook_Input::to_string( $entry->extracted_comments ) ) ? trim( Stringbook_Input::to_string( $entry->extracted_comments ) ) : null,
+				'refs'         => $entry->references ? implode( "\n", array_map( array( 'Stringbook_Input', 'to_string' ), (array) $entry->references ) ) : null,
 			);
 		}
 		return $rows;
@@ -602,13 +602,13 @@ class Translation_Lookup_Sync {
 		foreach ( is_array( $log['messages'] ?? null ) ? $log['messages'] : array() as $message ) {
 			if ( is_array( $message ) ) {
 				$messages[] = array(
-					'level'   => Translation_Lookup_Input::to_string( $message['level'] ?? '' ),
-					'message' => Translation_Lookup_Input::to_string( $message['message'] ?? '' ),
+					'level'   => Stringbook_Input::to_string( $message['level'] ?? '' ),
+					'message' => Stringbook_Input::to_string( $message['message'] ?? '' ),
 				);
 			}
 		}
 		return array(
-			'time'      => (int) Translation_Lookup_Input::to_string( $log['time'] ?? 0 ),
+			'time'      => (int) Stringbook_Input::to_string( $log['time'] ?? 0 ),
 			'completed' => ! empty( $log['completed'] ),
 			'messages'  => $messages,
 		);

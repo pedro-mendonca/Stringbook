@@ -1,5 +1,5 @@
 /**
- * Settings › Translation Lookup: the projects table.
+ * Settings › Stringbook: the projects table.
  *
  * Enhances fields that also work without JavaScript:
  * - project path: search on the chosen install, as in the block;
@@ -16,17 +16,15 @@
 ( function ( wp ) {
 	'use strict';
 
-	var config = window.translationLookupAdmin || {};
+	var config = window.stringbookAdmin || {};
 	var t = config.i18n || {};
-	var table = document.querySelector( '.translation-lookup-projects' );
+	var table = document.querySelector( '.stringbook-projects' );
 	var $ = window.jQuery;
 	if ( ! table || ! wp || ! wp.apiFetch || ! $ || ! $.fn.autocomplete ) {
 		return;
 	}
 	var tbody = table.querySelector( 'tbody' );
-	var template = document.getElementById(
-		'translation-lookup-project-template'
-	);
+	var template = document.getElementById( 'stringbook-project-template' );
 	var cache = {};
 
 	/**
@@ -41,7 +39,7 @@
 		box.className =
 			'notice notice-' +
 			type +
-			' is-dismissible translation-lookup-action-notice';
+			' is-dismissible stringbook-action-notice';
 		lines.forEach( function ( line ) {
 			var p = document.createElement( 'p' );
 			p.textContent = line;
@@ -76,9 +74,7 @@
 	 * from the server, without reloading the page.
 	 */
 	function refreshStatus() {
-		var current = document.getElementById(
-			'translation-lookup-sync-status'
-		);
+		var current = document.getElementById( 'stringbook-sync-status' );
 		if ( ! current || ! window.fetch ) {
 			return;
 		}
@@ -90,7 +86,7 @@
 			.then( function ( html ) {
 				var fresh = new DOMParser()
 					.parseFromString( html, 'text/html' )
-					.getElementById( 'translation-lookup-sync-status' );
+					.getElementById( 'stringbook-sync-status' );
 				if ( fresh ) {
 					current.replaceWith( document.importNode( fresh, true ) );
 				}
@@ -176,9 +172,7 @@
 				notice( 'success', [ data.message ] );
 				( focus
 					? focus.querySelector( 'input:not([type="hidden"])' )
-					: document.querySelector(
-							'.translation-lookup-add-project'
-						)
+					: document.querySelector( '.stringbook-add-project' )
 				).focus();
 				refreshStatus();
 			} )
@@ -192,7 +186,7 @@
 	document.addEventListener( 'click', function ( event ) {
 		var link =
 			event.target.closest &&
-			event.target.closest( 'a.translation-lookup-update[data-project]' );
+			event.target.closest( 'a.stringbook-update[data-project]' );
 		if ( link ) {
 			event.preventDefault();
 			updateSource( link );
@@ -252,7 +246,7 @@
 				},
 				classes: {
 					'ui-autocomplete':
-						'wp-tags-autocomplete translation-lookup-autocomplete',
+						'wp-tags-autocomplete stringbook-autocomplete',
 				},
 				messages: {
 					noResults: t.noResults,
@@ -311,12 +305,12 @@
 			var li = $( '<li>' );
 			var wrap = $( '<div>' ).appendTo( li );
 			$( '<span>' )
-				.addClass( 'translation-lookup-ac-label' )
+				.addClass( 'stringbook-ac-label' )
 				.text( item.label )
 				.appendTo( wrap );
 			if ( item.detail ) {
 				$( '<span>' )
-					.addClass( 'translation-lookup-ac-detail' )
+					.addClass( 'stringbook-ac-detail' )
 					.text( item.detail )
 					.appendTo( wrap );
 			}
@@ -337,7 +331,7 @@
 		);
 		var label = field( row, 'label' );
 		var subprojects = field( row, 'subprojects' );
-		var language = row.querySelector( '.translation-lookup-language' );
+		var language = row.querySelector( '.stringbook-language' );
 
 		// The language as users know it: the locale, then the platform's
 		// options, such as pt/default on GlotPress.
@@ -361,11 +355,9 @@
 
 		// Language: searchable among the project's languages.
 		language.parentNode.hidden = false;
-		row.querySelectorAll( '.translation-lookup-code' ).forEach(
-			function ( node ) {
-				node.hidden = true;
-			}
-		);
+		row.querySelectorAll( '.stringbook-code' ).forEach( function ( node ) {
+			node.hidden = true;
+		} );
 		language.value = locale.value
 			? code( locale.value, currentOptions() )
 			: '';
@@ -493,7 +485,7 @@
 		);
 
 		// Trash: a new row goes away; a saved project is removed at once, after confirming.
-		var button = row.querySelector( '.translation-lookup-remove' );
+		var button = row.querySelector( '.stringbook-remove' );
 		button.hidden = false;
 		button.addEventListener( 'click', function () {
 			var id = button.getAttribute( 'data-project' );
@@ -516,21 +508,19 @@
 			row.parentNode.removeChild( row );
 			( focus
 				? focus.querySelector( 'input:not([type="hidden"])' )
-				: document.querySelector( '.translation-lookup-add-project' )
+				: document.querySelector( '.stringbook-add-project' )
 			).focus();
 		} );
 	}
 
-	table
-		.querySelectorAll( '.translation-lookup-code-head' )
-		.forEach( function ( th ) {
-			th.hidden = true;
-		} );
-	table.querySelector( '.translation-lookup-language-head' ).hidden = false;
+	table.querySelectorAll( '.stringbook-code-head' ).forEach( function ( th ) {
+		th.hidden = true;
+	} );
+	table.querySelector( '.stringbook-language-head' ).hidden = false;
 	tbody.querySelectorAll( 'tr' ).forEach( setupRow );
 
 	var next = tbody.querySelectorAll( 'tr' ).length;
-	var add = document.querySelector( '.translation-lookup-add-project' );
+	var add = document.querySelector( '.stringbook-add-project' );
 	add.hidden = false;
 	add.addEventListener( 'click', function () {
 		var row = template.content.querySelector( 'tr' ).cloneNode( true );

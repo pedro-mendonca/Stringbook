@@ -2,14 +2,14 @@
 /**
  * Projects: what the plugin downloads translations of.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * A project is a project on a translation platform (see
- * Translation_Lookup_Provider), optionally with its sub-projects, in one
+ * Stringbook_Provider), optionally with its sub-projects, in one
  * language, on an install whose address is allowed.
  *
  * Its fields, for example:
@@ -23,10 +23,10 @@ defined( 'ABSPATH' ) || exit;
  *     label        name in the settings page and the block editor
  *
  * Projects come from two places: the settings page ("manual", option
- * translation_lookup_projects) and the blocks that use them ("block", option
- * translation_lookup_block_projects, managed by
- * Translation_Lookup_Block_Projects). Each is downloaded as one catalog, or
- * one per sub-project; see Translation_Lookup_Sync.
+ * stringbook_projects) and the blocks that use them ("block", option
+ * stringbook_block_projects, managed by
+ * Stringbook_Block_Projects). Each is downloaded as one catalog, or
+ * one per sub-project; see Stringbook_Sync.
  *
  * Projects added by blocks also have used_in (post ids) and added (time); a
  * project from get_all() has its origin; a block's definition, from
@@ -34,11 +34,11 @@ defined( 'ABSPATH' ) || exit;
  *
  * @phpstan-type Project array{label: string, provider: string, base_url: string, path: string, locale: string, options: array<string>, subprojects: bool, origin?: string, include?: list<string>, used_in?: list<int>, added?: int}
  */
-class Translation_Lookup_Projects {
+class Stringbook_Projects {
 
-	const OPTION       = 'translation_lookup_projects';
-	const BLOCK_OPTION = 'translation_lookup_block_projects';
-	const HOSTS_OPTION = 'translation_lookup_allowed_hosts';
+	const OPTION       = 'stringbook_projects';
+	const BLOCK_OPTION = 'stringbook_block_projects';
+	const HOSTS_OPTION = 'stringbook_allowed_hosts';
 
 	/**
 	 * Every project, keyed by id: the settings page's first, in their order,
@@ -84,32 +84,32 @@ class Translation_Lookup_Projects {
 	 */
 	public static function typed( array $raw ) {
 		$project = array(
-			'label'       => Translation_Lookup_Input::to_string( $raw['label'] ?? '' ),
-			'provider'    => Translation_Lookup_Input::to_string( $raw['provider'] ?? '' ),
-			'base_url'    => Translation_Lookup_Input::to_string( $raw['base_url'] ?? '' ),
-			'path'        => Translation_Lookup_Input::to_string( $raw['path'] ?? '' ),
-			'locale'      => Translation_Lookup_Input::to_string( $raw['locale'] ?? '' ),
-			'options'     => is_array( $raw['options'] ?? null ) ? array_map( array( 'Translation_Lookup_Input', 'to_string' ), $raw['options'] ) : array(),
+			'label'       => Stringbook_Input::to_string( $raw['label'] ?? '' ),
+			'provider'    => Stringbook_Input::to_string( $raw['provider'] ?? '' ),
+			'base_url'    => Stringbook_Input::to_string( $raw['base_url'] ?? '' ),
+			'path'        => Stringbook_Input::to_string( $raw['path'] ?? '' ),
+			'locale'      => Stringbook_Input::to_string( $raw['locale'] ?? '' ),
+			'options'     => is_array( $raw['options'] ?? null ) ? array_map( array( 'Stringbook_Input', 'to_string' ), $raw['options'] ) : array(),
 			'subprojects' => ! empty( $raw['subprojects'] ),
 		);
 		if ( isset( $raw['origin'] ) ) {
-			$project['origin'] = Translation_Lookup_Input::to_string( $raw['origin'] );
+			$project['origin'] = Stringbook_Input::to_string( $raw['origin'] );
 		}
 		if ( isset( $raw['include'] ) ) {
-			$project['include'] = array_values( array_filter( Translation_Lookup_Input::to_list( $raw['include'] ) ) );
+			$project['include'] = array_values( array_filter( Stringbook_Input::to_list( $raw['include'] ) ) );
 		}
 		if ( isset( $raw['used_in'] ) ) {
-			$project['used_in'] = array_values( array_filter( array_map( 'absint', Translation_Lookup_Input::to_list( $raw['used_in'] ) ) ) );
+			$project['used_in'] = array_values( array_filter( array_map( 'absint', Stringbook_Input::to_list( $raw['used_in'] ) ) ) );
 		}
 		if ( isset( $raw['added'] ) ) {
-			$project['added'] = absint( Translation_Lookup_Input::to_string( $raw['added'] ) );
+			$project['added'] = absint( Stringbook_Input::to_string( $raw['added'] ) );
 		}
 		return $project;
 	}
 
 	/**
 	 * Removes a settings page project. Its strings go with it (through the
-	 * option's update hook, Translation_Lookup_Sync::manual_projects_updated()).
+	 * option's update hook, Stringbook_Sync::manual_projects_updated()).
 	 *
 	 * @param string $id Project id.
 	 * @return bool Whether it existed.
@@ -175,11 +175,11 @@ class Translation_Lookup_Projects {
 	 * The provider of a project.
 	 *
 	 * @param array $project Project.
-	 * @return Translation_Lookup_Provider|WP_Error
+	 * @return Stringbook_Provider|WP_Error
 	 * @phpstan-param Project $project
 	 */
 	public static function provider( array $project ) {
-		return Translation_Lookup_Provider::for_project( $project );
+		return Stringbook_Provider::for_project( $project );
 	}
 
 	/**
@@ -208,7 +208,7 @@ class Translation_Lookup_Projects {
 			implode(
 				'|',
 				array(
-					'' !== $project['provider'] ? $project['provider'] : Translation_Lookup_Provider::default_id(),
+					'' !== $project['provider'] ? $project['provider'] : Stringbook_Provider::default_id(),
 					$project['base_url'],
 					$project['path'],
 					$project['locale'],
@@ -232,7 +232,7 @@ class Translation_Lookup_Projects {
 			implode(
 				'|',
 				array(
-					'' !== $project['provider'] ? $project['provider'] : Translation_Lookup_Provider::default_id(),
+					'' !== $project['provider'] ? $project['provider'] : Stringbook_Provider::default_id(),
 					$project['base_url'],
 					$project['locale'],
 					wp_json_encode( self::sorted_options( $project ) ),
@@ -270,20 +270,20 @@ class Translation_Lookup_Projects {
 	 * @phpstan-return Project|null
 	 */
 	public static function clean( array $definition ) {
-		$provider   = sanitize_key( Translation_Lookup_Input::to_string( $definition['provider'] ?? '' ) );
-		$provider   = '' !== $provider ? $provider : Translation_Lookup_Provider::default_id();
-		$class_name = Translation_Lookup_Provider::class_of( $provider );
-		$path       = strtolower( trim( Translation_Lookup_Input::to_string( $definition['path'] ?? '' ), "/ \t\n\r" ) );
+		$provider   = sanitize_key( Stringbook_Input::to_string( $definition['provider'] ?? '' ) );
+		$provider   = '' !== $provider ? $provider : Stringbook_Provider::default_id();
+		$class_name = Stringbook_Provider::class_of( $provider );
+		$path       = strtolower( trim( Stringbook_Input::to_string( $definition['path'] ?? '' ), "/ \t\n\r" ) );
 		if ( null === $class_name || '' === $path ) {
 			return null;
 		}
-		$base_url = self::base_url( Translation_Lookup_Input::to_string( $definition['base_url'] ?? '' ) );
+		$base_url = self::base_url( Stringbook_Input::to_string( $definition['base_url'] ?? '' ) );
 		return array(
-			'label'       => sanitize_text_field( Translation_Lookup_Input::to_string( $definition['label'] ?? '' ) ),
+			'label'       => sanitize_text_field( Stringbook_Input::to_string( $definition['label'] ?? '' ) ),
 			'provider'    => $provider,
 			'base_url'    => '' !== $base_url ? $base_url : $class_name::default_base_url(),
 			'path'        => $path,
-			'locale'      => strtolower( trim( Translation_Lookup_Input::to_string( $definition['locale'] ?? '' ) ) ),
+			'locale'      => strtolower( trim( Stringbook_Input::to_string( $definition['locale'] ?? '' ) ) ),
 			'options'     => $class_name::sanitize_options( $definition ),
 			'subprojects' => ! empty( $definition['subprojects'] ),
 		);
@@ -298,16 +298,16 @@ class Translation_Lookup_Projects {
 	 */
 	public static function validate( array $project ) {
 		if ( ! self::is_allowed_url( $project['base_url'] ) ) {
-			return __( 'the address is not in the allowed addresses list.', 'translation-lookup' );
+			return __( 'the address is not in the allowed addresses list.', 'stringbook' );
 		}
 		if ( ! self::is_valid_path( $project['path'] ) ) {
-			return __( 'invalid project path.', 'translation-lookup' );
+			return __( 'invalid project path.', 'stringbook' );
 		}
 		if ( ! preg_match( '/^[a-z0-9_-]+$/', $project['locale'] ) ) {
-			return __( 'invalid locale.', 'translation-lookup' );
+			return __( 'invalid locale.', 'stringbook' );
 		}
-		$class_name = Translation_Lookup_Provider::class_of( $project['provider'] );
-		return null === $class_name ? __( 'Unknown translation platform.', 'translation-lookup' ) : $class_name::validate_options( $project['options'] );
+		$class_name = Stringbook_Provider::class_of( $project['provider'] );
+		return null === $class_name ? __( 'Unknown translation platform.', 'stringbook' ) : $class_name::validate_options( $project['options'] );
 	}
 
 	/**
@@ -321,16 +321,16 @@ class Translation_Lookup_Projects {
 	public static function normalize( $definition ) {
 		$project = is_array( $definition ) ? self::clean( $definition ) : null;
 		if ( null === $project ) {
-			return new WP_Error( 'translation_lookup_invalid', __( 'invalid project.', 'translation-lookup' ) );
+			return new WP_Error( 'stringbook_invalid', __( 'invalid project.', 'stringbook' ) );
 		}
 		$error = self::validate( $project );
 		if ( $error ) {
-			return new WP_Error( 'translation_lookup_invalid', $error );
+			return new WP_Error( 'stringbook_invalid', $error );
 		}
 		if ( '' === $project['label'] ) {
 			$project['label'] = $project['path'];
 		}
-		$project['include'] = self::included_paths( $project['path'], Translation_Lookup_Input::to_list( $definition['include'] ?? array() ) );
+		$project['include'] = self::included_paths( $project['path'], Stringbook_Input::to_list( $definition['include'] ?? array() ) );
 		return $project;
 	}
 
@@ -376,7 +376,7 @@ class Translation_Lookup_Projects {
 			$error = self::validate( $project );
 			if ( $error ) {
 				if ( function_exists( 'add_settings_error' ) ) {
-					add_settings_error( self::OPTION, 'translation_lookup_invalid_' . count( $clean ), sprintf( '%s: %s', esc_html( $project['path'] ), esc_html( $error ) ) );
+					add_settings_error( self::OPTION, 'stringbook_invalid_' . count( $clean ), sprintf( '%s: %s', esc_html( $project['path'] ), esc_html( $error ) ) );
 				}
 				continue;
 			}
@@ -416,7 +416,7 @@ class Translation_Lookup_Projects {
 	 * @phpstan-param Project $project
 	 */
 	public static function row_id( array $row, $key, array $project ) {
-		$id = sanitize_key( Translation_Lookup_Input::to_string( $row['id'] ?? ( is_string( $key ) ? $key : '' ) ) );
+		$id = sanitize_key( Stringbook_Input::to_string( $row['id'] ?? ( is_string( $key ) ? $key : '' ) ) );
 		if ( '' !== $id ) {
 			return $id;
 		}
@@ -465,7 +465,7 @@ class Translation_Lookup_Projects {
 	 */
 	public static function default_hosts() {
 		$hosts = array();
-		foreach ( Translation_Lookup_Provider::providers() as $class_name ) {
+		foreach ( Stringbook_Provider::providers() as $class_name ) {
 			$hosts[] = self::address( $class_name::default_base_url() );
 		}
 		return array_values( array_unique( array_filter( $hosts ) ) );
@@ -479,14 +479,14 @@ class Translation_Lookup_Projects {
 	 */
 	public static function allowed_hosts() {
 		$hosts = get_option( self::HOSTS_OPTION, null );
-		$hosts = null === $hosts ? self::default_hosts() : Translation_Lookup_Input::to_list( $hosts );
+		$hosts = null === $hosts ? self::default_hosts() : Stringbook_Input::to_list( $hosts );
 		/**
 		 * Filters the addresses the plugin may download translations from.
 		 *
 		 * @param string[] $hosts Host names, or a host and a folder such as
 		 *                        translate.example.com/glotpress.
 		 */
-		return array_values( array_unique( array_filter( array_map( array( __CLASS__, 'address' ), (array) apply_filters( 'translation_lookup_allowed_hosts', $hosts ) ) ) ) );
+		return array_values( array_unique( array_filter( array_map( array( __CLASS__, 'address' ), (array) apply_filters( 'stringbook_allowed_hosts', $hosts ) ) ) ) );
 	}
 
 	/**
@@ -517,13 +517,13 @@ class Translation_Lookup_Projects {
 	 * @return string[]
 	 */
 	public static function sanitize_hosts( $value ) {
-		$lines = is_array( $value ) ? $value : preg_split( '/[\s,]+/', Translation_Lookup_Input::to_string( $value ) );
+		$lines = is_array( $value ) ? $value : preg_split( '/[\s,]+/', Stringbook_Input::to_string( $value ) );
 		if ( false === $lines ) {
 			$lines = array();
 		}
 		$addresses = array();
 		foreach ( $lines as $line ) {
-			$address = self::address( Translation_Lookup_Input::to_string( $line ) );
+			$address = self::address( Stringbook_Input::to_string( $line ) );
 			if ( '' !== $address ) {
 				$addresses[] = $address;
 			}

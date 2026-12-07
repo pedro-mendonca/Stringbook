@@ -1,14 +1,14 @@
 <?php
 /**
- * Tests for Translation_Lookup_Input.
+ * Tests for Stringbook_Input.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
- * Translation_Lookup_Input tests.
+ * Stringbook_Input tests.
  */
-class Test_Translation_Lookup_Input extends Translation_Lookup_Unit_Test_Case {
+class Test_Stringbook_Input extends Stringbook_Unit_Test_Case {
 
 	/**
 	 * Values and the strings made from them.
@@ -37,7 +37,7 @@ class Test_Translation_Lookup_Input extends Translation_Lookup_Unit_Test_Case {
 	 * @param string $expected String.
 	 */
 	public function test_to_string( $value, $expected ) {
-		$this->assertSame( $expected, Translation_Lookup_Input::to_string( $value ) );
+		$this->assertSame( $expected, Stringbook_Input::to_string( $value ) );
 	}
 
 	/**
@@ -67,6 +67,6 @@ class Test_Translation_Lookup_Input extends Translation_Lookup_Unit_Test_Case {
 	 * @param string[] $expected List.
 	 */
 	public function test_to_list( $value, $expected ) {
-		$this->assertSame( $expected, Translation_Lookup_Input::to_list( $value ) );
+		$this->assertSame( $expected, Stringbook_Input::to_list( $value ) );
 	}
 }

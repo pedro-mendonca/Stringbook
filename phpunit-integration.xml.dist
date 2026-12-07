@@ -20,7 +20,7 @@
 	<coverage includeUncoveredFiles="true">
 		<include>
 			<directory suffix=".php">./includes</directory>
-			<file>translation-lookup.php</file>
+			<file>stringbook.php</file>
 			<file>uninstall.php</file>
 		</include>
 	</coverage>

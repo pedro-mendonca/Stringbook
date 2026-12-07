@@ -2,13 +2,13 @@
 /**
  * Tests of the REST API, with synced strings.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
  * REST API tests.
  */
-class Test_Translation_Lookup_REST_Integration extends Translation_Lookup_TestCase {
+class Test_Stringbook_REST_Integration extends Stringbook_TestCase {
 
 	/**
 	 * Set up: the core project, synced.
@@ -25,7 +25,7 @@ class Test_Translation_Lookup_REST_Integration extends Translation_Lookup_TestCa
 	 * @return WP_REST_Response
 	 */
 	protected function strings( array $params = array() ) {
-		$request = new WP_REST_Request( 'GET', '/translation-lookup/v1/strings' );
+		$request = new WP_REST_Request( 'GET', '/stringbook/v1/strings' );
 		$request->set_query_params( $params );
 		return rest_get_server()->dispatch( $request );
 	}
@@ -133,7 +133,7 @@ class Test_Translation_Lookup_REST_Integration extends Translation_Lookup_TestCa
 	 * Test the catalog and projects filters.
 	 */
 	public function test_catalog_and_projects() {
-		$admin = Translation_Lookup_DB::get_catalog( 'core', 'wp/dev/admin' );
+		$admin = Stringbook_DB::get_catalog( 'core', 'wp/dev/admin' );
 		$this->assertSame( 2, $this->strings( array( 'catalog' => $admin->id ) )->get_data()['total'] );
 		$this->assertSame( 5, $this->strings( array( 'projects' => 'core' ) )->get_data()['total'] );
 		$this->assertSame( 0, $this->strings( array( 'projects' => 'gone' ) )->get_data()['total'] );
@@ -181,11 +181,11 @@ class Test_Translation_Lookup_REST_Integration extends Translation_Lookup_TestCa
 	 */
 	public function test_editor_permissions() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
-		$response = rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/translation-lookup/v1/editor/projects' ) );
+		$response = rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/stringbook/v1/editor/projects' ) );
 		$this->assertSame( 403, $response->get_status() );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$response = rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/translation-lookup/v1/editor/projects' ) );
+		$response = rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/stringbook/v1/editor/projects' ) );
 		$this->assertSame( 200, $response->get_status() );
 	}
 
@@ -195,12 +195,12 @@ class Test_Translation_Lookup_REST_Integration extends Translation_Lookup_TestCa
 	public function test_editor_languages_and_tree() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 
-		$request = new WP_REST_Request( 'GET', '/translation-lookup/v1/editor/languages' );
+		$request = new WP_REST_Request( 'GET', '/stringbook/v1/editor/languages' );
 		$request->set_query_params( array( 'path' => 'wp/dev' ) );
 		$data = rest_get_server()->dispatch( $request )->get_data();
 		$this->assertSame( array( 'fr', 'pt' ), array_column( $data, 'locale' ) );
 
-		$request = new WP_REST_Request( 'GET', '/translation-lookup/v1/editor/tree' );
+		$request = new WP_REST_Request( 'GET', '/stringbook/v1/editor/tree' );
 		$request->set_query_params(
 			array(
 				'path'    => 'wp/dev',
@@ -219,7 +219,7 @@ class Test_Translation_Lookup_REST_Integration extends Translation_Lookup_TestCa
 	public function test_editor_host_not_allowed() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->requests = array();
-		$request        = new WP_REST_Request( 'GET', '/translation-lookup/v1/editor/languages' );
+		$request        = new WP_REST_Request( 'GET', '/stringbook/v1/editor/languages' );
 		$request->set_query_params(
 			array(
 				'path' => 'wp/dev',

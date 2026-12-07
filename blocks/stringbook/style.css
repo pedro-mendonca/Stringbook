@@ -5,24 +5,24 @@
  * they follow the theme, the block's own colors and dark sections. Themes
  * can set any of these properties.
  */
-.translation-lookup {
-	--translation-lookup-gap: var(--wp--style--block-gap, 1em);
-	--translation-lookup-space: var(--wp--preset--spacing--20, 0.5em);
-	--translation-lookup-space-wide: var(--wp--preset--spacing--30, 1em);
-	--translation-lookup-space-wider: var(--wp--preset--spacing--50, 2.5em);
-	--translation-lookup-font-size-small: var(--wp--preset--font-size--small, 0.875em);
-	--translation-lookup-font-mono: var(--wp--preset--font-family--monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
-	--translation-lookup-border-color: color-mix(in srgb, currentcolor 15%, transparent);
-	--translation-lookup-separator-color: color-mix(in srgb, currentcolor 18%, transparent);
-	--translation-lookup-header-background: color-mix(in srgb, currentcolor 5%, transparent);
-	--translation-lookup-sorted-background: color-mix(in srgb, currentcolor 7.5%, transparent);
-	--translation-lookup-hover-background: color-mix(in srgb, currentcolor 10%, transparent);
-	--translation-lookup-tag-background: color-mix(in srgb, currentcolor 9%, transparent);
-	--translation-lookup-highlight: color-mix(in srgb, var(--wp--preset--color--luminous-vivid-amber, #fcb900) 45%, transparent);
-	--translation-lookup-progress-color: var(--wp--preset--color--vivid-green-cyan, #00d084);
-	--translation-lookup-progress-track: color-mix(in srgb, currentcolor 12%, transparent);
-	--translation-lookup-invisible-color: var(--wp--preset--color--vivid-red, #cf2e2e);
-	--translation-lookup-radius: 3px;
+.stringbook {
+	--stringbook-gap: var(--wp--style--block-gap, 1em);
+	--stringbook-space: var(--wp--preset--spacing--20, 0.5em);
+	--stringbook-space-wide: var(--wp--preset--spacing--30, 1em);
+	--stringbook-space-wider: var(--wp--preset--spacing--50, 2.5em);
+	--stringbook-font-size-small: var(--wp--preset--font-size--small, 0.875em);
+	--stringbook-font-mono: var(--wp--preset--font-family--monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+	--stringbook-border-color: color-mix(in srgb, currentcolor 15%, transparent);
+	--stringbook-separator-color: color-mix(in srgb, currentcolor 18%, transparent);
+	--stringbook-header-background: color-mix(in srgb, currentcolor 5%, transparent);
+	--stringbook-sorted-background: color-mix(in srgb, currentcolor 7.5%, transparent);
+	--stringbook-hover-background: color-mix(in srgb, currentcolor 10%, transparent);
+	--stringbook-tag-background: color-mix(in srgb, currentcolor 9%, transparent);
+	--stringbook-highlight: color-mix(in srgb, var(--wp--preset--color--luminous-vivid-amber, #fcb900) 45%, transparent);
+	--stringbook-progress-color: var(--wp--preset--color--vivid-green-cyan, #00d084);
+	--stringbook-progress-track: color-mix(in srgb, currentcolor 12%, transparent);
+	--stringbook-invisible-color: var(--wp--preset--color--vivid-red, #cf2e2e);
+	--stringbook-radius: 3px;
 
 	/* Alignment also in themes that do not style it. */
 	&.aligncenter {
@@ -59,7 +59,7 @@
 	}
 
 	/* Links that open GlotPress in a new tab: a small ↗ after the text. */
-	& .translation-lookup-external-icon {
+	& .stringbook-external-icon {
 		display: inline-block; /* Keeps it out of the link underline. */
 		margin-inline-start: 0.2em;
 		font-size: 0.8em;
@@ -68,15 +68,15 @@
 	}
 }
 
-.translation-lookup-form {
+.stringbook-form {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--translation-lookup-space) var(--translation-lookup-space-wide);
+	gap: var(--stringbook-space) var(--stringbook-space-wide);
 	align-items: flex-end;
-	margin-bottom: var(--translation-lookup-gap);
+	margin-bottom: var(--stringbook-gap);
 }
 
-.translation-lookup-field {
+.stringbook-field {
 	flex: 1 1 10em;
 	display: flex;
 	flex-direction: column;
@@ -86,7 +86,7 @@
 	margin: 0;
 
 	& label {
-		font-size: var(--translation-lookup-font-size-small);
+		font-size: var(--stringbook-font-size-small);
 		font-weight: 600;
 	}
 
@@ -99,19 +99,19 @@
 	}
 }
 
-.translation-lookup-field-search {
+.stringbook-field-search {
 	flex-basis: 100%;
 }
 
 /* As wide as its longest project name, so names are not cut. */
-.translation-lookup-field-project {
+.stringbook-field-project {
 	flex: 1 1 auto;
 }
 
 /* Search options, as in GlotPress's filter. */
-.translation-lookup-options {
+.stringbook-options {
 	flex-basis: 100%;
-	font-size: var(--translation-lookup-font-size-small);
+	font-size: var(--stringbook-font-size-small);
 
 	& summary {
 		display: list-item;
@@ -132,19 +132,19 @@
 	}
 }
 
-.translation-lookup-options-body {
+.stringbook-options-body {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--translation-lookup-space) var(--translation-lookup-space-wider);
+	gap: var(--stringbook-space) var(--stringbook-space-wider);
 	margin-top: 0.6em;
 }
 
-.translation-lookup-check {
+.stringbook-check {
 	flex-basis: 100%;
 	margin: 0;
 }
 
-.translation-lookup-choices {
+.stringbook-choices {
 	display: flex;
 	flex-direction: column;
 	gap: 0.2em;
@@ -161,7 +161,7 @@
 }
 
 /* Column headers sort on wide screens; the "Sort by" field is for cards. */
-.translation-lookup-field-sort {
+.stringbook-field-sort {
 	display: none;
 }
 
@@ -174,24 +174,24 @@
  * ::after covers the cell. Hover and focus are shown on the cell.
  * Selectors are specific enough to beat themes' button styles.
  */
-.translation-lookup .translation-lookup-table {
+.stringbook .stringbook-table {
 
-	& th.translation-lookup-sortable {
+	& th.stringbook-sortable {
 		position: relative;
 
 		&[aria-sort="ascending"],
 		&[aria-sort="descending"] {
-			background: var(--translation-lookup-sorted-background);
+			background: var(--stringbook-sorted-background);
 		}
 
 		/* After the sorted one, so the hover still shows on it. */
 		&:hover,
-		&:has(.translation-lookup-sort:focus-visible) {
-			background: var(--translation-lookup-hover-background);
+		&:has(.stringbook-sort:focus-visible) {
+			background: var(--stringbook-hover-background);
 		}
 	}
 
-	& .translation-lookup-sort {
+	& .stringbook-sort {
 
 		&,
 		&:hover,
@@ -237,7 +237,7 @@
 }
 
 /* Two triangles, centred on the label's line: faint, the sorted one solid. */
-.translation-lookup-sort-icon {
+.stringbook-sort-icon {
 	flex: none;
 	align-self: center;
 	width: 0.55em;
@@ -248,31 +248,31 @@
 		opacity: 0.35;
 	}
 
-	.translation-lookup-sortable:hover &:not(.is-asc, .is-desc) path,
-	.translation-lookup-sort:focus-visible &:not(.is-asc, .is-desc) path,
-	&.is-asc .translation-lookup-sort-asc,
-	&.is-desc .translation-lookup-sort-desc {
+	.stringbook-sortable:hover &:not(.is-asc, .is-desc) path,
+	.stringbook-sort:focus-visible &:not(.is-asc, .is-desc) path,
+	&.is-asc .stringbook-sort-asc,
+	&.is-desc .stringbook-sort-desc {
 		opacity: 0.9;
 	}
 }
 
 /* With JavaScript the search runs while typing. */
-.translation-lookup-js .translation-lookup-field-submit {
+.stringbook-js .stringbook-field-submit {
 	display: none;
 }
 
-.translation-lookup-status {
+.stringbook-status {
 	margin: 0 0 0.5em;
-	font-size: var(--translation-lookup-font-size-small);
+	font-size: var(--stringbook-font-size-small);
 	opacity: 0.8;
 }
 
-.translation-lookup[aria-busy="true"] .translation-lookup-results {
+.stringbook[aria-busy="true"] .stringbook-results {
 	opacity: 0.5;
 	transition: opacity 0.2s 0.2s;
 }
 
-.translation-lookup-table {
+.stringbook-table {
 	width: 100%;
 	border-collapse: collapse;
 	table-layout: fixed;
@@ -281,30 +281,30 @@
 	& td {
 		text-align: start;
 		vertical-align: top;
-		padding: var(--translation-lookup-space);
+		padding: var(--stringbook-space);
 		overflow-wrap: anywhere;
 	}
 
 	& thead th,
-	& .translation-lookup-item {
-		border-bottom: 1px solid var(--translation-lookup-border-color);
+	& .stringbook-item {
+		border-bottom: 1px solid var(--stringbook-border-color);
 	}
 
 	& thead th {
-		background: var(--translation-lookup-header-background);
+		background: var(--stringbook-header-background);
 	}
 
 	& th:nth-child(3),
-	& td.translation-lookup-project {
+	& td.stringbook-project {
 		width: 22%;
 	}
 
-	& td.translation-lookup-project {
-		font-size: var(--translation-lookup-font-size-small);
+	& td.stringbook-project {
+		font-size: var(--stringbook-font-size-small);
 		vertical-align: middle;
 	}
 
-	& td.translation-lookup-meta {
+	& td.stringbook-meta {
 		padding-bottom: 0;
 	}
 }
@@ -314,7 +314,7 @@
  * plural forms. Theme borders on cells and rows are removed here: in a
  * collapsed table a solid border would be drawn over the dotted one.
  */
-.translation-lookup .translation-lookup-table .translation-lookup-item {
+.stringbook .stringbook-table .stringbook-item {
 
 	& tr {
 		border-top: 0;
@@ -327,44 +327,44 @@
 	}
 
 	/* A faint dotted line between plural forms, inside the cell's padding. */
-	& td.translation-lookup-cont {
+	& td.stringbook-cont {
 		position: relative;
 
 		&::after {
 			content: "";
 			position: absolute;
 			top: 0;
-			left: var(--translation-lookup-space);
-			right: var(--translation-lookup-space);
-			border-top: 1px dotted var(--translation-lookup-separator-color);
+			left: var(--stringbook-space);
+			right: var(--stringbook-space);
+			border-top: 1px dotted var(--stringbook-separator-color);
 		}
 	}
 }
 
-.translation-lookup-form-label {
+.stringbook-form-label {
 	display: block;
 	font-variant-numeric: tabular-nums;
 }
 
-.translation-lookup-context {
+.stringbook-context {
 	display: inline-block;
 	padding: 0 0.4em;
-	border-radius: var(--translation-lookup-radius);
-	background: var(--translation-lookup-tag-background);
+	border-radius: var(--stringbook-radius);
+	background: var(--stringbook-tag-background);
 	font-size: 0.8em;
 }
 
-.translation-lookup-label {
+.stringbook-label {
 	font-size: 0.8em;
 	opacity: 0.7;
 }
 
-.translation-lookup-comment {
+.stringbook-comment {
 	margin-top: 0.35em;
 	font-size: 0.8em;
 	opacity: 0.8;
 
-	.translation-lookup-meta .translation-lookup-context + & {
+	.stringbook-meta .stringbook-context + & {
 		margin-top: 0.4em;
 	}
 
@@ -373,12 +373,12 @@
 	}
 }
 
-.translation-lookup-comment-text {
+.stringbook-comment-text {
 	margin-top: 0.2em;
 	font-style: italic;
 }
 
-.translation-lookup-references {
+.stringbook-references {
 	margin-top: 0.6em;
 	font-size: 0.8em;
 	opacity: 0.8;
@@ -386,8 +386,8 @@
 
 /* Different elements from the options' summary: the order does not matter. */
 /* stylelint-disable no-descending-specificity */
-.translation-lookup-references,
-.translation-lookup-comment {
+.stringbook-references,
+.stringbook-comment {
 
 	& summary {
 		display: list-item; /* Keeps the triangle where themes reset it. */
@@ -395,17 +395,17 @@
 		cursor: pointer;
 	}
 
-	& .translation-lookup-label {
+	& .stringbook-label {
 		font-size: inherit;
 	}
 }
 /* stylelint-enable no-descending-specificity */
 
-.translation-lookup-references summary:focus:not(:focus-visible) {
+.stringbook-references summary:focus:not(:focus-visible) {
 	outline: none;
 }
 
-.translation-lookup-reference-list {
+.stringbook-reference-list {
 	margin: 0.2em 0 0;
 	padding: 0;
 	list-style: none;
@@ -422,66 +422,66 @@
 }
 
 /* printf placeholders, boxed as in GlotPress. */
-.translation-lookup-placeholder {
+.stringbook-placeholder {
 	padding: 0 0.2em;
-	border: 1px solid var(--translation-lookup-separator-color);
-	border-radius: var(--translation-lookup-radius);
-	background: var(--translation-lookup-tag-background);
-	font-family: var(--translation-lookup-font-mono);
+	border: 1px solid var(--stringbook-separator-color);
+	border-radius: var(--stringbook-radius);
+	background: var(--stringbook-tag-background);
+	font-family: var(--stringbook-font-mono);
 	font-size: 0.9em;
 	white-space: nowrap;
 }
 
-.translation-lookup-invisible {
+.stringbook-invisible {
 	padding: 0 1px;
 	border-radius: 2px;
-	background: color-mix(in srgb, var(--translation-lookup-invisible-color) 15%, transparent);
-	color: var(--translation-lookup-invisible-color);
+	background: color-mix(in srgb, var(--stringbook-invisible-color) 15%, transparent);
+	color: var(--stringbook-invisible-color);
 }
 
-.translation-lookup mark {
+.stringbook mark {
 	padding: 0;
-	background: var(--translation-lookup-highlight);
+	background: var(--stringbook-highlight);
 	color: inherit;
 }
 
-.translation-lookup-link {
+.stringbook-link {
 	margin-inline-start: 0.4em;
 	text-decoration: none;
 }
 
-.translation-lookup-pagination {
+.stringbook-pagination {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--translation-lookup-space);
+	gap: var(--stringbook-space);
 	align-items: center;
 	justify-content: center;
-	margin-top: var(--translation-lookup-gap);
+	margin-top: var(--stringbook-gap);
 
-	& .translation-lookup-previous .translation-lookup-arrow {
+	& .stringbook-previous .stringbook-arrow {
 		margin-inline-end: 0.35em;
 	}
 
-	& .translation-lookup-next .translation-lookup-arrow {
+	& .stringbook-next .stringbook-arrow {
 		order: 1;
 		margin-inline-start: 0.35em;
 	}
 
-	& .translation-lookup-previous,
-	& .translation-lookup-next {
+	& .stringbook-previous,
+	& .stringbook-next {
 		display: inline-flex;
 		align-items: baseline;
 	}
 }
 
-.translation-lookup-page {
+.stringbook-page {
 	margin: 0 0.5em;
 	white-space: nowrap;
 }
 
 /* Specific enough to beat themes' input[type="number"] padding and sizing,
    which would leave too little room for the number. */
-.translation-lookup .translation-lookup-pagination .translation-lookup-page-input[type="number"] {
+.stringbook .stringbook-pagination .stringbook-page-input[type="number"] {
 	box-sizing: content-box;
 	min-width: 2ch;
 	max-width: none;
@@ -496,7 +496,7 @@
 	appearance: textfield;
 }
 
-.translation-lookup-page-input {
+.stringbook-page-input {
 
 	&::-webkit-inner-spin-button,
 	&::-webkit-outer-spin-button {
@@ -505,7 +505,7 @@
 	}
 }
 
-.translation-lookup-pagination button {
+.stringbook-pagination button {
 	font: inherit;
 	padding: 0.3em 0.9em;
 	cursor: pointer;
@@ -519,12 +519,12 @@
 /* Narrow screens: one card per string. */
 @media (max-width: 600px) {
 
-	.translation-lookup-field-sort {
+	.stringbook-field-sort {
 		display: flex;
 	}
 
 	/* Pagination on one line: arrows only, names kept for screen readers. */
-	.translation-lookup-pagination {
+	.stringbook-pagination {
 		flex-wrap: nowrap;
 		gap: 0.25em;
 
@@ -532,11 +532,11 @@
 			padding: 0.3em 0.55em;
 		}
 
-		& .translation-lookup-arrow {
+		& .stringbook-arrow {
 			margin: 0 !important;
 		}
 
-		& .translation-lookup-button-text {
+		& .stringbook-button-text {
 			position: absolute;
 			width: 1px;
 			height: 1px;
@@ -546,11 +546,11 @@
 		}
 	}
 
-	.translation-lookup-page {
+	.stringbook-page {
 		margin: 0;
 	}
 
-	.translation-lookup-table {
+	.stringbook-table {
 
 		& thead {
 			position: absolute;
@@ -569,7 +569,7 @@
 		}
 
 		/* Each string is a card: originals first, then translations, then project. */
-		& .translation-lookup-item {
+		& .stringbook-item {
 			display: flex;
 			flex-direction: column;
 			padding: 0.5em 0;
@@ -583,7 +583,7 @@
 			padding: 0.2em 0;
 		}
 
-		& td.translation-lookup-meta {
+		& td.stringbook-meta {
 			order: 0;
 
 			&::before {
@@ -591,47 +591,47 @@
 			}
 		}
 
-		& td.translation-lookup-meta-empty {
+		& td.stringbook-meta-empty {
 			display: none;
 		}
 
-		& td.translation-lookup-original {
+		& td.stringbook-original {
 			order: 1;
 		}
 
-		& td.translation-lookup-translation {
+		& td.stringbook-translation {
 			order: 2;
 		}
 
-		& td.translation-lookup-project {
+		& td.stringbook-project {
 			order: 3;
 		}
 
-		& td.translation-lookup-cont::before {
+		& td.stringbook-cont::before {
 			display: none;
 		}
 
 		& td::before {
 			content: attr(data-label);
 			display: block;
-			font-size: calc(var(--translation-lookup-font-size-small) * 0.85); /* The same in every cell. */
+			font-size: calc(var(--stringbook-font-size-small) * 0.85); /* The same in every cell. */
 			font-weight: 600;
 			text-transform: uppercase;
 			opacity: 0.6;
 		}
 	}
 
-	.translation-lookup .translation-lookup-table .translation-lookup-item td.translation-lookup-cont::after {
+	.stringbook .stringbook-table .stringbook-item td.stringbook-cont::after {
 		left: 0;
 		right: 0;
 	}
 }
 
 /* Optional heading: project title, language, progress and date of the last update. */
-.translation-lookup-header {
-	margin-bottom: var(--translation-lookup-gap);
+.stringbook-header {
+	margin-bottom: var(--stringbook-gap);
 
-	& .translation-lookup-title {
+	& .stringbook-title {
 		margin: 0 0 0.25em;
 	}
 }
@@ -641,15 +641,15 @@
  * "·" outside the paragraph, where overflow hides it: no "·" at the start of
  * a line.
  */
-.translation-lookup-details {
-	--translation-lookup-separator: 1.4em;
+.stringbook-details {
+	--stringbook-separator: 1.4em;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.25em var(--translation-lookup-separator);
+	gap: 0.25em var(--stringbook-separator);
 	margin: 0;
 	overflow: hidden;
-	font-size: var(--translation-lookup-font-size-small);
+	font-size: var(--stringbook-font-size-small);
 
 	& > span {
 		position: relative;
@@ -659,44 +659,44 @@
 			position: absolute;
 			inset-block: 0;
 			inset-inline-end: 100%;
-			width: var(--translation-lookup-separator);
+			width: var(--stringbook-separator);
 			text-align: center;
 			opacity: 0.6;
 		}
 	}
 }
 
-.translation-lookup-language {
+.stringbook-language {
 	font-weight: 600;
 }
 
-.translation-lookup-progress,
-.translation-lookup-updated {
+.stringbook-progress,
+.stringbook-updated {
 	opacity: 0.8;
 }
 
-.translation-lookup-progress {
+.stringbook-progress {
 	display: inline-flex;
 	align-items: center;
 }
 
 /* Like the bars on GlotPress: green on a light track. */
-.translation-lookup-progress-bar {
+.stringbook-progress-bar {
 	display: inline-block;
 	width: 5em;
 	height: 0.5em;
 	margin-right: 0.5em;
 	overflow: hidden;
-	background: var(--translation-lookup-progress-track);
+	background: var(--stringbook-progress-track);
 	border-radius: 999px;
 
 	& > span {
 		display: block;
 		height: 100%;
-		background: var(--translation-lookup-progress-color);
+		background: var(--stringbook-progress-color);
 	}
 }
 
-.translation-lookup-title a {
+.stringbook-title a {
 	color: inherit;
 }

@@ -5,13 +5,13 @@
  * The version is written in several files (see "Version bumps" in AGENTS.md).
  * These tests fail when a version bump forgets one of them.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
  * Version tests.
  */
-class Test_Translation_Lookup_Version extends Translation_Lookup_Unit_Test_Case {
+class Test_Stringbook_Version extends Stringbook_Unit_Test_Case {
 
 	/**
 	 * The contents of a file of the plugin.
@@ -20,7 +20,7 @@ class Test_Translation_Lookup_Version extends Translation_Lookup_Unit_Test_Case 
 	 * @return string
 	 */
 	protected static function read( $path ) {
-		return (string) file_get_contents( TRANSLATION_LOOKUP_DIR . $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file, without WordPress.
+		return (string) file_get_contents( STRINGBOOK_DIR . $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file, without WordPress.
 	}
 
 	/**
@@ -40,7 +40,7 @@ class Test_Translation_Lookup_Version extends Translation_Lookup_Unit_Test_Case 
 	 * @return string
 	 */
 	protected static function header_version() {
-		return self::find( 'translation-lookup.php', '/^[ \t\/*#@]*Version:(.*)$/mi' );
+		return self::find( 'stringbook.php', '/^[ \t\/*#@]*Version:(.*)$/mi' );
 	}
 
 	/**
@@ -58,20 +58,20 @@ class Test_Translation_Lookup_Version extends Translation_Lookup_Unit_Test_Case 
 	public function copies() {
 		$package = json_decode( self::read( 'package.json' ), true );
 		$lock    = json_decode( self::read( 'package-lock.json' ), true );
-		$block   = json_decode( self::read( 'blocks/translation-lookup/block.json' ), true );
-		$editor  = include TRANSLATION_LOOKUP_DIR . 'blocks/translation-lookup/editor.asset.php';
-		$view    = include TRANSLATION_LOOKUP_DIR . 'blocks/translation-lookup/view.asset.php';
+		$block   = json_decode( self::read( 'blocks/stringbook/block.json' ), true );
+		$editor  = include STRINGBOOK_DIR . 'blocks/stringbook/editor.asset.php';
+		$view    = include STRINGBOOK_DIR . 'blocks/stringbook/view.asset.php';
 
 		return array(
-			'TRANSLATION_LOOKUP_VERSION'                 => array( self::find( 'translation-lookup.php', "/define\(\s*'TRANSLATION_LOOKUP_VERSION',\s*'([^']*)'\s*\)/" ) ),
-			'readme.txt Stable tag'                      => array( self::find( 'readme.txt', '/^Stable tag:(.*)$/mi' ) ),
-			'readme.txt changelog'                       => array( self::find( 'readme.txt', '/== Changelog ==\s*= ([^=]+?) =/' ) ),
-			'package.json'                               => array( $package['version'] ?? '' ),
-			'package-lock.json'                          => array( $lock['version'] ?? '' ),
-			'package-lock.json packages[""]'             => array( $lock['packages']['']['version'] ?? '' ),
-			'blocks/translation-lookup/block.json'       => array( $block['version'] ?? '' ),
-			'blocks/translation-lookup/editor.asset.php' => array( $editor['version'] ?? '' ),
-			'blocks/translation-lookup/view.asset.php'   => array( $view['version'] ?? '' ),
+			'STRINGBOOK_VERSION'                 => array( self::find( 'stringbook.php', "/define\(\s*'STRINGBOOK_VERSION',\s*'([^']*)'\s*\)/" ) ),
+			'readme.txt Stable tag'              => array( self::find( 'readme.txt', '/^Stable tag:(.*)$/mi' ) ),
+			'readme.txt changelog'               => array( self::find( 'readme.txt', '/== Changelog ==\s*= ([^=]+?) =/' ) ),
+			'package.json'                       => array( $package['version'] ?? '' ),
+			'package-lock.json'                  => array( $lock['version'] ?? '' ),
+			'package-lock.json packages[""]'     => array( $lock['packages']['']['version'] ?? '' ),
+			'blocks/stringbook/block.json'       => array( $block['version'] ?? '' ),
+			'blocks/stringbook/editor.asset.php' => array( $editor['version'] ?? '' ),
+			'blocks/stringbook/view.asset.php'   => array( $view['version'] ?? '' ),
 		);
 	}
 

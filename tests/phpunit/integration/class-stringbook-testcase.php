@@ -2,14 +2,14 @@
 /**
  * Base test case of the integration tests.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
- * Translation Lookup test case: a fake translate.wordpress.org, served from
+ * Stringbook test case: a fake translate.wordpress.org, served from
  * tests/phpunit/integration/data, and helpers to add projects.
  */
-abstract class Translation_Lookup_TestCase extends WP_UnitTestCase {
+abstract class Stringbook_TestCase extends WP_UnitTestCase {
 
 	/**
 	 * Base URL of the fake GlotPress install.
@@ -47,7 +47,7 @@ abstract class Translation_Lookup_TestCase extends WP_UnitTestCase {
 		);
 		add_filter( 'pre_http_request', array( $this, 'fake_http' ), 10, 3 );
 		add_filter( 'query', array( $this, 'keep_test_transaction' ) );
-		delete_transient( Translation_Lookup_Sync::LOCK );
+		delete_transient( Stringbook_Sync::LOCK );
 	}
 
 	/**
@@ -60,7 +60,7 @@ abstract class Translation_Lookup_TestCase extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Skips the plugin's own transaction (Translation_Lookup_DB::replace_strings()):
+	 * Skips the plugin's own transaction (Stringbook_DB::replace_strings()):
 	 * its COMMIT would end the transaction each test is rolled back with.
 	 *
 	 * @param string $query SQL query.
@@ -139,7 +139,7 @@ abstract class Translation_Lookup_TestCase extends WP_UnitTestCase {
 	 * @param array $projects Definitions keyed by id.
 	 */
 	protected function add_projects( array $projects ) {
-		update_option( Translation_Lookup_Projects::OPTION, $projects );
+		update_option( Stringbook_Projects::OPTION, $projects );
 	}
 
 	/**
@@ -149,6 +149,6 @@ abstract class Translation_Lookup_TestCase extends WP_UnitTestCase {
 	 */
 	protected function add_and_sync() {
 		$this->add_projects( array( 'core' => self::definition() ) );
-		return Translation_Lookup_Sync::run();
+		return Stringbook_Sync::run();
 	}
 }

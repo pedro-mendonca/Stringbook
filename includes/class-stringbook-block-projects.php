@@ -2,21 +2,21 @@
 /**
  * Projects added by blocks.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Keeps the list of projects used by Translation Lookup blocks.
+ * Keeps the list of projects used by Stringbook blocks.
  *
  * When a post is saved, the projects its blocks use are added (if the user
  * may add projects) and the post is recorded as using them. A block project
  * that no post uses any more is removed, and with it its strings.
  *
- * @phpstan-import-type Project from Translation_Lookup_Projects
+ * @phpstan-import-type Project from Stringbook_Projects
  */
-class Translation_Lookup_Block_Projects {
+class Stringbook_Block_Projects {
 
 	/**
 	 * Hooks.
@@ -41,18 +41,18 @@ class Translation_Lookup_Block_Projects {
 		 *
 		 * @param string $capability Capability. Default manage_options.
 		 */
-		return current_user_can( apply_filters( 'translation_lookup_add_project_capability', 'manage_options' ) );
+		return current_user_can( apply_filters( 'stringbook_add_project_capability', 'manage_options' ) );
 	}
 
 	/**
-	 * Project definitions used by the Translation Lookup blocks in some content.
+	 * Project definitions used by the Stringbook blocks in some content.
 	 *
 	 * @param string $content Post content.
-	 * @return array[] Normalized definitions, keyed by Translation_Lookup_Projects::key().
+	 * @return array[] Normalized definitions, keyed by Stringbook_Projects::key().
 	 * @phpstan-return array<string, Project>
 	 */
 	public static function definitions_in( $content ) {
-		if ( false === strpos( (string) $content, '<!-- wp:' . Translation_Lookup_Block::NAME ) ) {
+		if ( false === strpos( (string) $content, '<!-- wp:' . Stringbook_Block::NAME ) ) {
 			return array();
 		}
 		$found = array();
@@ -75,11 +75,11 @@ class Translation_Lookup_Block_Projects {
 				continue;
 			}
 			$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
-			if ( Translation_Lookup_Block::NAME === ( $block['blockName'] ?? null ) && ! empty( $attrs['projects'] ) && is_array( $attrs['projects'] ) ) {
+			if ( Stringbook_Block::NAME === ( $block['blockName'] ?? null ) && ! empty( $attrs['projects'] ) && is_array( $attrs['projects'] ) ) {
 				// A block shows one project: the first definition.
-				$project = Translation_Lookup_Projects::normalize( reset( $attrs['projects'] ) );
+				$project = Stringbook_Projects::normalize( reset( $attrs['projects'] ) );
 				if ( ! is_wp_error( $project ) ) {
-					$found[ Translation_Lookup_Projects::key( $project ) ] = $project;
+					$found[ Stringbook_Projects::key( $project ) ] = $project;
 				}
 			}
 			if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
@@ -111,12 +111,12 @@ class Translation_Lookup_Block_Projects {
 		}
 		$definitions = self::counts( $post ) ? self::definitions_in( $post->post_content ) : array();
 
-		$manual  = Translation_Lookup_Projects::get_manual();
+		$manual  = Stringbook_Projects::get_manual();
 		$changed = false;
 		$can_add = self::current_user_can_add();
 
 		// Forget this post everywhere, then record it again where it applies.
-		$block = self::forget_post( Translation_Lookup_Projects::get_block(), (int) $post_id, $changed );
+		$block = self::forget_post( Stringbook_Projects::get_block(), (int) $post_id, $changed );
 
 		foreach ( $definitions as $key => $definition ) {
 			$id = self::find_in( $key, $manual, $block );
@@ -132,7 +132,7 @@ class Translation_Lookup_Block_Projects {
 
 		$block = self::without_unused( $block, $changed );
 		if ( $changed ) {
-			update_option( Translation_Lookup_Projects::BLOCK_OPTION, $block, false );
+			update_option( Stringbook_Projects::BLOCK_OPTION, $block, false );
 		}
 	}
 
@@ -143,7 +143,7 @@ class Translation_Lookup_Block_Projects {
 	 * @return void
 	 */
 	public static function post_removed( $post_id ) {
-		$block   = Translation_Lookup_Projects::get_block();
+		$block   = Stringbook_Projects::get_block();
 		$changed = false;
 		foreach ( $block as $id => $project ) {
 			$used = (array) ( $project['used_in'] ?? array() );
@@ -154,7 +154,7 @@ class Translation_Lookup_Block_Projects {
 		}
 		$block = self::without_unused( $block, $changed );
 		if ( $changed ) {
-			update_option( Translation_Lookup_Projects::BLOCK_OPTION, $block, false );
+			update_option( Stringbook_Projects::BLOCK_OPTION, $block, false );
 		}
 	}
 
@@ -170,7 +170,7 @@ class Translation_Lookup_Block_Projects {
 	 * @return void
 	 */
 	public static function rebuild_usage( $adopt = false ) {
-		$block = Translation_Lookup_Projects::get_block();
+		$block = Stringbook_Projects::get_block();
 		if ( ! $block && ! $adopt ) {
 			return;
 		}
@@ -179,12 +179,12 @@ class Translation_Lookup_Block_Projects {
 
 		$changed = false;
 		if ( $adopt ) {
-			$block = self::adopt( $block, $definitions, Translation_Lookup_Projects::get_manual(), $changed );
+			$block = self::adopt( $block, $definitions, Stringbook_Projects::get_manual(), $changed );
 		}
 		$block = self::apply_usage( $block, $usage, $changed );
 		$block = self::without_unused( $block, $changed );
 		if ( $changed ) {
-			update_option( Translation_Lookup_Projects::BLOCK_OPTION, $block, false );
+			update_option( Stringbook_Projects::BLOCK_OPTION, $block, false );
 		}
 	}
 
@@ -195,8 +195,8 @@ class Translation_Lookup_Block_Projects {
 	 * @phpstan-return array{0: array<string, list<int>>, 1: array<string, Project>}
 	 */
 	protected static function usage_in_posts() {
-		$wpdb = Translation_Lookup_DB::wpdb();
-		$like = '%' . $wpdb->esc_like( '<!-- wp:' . Translation_Lookup_Block::NAME ) . '%';
+		$wpdb = Stringbook_DB::wpdb();
+		$like = '%' . $wpdb->esc_like( '<!-- wp:' . Stringbook_Block::NAME ) . '%';
 		$ids  = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_content LIKE %s AND post_type <> 'revision' AND post_status NOT IN ('trash','auto-draft','inherit')", $like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		$usage       = array();
@@ -250,7 +250,7 @@ class Translation_Lookup_Block_Projects {
 	 */
 	public static function apply_usage( array $block, array $usage, &$changed ) {
 		foreach ( $block as $id => $project ) {
-			$key  = Translation_Lookup_Projects::key( $project );
+			$key  = Stringbook_Projects::key( $project );
 			$used = isset( $usage[ $key ] ) ? array_values( array_unique( $usage[ $key ] ) ) : array();
 			sort( $used );
 			$before = self::used_in( $project );
@@ -334,8 +334,8 @@ class Translation_Lookup_Block_Projects {
 	 * @phpstan-param array<Project> $block
 	 */
 	protected static function find_in( $key, array $manual, array $block ) {
-		foreach ( Translation_Lookup_Projects::merge( $manual, $block ) as $id => $project ) {
-			if ( Translation_Lookup_Projects::key( $project ) === $key ) {
+		foreach ( Stringbook_Projects::merge( $manual, $block ) as $id => $project ) {
+			if ( Stringbook_Projects::key( $project ) === $key ) {
 				return $id;
 			}
 		}

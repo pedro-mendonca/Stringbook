@@ -30,14 +30,14 @@ test.describe( 'Block in the editor', () => {
 
 		await admin.createNewPost();
 		await editor.insertBlock( {
-			name: 'translation-lookup/translation-lookup',
+			name: 'stringbook/stringbook',
 			attributes: { projects: [ definition ] },
 		} );
 
-		const preview = editor.canvas.locator( '.translation-lookup' );
-		await expect(
-			preview.locator( '.translation-lookup-status' )
-		).toHaveText( '5 strings' );
+		const preview = editor.canvas.locator( '.stringbook' );
+		await expect( preview.locator( '.stringbook-status' ) ).toHaveText(
+			'5 strings'
+		);
 
 		await editor.openDocumentSettingsSidebar();
 		await page.getByRole( 'tab', { name: 'Block' } ).click();
@@ -50,9 +50,9 @@ test.describe( 'Block in the editor', () => {
 		await preview
 			.getByRole( 'searchbox', { name: 'Search' } )
 			.fill( 'artigo' );
-		await expect(
-			preview.locator( '.translation-lookup-status' )
-		).toHaveText( '2 strings' );
+		await expect( preview.locator( '.stringbook-status' ) ).toHaveText(
+			'2 strings'
+		);
 		await attachScreenshot( 'Editor preview', preview );
 
 		expect( errors ).toEqual( [] );

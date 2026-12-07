@@ -2,20 +2,20 @@
 /**
  * Tests of the block's render and of the projects blocks add.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
  * Block tests.
  */
-class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestCase {
+class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 
 	/**
 	 * Set up: the first table of a page again.
 	 */
 	public function set_up() {
 		parent::set_up();
-		Translation_Lookup_Block::reset_prefixes( '' );
+		Stringbook_Block::reset_prefixes( '' );
 	}
 
 	/**
@@ -37,7 +37,7 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 				),
 			),
 		);
-		return '<!-- wp:translation-lookup/translation-lookup ' . wp_json_encode( $attributes ) . ' /-->';
+		return '<!-- wp:stringbook/stringbook ' . wp_json_encode( $attributes ) . ' /-->';
 	}
 
 	/**
@@ -53,7 +53,7 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 				)
 			)
 		);
-		$this->assertStringContainsString( 'class="translation-lookup wp-block-translation-lookup-translation-lookup', $html );
+		$this->assertStringContainsString( 'class="stringbook wp-block-stringbook-stringbook', $html );
 		$this->assertStringContainsString( 'Artigo', $html );
 		$this->assertStringContainsString( 'Painel', $html );
 		$this->assertStringContainsString( '/locale/pt/default/wp/dev/', $html );
@@ -68,9 +68,9 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 	 */
 	public function test_render_search() {
 		$this->add_and_sync();
-		$_GET['lookup_s'] = 'painel';
-		$html             = do_blocks( self::markup() );
-		unset( $_GET['lookup_s'] );
+		$_GET['stringbook_s'] = 'painel';
+		$html                 = do_blocks( self::markup() );
+		unset( $_GET['stringbook_s'] );
 		$this->assertStringContainsString( 'value="painel"', $html );
 		$this->assertStringContainsString( 'Painel', $html );
 		$this->assertStringNotContainsString( 'Artigo', $html );
@@ -82,8 +82,8 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 	public function test_second_table() {
 		$this->add_and_sync();
 		$html = do_blocks( self::markup() . self::markup() );
-		$this->assertStringContainsString( 'name="lookup_s"', $html );
-		$this->assertStringContainsString( 'name="lookup2_s"', $html );
+		$this->assertStringContainsString( 'name="stringbook_s"', $html );
+		$this->assertStringContainsString( 'name="stringbook2_s"', $html );
 	}
 
 	/**
@@ -101,9 +101,9 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 	 */
 	public function test_render_without_project() {
 		$this->add_and_sync();
-		$html = do_blocks( '<!-- wp:translation-lookup/translation-lookup /-->' );
+		$html = do_blocks( '<!-- wp:stringbook/stringbook /-->' );
 		$this->assertStringContainsString( 'Choose a project in the block settings.', $html );
-		$this->assertStringNotContainsString( 'translation-lookup-config', $html );
+		$this->assertStringNotContainsString( 'stringbook-config', $html );
 	}
 
 	/**
@@ -116,7 +116,7 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 				'admin' => self::definition( array( 'path' => 'wp/dev/admin' ) ),
 			)
 		);
-		Translation_Lookup_Sync::run();
+		Stringbook_Sync::run();
 		$first  = array(
 			'provider'    => 'glotpress',
 			'base_url'    => self::BASE_URL,
@@ -132,7 +132,7 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 				'subprojects' => false,
 			)
 		);
-		$html   = do_blocks( '<!-- wp:translation-lookup/translation-lookup ' . wp_json_encode( array( 'projects' => array( $first, $second ) ) ) . ' /-->' );
+		$html   = do_blocks( '<!-- wp:stringbook/stringbook ' . wp_json_encode( array( 'projects' => array( $first, $second ) ) ) . ' /-->' );
 		$this->assertStringContainsString( '"projects":"admin"', $html );
 		$this->assertStringContainsString( 'Painel', $html );
 		$this->assertStringNotContainsString( 'Artigo', $html );
@@ -146,14 +146,14 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$post_id = self::factory()->post->create( array( 'post_content' => self::markup() ) );
 
-		$block = Translation_Lookup_Projects::get_block();
+		$block = Stringbook_Projects::get_block();
 		$this->assertCount( 1, $block );
 		$project = reset( $block );
 		$this->assertSame( array( $post_id ), $project['used_in'] );
 		$this->assertSame( 'wp/dev', $project['path'] );
 
 		wp_trash_post( $post_id );
-		$this->assertSame( array(), Translation_Lookup_Projects::get_block() );
+		$this->assertSame( array(), Stringbook_Projects::get_block() );
 	}
 
 	/**
@@ -162,16 +162,16 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 	public function test_block_projects_capability() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		self::factory()->post->create( array( 'post_content' => self::markup() ) );
-		$this->assertSame( array(), Translation_Lookup_Projects::get_block() );
+		$this->assertSame( array(), Stringbook_Projects::get_block() );
 
 		add_filter(
-			'translation_lookup_add_project_capability',
+			'stringbook_add_project_capability',
 			function () {
 				return 'edit_posts';
 			}
 		);
 		self::factory()->post->create( array( 'post_content' => self::markup() ) );
-		$this->assertCount( 1, Translation_Lookup_Projects::get_block() );
+		$this->assertCount( 1, Stringbook_Projects::get_block() );
 	}
 
 	/**
@@ -181,6 +181,6 @@ class Test_Translation_Lookup_Block_Integration extends Translation_Lookup_TestC
 		$this->add_projects( array( 'core' => self::definition() ) );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		self::factory()->post->create( array( 'post_content' => self::markup() ) );
-		$this->assertSame( array(), Translation_Lookup_Projects::get_block() );
+		$this->assertSame( array(), Stringbook_Projects::get_block() );
 	}
 }

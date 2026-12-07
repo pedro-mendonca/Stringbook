@@ -1,23 +1,23 @@
 <?php
 /**
- * Tests for Translation_Lookup_Provider and Translation_Lookup_Provider_GlotPress.
+ * Tests for Stringbook_Provider and Stringbook_Provider_GlotPress.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
  * Provider tests.
  */
-class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit_Test_Case {
+class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 
 	/**
 	 * A provider for a project.
 	 *
 	 * @param array $fields Project fields to set.
-	 * @return Translation_Lookup_Test_GlotPress
+	 * @return Stringbook_Test_GlotPress
 	 */
 	protected static function provider( array $fields = array() ) {
-		return new Translation_Lookup_Test_GlotPress( self::project( $fields ) );
+		return new Stringbook_Test_GlotPress( self::project( $fields ) );
 	}
 
 	/**
@@ -48,32 +48,32 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 	 * Test the registry: the default provider, its class and unknown ids.
 	 */
 	public function test_registry() {
-		$this->assertSame( 'glotpress', Translation_Lookup_Provider::default_id() );
-		$this->assertSame( 'Translation_Lookup_Provider_GlotPress', Translation_Lookup_Provider::class_of( '' ) );
-		$this->assertSame( 'Translation_Lookup_Provider_GlotPress', Translation_Lookup_Provider::class_of( 'glotpress' ) );
-		$this->assertNull( Translation_Lookup_Provider::class_of( 'crowdin' ) );
-		$this->assertInstanceOf( 'Translation_Lookup_Provider_GlotPress', Translation_Lookup_Provider::for_project( self::project() ) );
-		$this->assertInstanceOf( WP_Error::class, Translation_Lookup_Provider::for_project( self::project( array( 'provider' => 'crowdin' ) ) ) );
+		$this->assertSame( 'glotpress', Stringbook_Provider::default_id() );
+		$this->assertSame( 'Stringbook_Provider_GlotPress', Stringbook_Provider::class_of( '' ) );
+		$this->assertSame( 'Stringbook_Provider_GlotPress', Stringbook_Provider::class_of( 'glotpress' ) );
+		$this->assertNull( Stringbook_Provider::class_of( 'crowdin' ) );
+		$this->assertInstanceOf( 'Stringbook_Provider_GlotPress', Stringbook_Provider::for_project( self::project() ) );
+		$this->assertInstanceOf( WP_Error::class, Stringbook_Provider::for_project( self::project( array( 'provider' => 'crowdin' ) ) ) );
 	}
 
 	/**
 	 * Test matches(): case and accent insensitive.
 	 */
 	public function test_matches() {
-		$this->assertTrue( Translation_Lookup_Provider::matches( 'Português', 'portugues' ) );
-		$this->assertTrue( Translation_Lookup_Provider::matches( 'wp-plugins/akismet', 'AKIS' ) );
-		$this->assertFalse( Translation_Lookup_Provider::matches( 'Akismet', 'jetpack' ) );
+		$this->assertTrue( Stringbook_Provider::matches( 'Português', 'portugues' ) );
+		$this->assertTrue( Stringbook_Provider::matches( 'wp-plugins/akismet', 'AKIS' ) );
+		$this->assertFalse( Stringbook_Provider::matches( 'Akismet', 'jetpack' ) );
 	}
 
 	/**
 	 * Test sanitize_options() and validate_options() follow option_fields().
 	 */
 	public function test_options() {
-		$this->assertSame( array( 'set' => 'default' ), Translation_Lookup_Provider_GlotPress::sanitize_options( array() ) );
-		$this->assertSame( array( 'set' => 'default' ), Translation_Lookup_Provider_GlotPress::sanitize_options( array( 'options' => 'x' ) ) );
+		$this->assertSame( array( 'set' => 'default' ), Stringbook_Provider_GlotPress::sanitize_options( array() ) );
+		$this->assertSame( array( 'set' => 'default' ), Stringbook_Provider_GlotPress::sanitize_options( array( 'options' => 'x' ) ) );
 		$this->assertSame(
 			array( 'set' => 'ao90' ),
-			Translation_Lookup_Provider_GlotPress::sanitize_options(
+			Stringbook_Provider_GlotPress::sanitize_options(
 				array(
 					'options' => array(
 						'set'   => ' AO90 ',
@@ -82,9 +82,9 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 				)
 			)
 		);
-		$this->assertSame( '', Translation_Lookup_Provider_GlotPress::validate_options( array( 'set' => 'formal' ) ) );
-		$this->assertNotSame( '', Translation_Lookup_Provider_GlotPress::validate_options( array( 'set' => 'a/b' ) ) );
-		$this->assertNotSame( '', Translation_Lookup_Provider_GlotPress::validate_options( array() ) );
+		$this->assertSame( '', Stringbook_Provider_GlotPress::validate_options( array( 'set' => 'formal' ) ) );
+		$this->assertNotSame( '', Stringbook_Provider_GlotPress::validate_options( array( 'set' => 'a/b' ) ) );
+		$this->assertNotSame( '', Stringbook_Provider_GlotPress::validate_options( array() ) );
 	}
 
 	/**
@@ -102,10 +102,10 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 	 * Test a provider built for a search only gets the defaults.
 	 */
 	public function test_defaults() {
-		$provider = new Translation_Lookup_Test_GlotPress( array() );
+		$provider = new Stringbook_Test_GlotPress( array() );
 		$this->assertTrue( $provider->is_install_of( self::project() ) );
-		$this->assertSame( 'GlotPress', Translation_Lookup_Provider_GlotPress::name() );
-		$this->assertSame( array( 'set' ), array_keys( Translation_Lookup_Provider_GlotPress::option_fields() ) );
+		$this->assertSame( 'GlotPress', Stringbook_Provider_GlotPress::name() );
+		$this->assertSame( array( 'set' ), array_keys( Stringbook_Provider_GlotPress::option_fields() ) );
 	}
 
 	// GlotPress: links and kinds.
@@ -114,11 +114,11 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 	 * Test path_type() and type_of(), which only applies on translate.wordpress.org.
 	 */
 	public function test_types() {
-		$this->assertSame( 'plugin', Translation_Lookup_Provider_GlotPress::path_type( 'wp-plugins/akismet' ) );
-		$this->assertSame( 'theme', Translation_Lookup_Provider_GlotPress::path_type( 'wp-themes/twentytwentyfive' ) );
-		$this->assertSame( 'core', Translation_Lookup_Provider_GlotPress::path_type( 'wp/dev' ) );
-		$this->assertSame( 'core', Translation_Lookup_Provider_GlotPress::path_type( 'wp' ) );
-		$this->assertSame( 'other', Translation_Lookup_Provider_GlotPress::path_type( 'wpx' ) );
+		$this->assertSame( 'plugin', Stringbook_Provider_GlotPress::path_type( 'wp-plugins/akismet' ) );
+		$this->assertSame( 'theme', Stringbook_Provider_GlotPress::path_type( 'wp-themes/twentytwentyfive' ) );
+		$this->assertSame( 'core', Stringbook_Provider_GlotPress::path_type( 'wp/dev' ) );
+		$this->assertSame( 'core', Stringbook_Provider_GlotPress::path_type( 'wp' ) );
+		$this->assertSame( 'other', Stringbook_Provider_GlotPress::path_type( 'wpx' ) );
 		$this->assertSame( 'plugin', self::provider()->type_of( 'wp-plugins/akismet' ) );
 		$this->assertSame( 'other', self::provider( array( 'base_url' => 'https://example.com' ) )->type_of( 'wp-plugins/akismet' ) );
 	}
@@ -224,7 +224,7 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 		$provider->answers = array( '/api/projects/wp/dev/' => array( 'translation_sets' => array( self::set( array( 'locale' => 'fr' ) ) ) ) );
 		$error             = $provider->resolve_catalogs();
 		$this->assertInstanceOf( WP_Error::class, $error );
-		$this->assertSame( 'translation_lookup_no_catalogs', $error->get_error_code() );
+		$this->assertSame( 'stringbook_no_catalogs', $error->get_error_code() );
 	}
 
 	/**
@@ -241,9 +241,9 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 				'translated_count' => 90,
 				'total_count'      => 100,
 			),
-			Translation_Lookup_Provider_GlotPress::catalog_row( 'wp/dev', 'Development', self::set() )
+			Stringbook_Provider_GlotPress::catalog_row( 'wp/dev', 'Development', self::set() )
 		);
-		$row = Translation_Lookup_Provider_GlotPress::catalog_row(
+		$row = Stringbook_Provider_GlotPress::catalog_row(
 			'x',
 			'',
 			array(
@@ -265,7 +265,7 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 				'a/b' => 'B',
 				'a/d' => '',
 			),
-			Translation_Lookup_Provider_GlotPress::sub_project_names(
+			Stringbook_Provider_GlotPress::sub_project_names(
 				array(
 					array(
 						'path' => 'a/b',
@@ -288,7 +288,7 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 	 * Test parse_level(), parse_sub_projects() and parse_sets().
 	 */
 	public function test_parse_level() {
-		$level = Translation_Lookup_Provider_GlotPress::parse_level(
+		$level = Stringbook_Provider_GlotPress::parse_level(
 			array(
 				'sub_projects'     => array(
 					array(
@@ -330,7 +330,7 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 		$this->assertSame( 90, $level['sets'][1]['percent'] );
 
 		// The root of the API is a plain list of projects.
-		$root = Translation_Lookup_Provider_GlotPress::parse_level( array( array( 'path' => 'wp' ) ) );
+		$root = Stringbook_Provider_GlotPress::parse_level( array( array( 'path' => 'wp' ) ) );
 		$this->assertSame( 'wp', $root['sub_projects'][0]['path'] );
 	}
 
@@ -338,8 +338,8 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 	 * Test http_error_message().
 	 */
 	public function test_http_error_message() {
-		$this->assertStringContainsString( '500', Translation_Lookup_Provider_GlotPress::http_error_message( 500, 10 ) );
-		$this->assertStringContainsString( 'too many', Translation_Lookup_Provider_GlotPress::http_error_message( 200, Translation_Lookup_Provider_GlotPress::MAX_RESPONSE ) );
+		$this->assertStringContainsString( '500', Stringbook_Provider_GlotPress::http_error_message( 500, 10 ) );
+		$this->assertStringContainsString( 'too many', Stringbook_Provider_GlotPress::http_error_message( 200, Stringbook_Provider_GlotPress::MAX_RESPONSE ) );
 	}
 
 	// The WordPress.org directory.
@@ -348,29 +348,29 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 	 * Test directory_url() builds the API request as core does.
 	 */
 	public function test_directory_url() {
-		$slug = Translation_Lookup_Provider_GlotPress::directory_url( 'plugin', 'akismet', 'slug' );
+		$slug = Stringbook_Provider_GlotPress::directory_url( 'plugin', 'akismet', 'slug' );
 		$this->assertStringStartsWith( 'https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&', $slug );
 		$this->assertStringContainsString( 'request%5Bslug%5D=akismet', $slug );
 
-		$author = Translation_Lookup_Provider_GlotPress::directory_url( 'theme', 'wordpressdotorg', 'author' );
+		$author = Stringbook_Provider_GlotPress::directory_url( 'theme', 'wordpressdotorg', 'author' );
 		$this->assertStringContainsString( 'action=query_themes', $author );
 		$this->assertStringContainsString( 'request%5Bauthor%5D=wordpressdotorg', $author );
 		$this->assertStringContainsString( 'request%5Bper_page%5D=8', $author );
 
-		$this->assertStringContainsString( 'request%5Bsearch%5D=spam+filter', Translation_Lookup_Provider_GlotPress::directory_url( 'plugin', 'spam filter', 'search' ) );
+		$this->assertStringContainsString( 'request%5Bsearch%5D=spam+filter', Stringbook_Provider_GlotPress::directory_url( 'plugin', 'spam filter', 'search' ) );
 	}
 
 	/**
 	 * Test directory_list() for each kind of answer.
 	 */
 	public function test_directory_list() {
-		$this->assertSame( array(), Translation_Lookup_Provider_GlotPress::directory_list( 'plugin', 'slug', 404, null ) );
-		$this->assertNull( Translation_Lookup_Provider_GlotPress::directory_list( 'plugin', 'search', 500, array() ) );
-		$this->assertNull( Translation_Lookup_Provider_GlotPress::directory_list( 'plugin', 'search', 200, 'x' ) );
-		$this->assertSame( array( array( 'slug' => 'a' ) ), Translation_Lookup_Provider_GlotPress::directory_list( 'plugin', 'slug', 200, array( 'slug' => 'a' ) ) );
-		$this->assertNull( Translation_Lookup_Provider_GlotPress::directory_list( 'plugin', 'slug', 200, array( 'error' => 'x' ) ) );
-		$this->assertSame( array( 1 ), Translation_Lookup_Provider_GlotPress::directory_list( 'theme', 'author', 200, array( 'themes' => array( 1 ) ) ) );
-		$this->assertNull( Translation_Lookup_Provider_GlotPress::directory_list( 'theme', 'author', 200, array( 'plugins' => array() ) ) );
+		$this->assertSame( array(), Stringbook_Provider_GlotPress::directory_list( 'plugin', 'slug', 404, null ) );
+		$this->assertNull( Stringbook_Provider_GlotPress::directory_list( 'plugin', 'search', 500, array() ) );
+		$this->assertNull( Stringbook_Provider_GlotPress::directory_list( 'plugin', 'search', 200, 'x' ) );
+		$this->assertSame( array( array( 'slug' => 'a' ) ), Stringbook_Provider_GlotPress::directory_list( 'plugin', 'slug', 200, array( 'slug' => 'a' ) ) );
+		$this->assertNull( Stringbook_Provider_GlotPress::directory_list( 'plugin', 'slug', 200, array( 'error' => 'x' ) ) );
+		$this->assertSame( array( 1 ), Stringbook_Provider_GlotPress::directory_list( 'theme', 'author', 200, array( 'themes' => array( 1 ) ) ) );
+		$this->assertNull( Stringbook_Provider_GlotPress::directory_list( 'theme', 'author', 200, array( 'plugins' => array() ) ) );
 	}
 
 	/**
@@ -388,7 +388,7 @@ class Test_Translation_Lookup_Provider_GlotPress extends Translation_Lookup_Unit
 					'name' => 'bare',
 				),
 			),
-			Translation_Lookup_Provider_GlotPress::directory_items(
+			Stringbook_Provider_GlotPress::directory_items(
 				array(
 					array(
 						'slug' => 'Akismet',

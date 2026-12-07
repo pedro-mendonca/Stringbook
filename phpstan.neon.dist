@@ -1,7 +1,7 @@
 parameters:
 	level: 10
 	paths:
-		- translation-lookup.php
+		- stringbook.php
 		- uninstall.php
 		- includes/
 		- blocks/

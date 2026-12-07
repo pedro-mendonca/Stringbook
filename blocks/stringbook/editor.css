@@ -1,11 +1,11 @@
-.translation-lookup-project-list,
-.translation-lookup-results-list {
+.stringbook-project-list,
+.stringbook-results-list {
 	margin: 0 0 12px;
 	padding: 0;
 	list-style: none;
 }
 
-.translation-lookup-project {
+.stringbook-project {
 	padding: 8px 0 12px;
 	border-bottom: 1px solid #ddd;
 
@@ -18,19 +18,19 @@
 	}
 }
 
-.translation-lookup-project-head {
+.stringbook-project-head {
 	display: flex;
 	gap: 8px;
 	align-items: flex-start;
 	justify-content: space-between;
 }
 
-.translation-lookup-status-text {
+.stringbook-status-text {
 	font-size: 12px;
 	color: #757575;
 }
 
-.translation-lookup-subprojects {
+.stringbook-subprojects {
 	margin: 10px 0 0;
 	padding: 0;
 	border: 0;
@@ -47,7 +47,7 @@
 	}
 }
 
-.translation-lookup-results-list {
+.stringbook-results-list {
 	max-height: 320px;
 	overflow: auto;
 
@@ -72,11 +72,11 @@
 	}
 }
 
-.translation-lookup-result-name {
+.stringbook-result-name {
 	font-weight: 500;
 }
 
-.translation-lookup-badge {
+.stringbook-badge {
 	padding: 0 6px;
 	border-radius: 2px;
 	background: #edfaef;
@@ -84,12 +84,12 @@
 	font-size: 11px;
 }
 
-.translation-lookup-project-search {
+.stringbook-project-search {
 	margin-bottom: 8px;
 }
 
 /* Live preview of the table in the editor canvas. */
-.translation-lookup-preview {
+.stringbook-preview {
 	position: relative;
 	min-height: 48px;
 
@@ -98,14 +98,14 @@
 		margin: 12px auto;
 	}
 
-	&.is-loading .translation-lookup-preview-content {
+	&.is-loading .stringbook-preview-content {
 		opacity: 0.6;
 		transition: opacity 0.2s;
 	}
 }
 
 /* The outer block wrapper already has the width and alignment. */
-.translation-lookup-preview-content > .translation-lookup {
+.stringbook-preview-content > .stringbook {
 	max-width: none;
 	margin-left: 0;
 	margin-right: 0;

@@ -2,13 +2,13 @@
 /**
  * Tests of the abilities (Abilities API, WordPress 6.9+).
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 /**
  * Abilities tests.
  */
-class Test_Translation_Lookup_Abilities_Integration extends Translation_Lookup_TestCase {
+class Test_Stringbook_Abilities_Integration extends Stringbook_TestCase {
 
 	/**
 	 * Set up: skipped before WordPress 6.9.
@@ -28,7 +28,7 @@ class Test_Translation_Lookup_Abilities_Integration extends Translation_Lookup_T
 	 * @return mixed
 	 */
 	protected function execute( $name, $input = null ) {
-		$ability = wp_get_ability( 'translation-lookup/' . $name );
+		$ability = wp_get_ability( 'stringbook/' . $name );
 		$this->assertNotNull( $ability, $name );
 		return null === $input ? $ability->execute() : $ability->execute( $input );
 	}
@@ -37,8 +37,8 @@ class Test_Translation_Lookup_Abilities_Integration extends Translation_Lookup_T
 	 * Test every ability is registered.
 	 */
 	public function test_registered() {
-		foreach ( array_keys( Translation_Lookup_Abilities::abilities() ) as $name ) {
-			$this->assertInstanceOf( 'WP_Ability', wp_get_ability( 'translation-lookup/' . $name ) );
+		foreach ( array_keys( Stringbook_Abilities::abilities() ) as $name ) {
+			$this->assertInstanceOf( 'WP_Ability', wp_get_ability( 'stringbook/' . $name ) );
 		}
 	}
 
@@ -118,6 +118,6 @@ class Test_Translation_Lookup_Abilities_Integration extends Translation_Lookup_T
 				)
 			)
 		);
-		$this->assertSame( array(), Translation_Lookup_Projects::get_manual() );
+		$this->assertSame( array(), Stringbook_Projects::get_manual() );
 	}
 }

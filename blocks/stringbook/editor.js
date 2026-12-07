@@ -1,12 +1,12 @@
 /**
- * Editor side of the Translation Lookup block (no build step needed).
+ * Editor side of the Stringbook block (no build step needed).
  *
  * The block stores the project it shows as a definition: translation
  * platform (provider), address, path, locale, the platform's options (such as
  * GlotPress's translation set), whether sub-projects are synced, and which of
  * them to show ("include", empty for all). When the post is saved, the server
  * turns a new definition into a synced project; see
- * Translation_Lookup_Block_Projects.
+ * Stringbook_Block_Projects.
  *
  * @param {Object} wp The wp global.
  */
@@ -24,13 +24,12 @@
 	var blockEditor = wp.blockEditor;
 	var c = wp.components;
 
-	var NAME = 'translation-lookup/translation-lookup';
-	var API = '/translation-lookup/v1/editor/';
+	var NAME = 'stringbook/stringbook';
+	var API = '/stringbook/v1/editor/';
 	var DEFAULT_HOST = 'translate.wordpress.org';
 	var DEFAULT_PROVIDER = 'glotpress';
 	var settingsUrl =
-		( window.translationLookupEditor &&
-			window.translationLookupEditor.settingsUrl ) ||
+		( window.stringbookEditor && window.stringbookEditor.settingsUrl ) ||
 		'';
 
 	/*
@@ -145,7 +144,7 @@
 	function errorMessage( error ) {
 		return (
 			( error && error.message ) ||
-			__( 'Something went wrong.', 'translation-lookup' )
+			__( 'Something went wrong.', 'stringbook' )
 		);
 	}
 
@@ -312,17 +311,17 @@
 
 		return el(
 			'fieldset',
-			{ className: 'translation-lookup-subprojects' },
-			el( 'legend', null, __( 'Show', 'translation-lookup' ) ),
+			{ className: 'stringbook-subprojects' },
+			el( 'legend', null, __( 'Show', 'stringbook' ) ),
 			list.map( function ( item ) {
 				var name =
 					item.path === project.path
-						? __( 'Main project', 'translation-lookup' )
+						? __( 'Main project', 'stringbook' )
 						: shortName( item );
 				if ( item.strings ) {
 					name = sprintf(
 						/* translators: 1: sub-project name, 2: number of strings. */
-						__( '%1$s (%2$s)', 'translation-lookup' ),
+						__( '%1$s (%2$s)', 'stringbook' ),
 						name,
 						item.strings.toLocaleString()
 					);
@@ -330,7 +329,7 @@
 				if ( typeof item.percent === 'number' ) {
 					name = sprintf(
 						/* translators: 1: sub-project name, 2: percent translated. */
-						__( '%1$s · %2$s%% translated', 'translation-lookup' ),
+						__( '%1$s · %2$s%% translated', 'stringbook' ),
 						name,
 						item.percent
 					);
@@ -349,7 +348,7 @@
 				? el( ErrorNotice, {
 						message: __(
 							'Tick at least one, or this project shows nothing.',
-							'translation-lookup'
+							'stringbook'
 						),
 						status: 'warning',
 					} )
@@ -366,29 +365,26 @@
 		} else if ( site && site.strings ) {
 			status = sprintf(
 				/* translators: %s: number of strings. */
-				__( 'On this site: %s strings', 'translation-lookup' ),
+				__( 'On this site: %s strings', 'stringbook' ),
 				site.strings.toLocaleString()
 			);
 		} else if ( site ) {
-			status = __( 'Downloading…', 'translation-lookup' );
+			status = __( 'Downloading…', 'stringbook' );
 		} else if ( p.info.canAdd ) {
-			status = __(
-				'Added to the site when you save',
-				'translation-lookup'
-			);
+			status = __( 'Added to the site when you save', 'stringbook' );
 		} else {
 			status = __(
 				'Needs an administrator to save this page',
-				'translation-lookup'
+				'stringbook'
 			);
 		}
 
 		return el(
 			'li',
-			{ className: 'translation-lookup-project' },
+			{ className: 'stringbook-project' },
 			el(
 				'div',
-				{ className: 'translation-lookup-project-head' },
+				{ className: 'stringbook-project-head' },
 				el(
 					'div',
 					null,
@@ -401,13 +397,13 @@
 					el( 'br' ),
 					el(
 						'span',
-						{ className: 'translation-lookup-status-text' },
+						{ className: 'stringbook-status-text' },
 						status
 					)
 				),
 				el( c.Button, {
 					icon: 'no-alt',
-					label: __( 'Remove from the table', 'translation-lookup' ),
+					label: __( 'Remove from the table', 'stringbook' ),
 					size: 'small',
 					isDestructive: true,
 					onClick: p.onRemove,
@@ -479,20 +475,20 @@
 			return el(
 				'p',
 				null,
-				__( 'This project has no translations.', 'translation-lookup' )
+				__( 'This project has no translations.', 'stringbook' )
 			);
 		}
 		return el(
 			c.SelectControl,
 			sized( {
-				label: __( 'Language', 'translation-lookup' ),
+				label: __( 'Language', 'stringbook' ),
 				value: p.value,
 				options: list.map( function ( language ) {
 					return {
 						value: languageCode( language ),
 						label: sprintf(
 							/* translators: 1: language name, 2: percent translated. */
-							__( '%1$s (%2$s%%)', 'translation-lookup' ),
+							__( '%1$s (%2$s%%)', 'stringbook' ),
 							language.name,
 							language.percent
 						),
@@ -586,7 +582,7 @@
 				c.SelectControl,
 				sized( {
 					key: 'host',
-					label: __( 'Address', 'translation-lookup' ),
+					label: __( 'Address', 'stringbook' ),
 					value: host,
 					options: hosts.map( function ( item ) {
 						return { value: item, label: item };
@@ -595,7 +591,7 @@
 						? null
 						: __(
 								'This host is no longer allowed: choose another.',
-								'translation-lookup'
+								'stringbook'
 							),
 					onChange: function ( value ) {
 						hostState[ 1 ]( value );
@@ -606,25 +602,22 @@
 				c.TextControl,
 				sized( {
 					key: 'q',
-					label: __( 'Project', 'translation-lookup' ),
+					label: __( 'Project', 'stringbook' ),
 					placeholder: current
-						? __(
-								'Search to change the project…',
-								'translation-lookup'
-							)
+						? __( 'Search to change the project…', 'stringbook' )
 						: __(
 								'Search WordPress, a plugin, a theme…',
-								'translation-lookup'
+								'stringbook'
 							),
 					help:
 						host === DEFAULT_HOST
 							? __(
 									'Search by name, slug or author (WordPress.org username) of a plugin or theme, or by the name of a core project.',
-									'translation-lookup'
+									'stringbook'
 								)
 							: __(
 									'Search by project name or path.',
-									'translation-lookup'
+									'stringbook'
 								),
 					type: 'search',
 					value: queryState[ 0 ],
@@ -646,7 +639,7 @@
 					el(
 						'p',
 						{ key: 'none' },
-						__( 'No projects found.', 'translation-lookup' )
+						__( 'No projects found.', 'stringbook' )
 					)
 				);
 			}
@@ -655,7 +648,7 @@
 					'ul',
 					{
 						key: 'results',
-						className: 'translation-lookup-results-list',
+						className: 'stringbook-results-list',
 					},
 					search.data.results.map( function ( result, i ) {
 						return el(
@@ -672,8 +665,7 @@
 								el(
 									'span',
 									{
-										className:
-											'translation-lookup-result-name',
+										className: 'stringbook-result-name',
 									},
 									result.name
 								),
@@ -682,14 +674,13 @@
 									? el(
 											'span',
 											{
-												className:
-													'translation-lookup-badge',
+												className: 'stringbook-badge',
 											},
 											sprintf(
 												/* translators: %s: language, such as pt/default. */
 												__(
 													'On this site · %s',
-													'translation-lookup'
+													'stringbook'
 												),
 												languageCode( result )
 											)
@@ -711,18 +702,14 @@
 			} );
 		}
 
-		return el(
-			'div',
-			{ className: 'translation-lookup-project-search' },
-			parts
-		);
+		return el( 'div', { className: 'stringbook-project-search' }, parts );
 	}
 
 	/* ---------------------------------------------------------------------
 	 * The block
 	 * ------------------------------------------------------------------- */
 
-	// Same rule as Translation_Lookup_Block::width() on the server.
+	// Same rule as Stringbook_Block::width() on the server.
 	function validWidth( value ) {
 		return /^\d+(\.\d+)?(px|%|em|rem|vw|ch)$/.test( value || '' )
 			? value
@@ -805,9 +792,9 @@
 					return;
 				}
 				node.innerHTML = view.html;
-				var root = node.querySelector( '.translation-lookup' );
-				if ( root && window.translationLookupTable ) {
-					window.translationLookupTable.mount( root );
+				var root = node.querySelector( '.stringbook' );
+				if ( root && window.stringbookTable ) {
+					window.stringbookTable.mount( root );
 				}
 			},
 			[ view.html ]
@@ -820,13 +807,13 @@
 			'div',
 			{
 				className:
-					'translation-lookup-preview' +
+					'stringbook-preview' +
 					( view.loading ? ' is-loading' : '' ),
 			},
 			view.loading && ! view.html ? el( c.Spinner ) : null,
 			el( 'div', {
 				ref: ref,
-				className: 'translation-lookup-preview-content',
+				className: 'stringbook-preview-content',
 			} )
 		);
 	}
@@ -861,7 +848,7 @@
 		useEffect( load, [] );
 
 		// Each table on a page keeps its search in its own URL parameters
-		// (lookup_s, lookup2_s, ...). The first table has key "", the others a number;
+		// (stringbook_s, stringbook2_s, ...). The first table has key "", the others a number;
 		// a copied block gets a new one.
 		var clientId = p.clientId;
 		var otherKeys = wp.data.useSelect(
@@ -901,7 +888,7 @@
 
 		var projectPanel = el(
 			c.PanelBody,
-			{ title: __( 'Project', 'translation-lookup' ) },
+			{ title: __( 'Project', 'stringbook' ) },
 			el( ErrorNotice, { message: errorState[ 0 ] } ),
 			! project
 				? el(
@@ -909,7 +896,7 @@
 						null,
 						__(
 							'Choose the project the table shows.',
-							'translation-lookup'
+							'stringbook'
 						)
 					)
 				: null,
@@ -926,7 +913,7 @@
 			project
 				? el(
 						'ul',
-						{ className: 'translation-lookup-project-list' },
+						{ className: 'stringbook-project-list' },
 						el( ProjectCard, {
 							project: project,
 							info: info,
@@ -943,7 +930,7 @@
 				? el(
 						c.Button,
 						{ variant: 'link', onClick: load },
-						__( 'Refresh status', 'translation-lookup' )
+						__( 'Refresh status', 'stringbook' )
 					)
 				: null
 		);
@@ -951,15 +938,15 @@
 		var display = el(
 			c.PanelBody,
 			{
-				title: __( 'Display', 'translation-lookup' ),
+				title: __( 'Display', 'stringbook' ),
 				initialOpen: false,
 			},
 			el( c.ToggleControl, {
 				__nextHasNoMarginBottom: true,
-				label: __( 'Project title', 'translation-lookup' ),
+				label: __( 'Project title', 'stringbook' ),
 				help: __(
 					'The project name from its translation platform, above the search.',
-					'translation-lookup'
+					'stringbook'
 				),
 				checked: !! attributes.showTitle,
 				onChange: function ( value ) {
@@ -969,10 +956,7 @@
 			attributes.showTitle &&
 				el( c.ToggleControl, {
 					__nextHasNoMarginBottom: true,
-					label: __(
-						'Link the title to the project',
-						'translation-lookup'
-					),
+					label: __( 'Link the title to the project', 'stringbook' ),
 					checked: attributes.linkTitle !== false,
 					onChange: function ( value ) {
 						setAttributes( { linkTitle: value } );
@@ -982,7 +966,7 @@
 				el(
 					c.SelectControl,
 					sized( {
-						label: __( 'Title level', 'translation-lookup' ),
+						label: __( 'Title level', 'stringbook' ),
 						value: String( attributes.titleLevel || 2 ),
 						options: [ 2, 3, 4, 5, 6 ].map( function ( level ) {
 							/* translators: %d: heading level. */
@@ -990,7 +974,7 @@
 								value: String( level ),
 								label: sprintf(
 									/* translators: %d: heading level, 2 to 6. */
-									__( 'Heading %d', 'translation-lookup' ),
+									__( 'Heading %d', 'stringbook' ),
 									level
 								),
 							};
@@ -1004,10 +988,10 @@
 				),
 			el( c.ToggleControl, {
 				__nextHasNoMarginBottom: true,
-				label: __( 'Language', 'translation-lookup' ),
+				label: __( 'Language', 'stringbook' ),
 				help: __(
 					'The language of the translations, above the search.',
-					'translation-lookup'
+					'stringbook'
 				),
 				checked: attributes.showLanguage !== false,
 				onChange: function ( value ) {
@@ -1016,10 +1000,10 @@
 			} ),
 			el( c.ToggleControl, {
 				__nextHasNoMarginBottom: true,
-				label: __( 'Translation progress', 'translation-lookup' ),
+				label: __( 'Translation progress', 'stringbook' ),
 				help: __(
 					'The share of strings translated, above the search and in the Project filter.',
-					'translation-lookup'
+					'stringbook'
 				),
 				checked: attributes.showProgress !== false,
 				onChange: function ( value ) {
@@ -1028,11 +1012,8 @@
 			} ),
 			el( c.ToggleControl, {
 				__nextHasNoMarginBottom: true,
-				label: __( 'Date of the last update', 'translation-lookup' ),
-				help: __(
-					'When the translations last changed.',
-					'translation-lookup'
-				),
+				label: __( 'Date of the last update', 'stringbook' ),
+				help: __( 'When the translations last changed.', 'stringbook' ),
 				checked: !! attributes.showUpdated,
 				onChange: function ( value ) {
 					setAttributes( { showUpdated: value } );
@@ -1042,10 +1023,10 @@
 				? el(
 						UnitControl,
 						sized( {
-							label: __( 'Maximum width', 'translation-lookup' ),
+							label: __( 'Maximum width', 'stringbook' ),
 							help: __(
 								'Empty: as wide as the theme allows. With a width, use the toolbar to align the table left, centre or right.',
-								'translation-lookup'
+								'stringbook'
 							),
 							value: attributes.width,
 							units: [
@@ -1063,13 +1044,13 @@
 			el(
 				c.RangeControl,
 				sized( {
-					label: __( 'Strings per page', 'translation-lookup' ),
+					label: __( 'Strings per page', 'stringbook' ),
 					help:
 						attributes.showPerPage === false
 							? ''
 							: __(
 									'Visitors can change it to 10, 25, 50 or 100.',
-									'translation-lookup'
+									'stringbook'
 								),
 					min: 10,
 					max: 100,
@@ -1083,18 +1064,12 @@
 			[
 				[
 					'showComments',
-					__( 'Comments for translators', 'translation-lookup' ),
+					__( 'Comments for translators', 'stringbook' ),
 				],
-				[
-					'showReferences',
-					__( 'Source references', 'translation-lookup' ),
-				],
+				[ 'showReferences', __( 'Source references', 'stringbook' ) ],
 				[
 					'showLinks',
-					__(
-						'Links to the translation platform',
-						'translation-lookup'
-					),
+					__( 'Links to the translation platform', 'stringbook' ),
 				],
 			].map( function ( item ) {
 				return el( c.ToggleControl, {
@@ -1129,7 +1104,7 @@
 			var current = attributes[ name ] || [];
 			return el(
 				'fieldset',
-				{ key: name, className: 'translation-lookup-subprojects' },
+				{ key: name, className: 'stringbook-subprojects' },
 				el( 'legend', null, legend ),
 				choices.map( function ( choice ) {
 					return el( c.CheckboxControl, {
@@ -1158,7 +1133,7 @@
 		var searchPanel = el(
 			c.PanelBody,
 			{
-				title: __( 'Search and filters', 'translation-lookup' ),
+				title: __( 'Search and filters', 'stringbook' ),
 				initialOpen: false,
 			},
 			el(
@@ -1166,48 +1141,30 @@
 				{ className: 'components-base-control__help' },
 				__(
 					'What visitors can use. Search options appear under a "Search options" toggle.',
-					'translation-lookup'
+					'stringbook'
 				)
 			),
-			toggle(
-				'allowCase',
-				__( 'Case-sensitive search', 'translation-lookup' )
-			),
-			checklist( 'scopes', __( 'Term scope', 'translation-lookup' ), [
-				[ 'original', __( 'Originals only', 'translation-lookup' ) ],
-				[
-					'translation',
-					__( 'Translations only', 'translation-lookup' ),
-				],
-				[ 'context', __( 'Context only', 'translation-lookup' ) ],
-				[ 'references', __( 'References only', 'translation-lookup' ) ],
-				[ 'comments', __( 'Comments only', 'translation-lookup' ) ],
+			toggle( 'allowCase', __( 'Case-sensitive search', 'stringbook' ) ),
+			checklist( 'scopes', __( 'Term scope', 'stringbook' ), [
+				[ 'original', __( 'Originals only', 'stringbook' ) ],
+				[ 'translation', __( 'Translations only', 'stringbook' ) ],
+				[ 'context', __( 'Context only', 'stringbook' ) ],
+				[ 'references', __( 'References only', 'stringbook' ) ],
+				[ 'comments', __( 'Comments only', 'stringbook' ) ],
 				[
 					'both',
-					__(
-						'Both originals and translations',
-						'translation-lookup'
-					),
+					__( 'Both originals and translations', 'stringbook' ),
 				],
-				[ 'any', __( 'Any (the default)', 'translation-lookup' ) ],
+				[ 'any', __( 'Any (the default)', 'stringbook' ) ],
 			] ),
-			checklist( 'withOptions', __( 'Options', 'translation-lookup' ), [
-				[ 'comment', __( 'With comment', 'translation-lookup' ) ],
-				[ 'context', __( 'With context', 'translation-lookup' ) ],
-				[ 'plural', __( 'With plural', 'translation-lookup' ) ],
+			checklist( 'withOptions', __( 'Options', 'stringbook' ), [
+				[ 'comment', __( 'With comment', 'stringbook' ) ],
+				[ 'context', __( 'With context', 'stringbook' ) ],
+				[ 'plural', __( 'With plural', 'stringbook' ) ],
 			] ),
-			toggle(
-				'showProjectFilter',
-				__( 'Project filter', 'translation-lookup' )
-			),
-			toggle(
-				'allowSorting',
-				__( 'Sorting by column', 'translation-lookup' )
-			),
-			toggle(
-				'showPerPage',
-				__( 'Strings per page', 'translation-lookup' )
-			)
+			toggle( 'showProjectFilter', __( 'Project filter', 'stringbook' ) ),
+			toggle( 'allowSorting', __( 'Sorting by column', 'stringbook' ) ),
+			toggle( 'showPerPage', __( 'Strings per page', 'stringbook' ) )
 		);
 
 		return el(
@@ -1229,13 +1186,10 @@
 						c.Placeholder,
 						{
 							icon: ICON,
-							label: __(
-								'Translation Lookup',
-								'translation-lookup'
-							),
+							label: __( 'Stringbook', 'stringbook' ),
 							instructions: __(
 								'Choose a project in the block settings to see the table here.',
-								'translation-lookup'
+								'stringbook'
 							),
 						},
 						settingsUrl
@@ -1249,13 +1203,13 @@
 										icon: 'external',
 										iconPosition: 'right',
 									},
-									__( 'Sync status', 'translation-lookup' ),
+									__( 'Sync status', 'stringbook' ),
 									el(
 										c.VisuallyHidden,
 										{ as: 'span' },
 										__(
 											'(opens in a new tab)',
-											'translation-lookup'
+											'stringbook'
 										)
 									)
 								)

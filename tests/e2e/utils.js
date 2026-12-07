@@ -42,30 +42,30 @@ function wpCli( args ) {
  * @param {Object} projects Projects, keyed by id. Default: the core project.
  */
 function syncProjects( projects = { core: PROJECT } ) {
-	wpCli( [ 'option', 'delete', 'translation_lookup_block_projects' ] );
+	wpCli( [ 'option', 'delete', 'stringbook_block_projects' ] );
 	wpCli( [
 		'option',
 		'update',
-		'translation_lookup_projects',
+		'stringbook_projects',
 		JSON.stringify( projects ),
 		'--format=json',
 	] );
-	wpCli( [ 'eval', 'Translation_Lookup_Sync::run( true );' ] );
+	wpCli( [ 'eval', 'Stringbook_Sync::run( true );' ] );
 }
 
 /**
  * Remove every project and its strings.
  */
 function removeProjects() {
-	wpCli( [ 'option', 'delete', 'translation_lookup_block_projects' ] );
+	wpCli( [ 'option', 'delete', 'stringbook_block_projects' ] );
 	wpCli( [
 		'option',
 		'update',
-		'translation_lookup_projects',
+		'stringbook_projects',
 		'[]',
 		'--format=json',
 	] );
-	wpCli( [ 'eval', 'Translation_Lookup_Sync::run();' ] );
+	wpCli( [ 'eval', 'Stringbook_Sync::run();' ] );
 }
 
 /**
@@ -78,7 +78,7 @@ function removeProjects() {
 function tableBlock( attributes = {} ) {
 	const { label, ...definition } = PROJECT;
 	return (
-		'<!-- wp:translation-lookup/translation-lookup ' +
+		'<!-- wp:stringbook/stringbook ' +
 		JSON.stringify( { projects: [ definition ], ...attributes } ) +
 		' /-->'
 	);

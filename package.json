@@ -1,5 +1,5 @@
 {
-	"name": "translation-lookup",
+	"name": "stringbook",
 	"version": "1.0.0",
 	"description": "Search translations from translate.wordpress.org, or any GlotPress install, on your site: a local copy, kept in sync, shown in a block with search.",
 	"author": "Pedro Mendonça",
@@ -11,13 +11,13 @@
 		"l10n",
 		"block"
 	],
-	"homepage": "https://github.com/pedro-mendonca/Translation-Lookup#readme",
+	"homepage": "https://github.com/pedro-mendonca/Stringbook#readme",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/pedro-mendonca/Translation-Lookup.git"
+		"url": "git+https://github.com/pedro-mendonca/Stringbook.git"
 	},
 	"bugs": {
-		"url": "https://github.com/pedro-mendonca/Translation-Lookup/issues"
+		"url": "https://github.com/pedro-mendonca/Stringbook/issues"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.65.1",

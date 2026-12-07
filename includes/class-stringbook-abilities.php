@@ -6,7 +6,7 @@
  * ability is public, so the REST API and the MCP Adapter expose it; the
  * permission callbacks decide who may run it.
  *
- * @package Translation_Lookup
+ * @package Stringbook
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -14,12 +14,12 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Registers the abilities.
  *
- * @phpstan-import-type Project from Translation_Lookup_Projects
- * @phpstan-import-type Sync_Log from Translation_Lookup_Sync
+ * @phpstan-import-type Project from Stringbook_Projects
+ * @phpstan-import-type Sync_Log from Stringbook_Sync
  */
-class Translation_Lookup_Abilities {
+class Stringbook_Abilities {
 
-	const CATEGORY = 'translation-lookup';
+	const CATEGORY = 'stringbook';
 
 	/**
 	 * Hooks.
@@ -43,8 +43,8 @@ class Translation_Lookup_Abilities {
 		wp_register_ability_category(
 			self::CATEGORY,
 			array(
-				'label'       => __( 'Translation Lookup', 'translation-lookup' ),
-				'description' => __( 'Search translations copied from translation platforms such as GlotPress, and manage the projects that are kept in sync.', 'translation-lookup' ),
+				'label'       => __( 'Stringbook', 'stringbook' ),
+				'description' => __( 'Search translations copied from translation platforms such as GlotPress, and manage the projects that are kept in sync.', 'stringbook' ),
 			)
 		);
 	}
@@ -126,13 +126,13 @@ class Translation_Lookup_Abilities {
 		return array(
 			'provider' => array(
 				'type'        => 'string',
-				'enum'        => array_keys( Translation_Lookup_Provider::providers() ),
-				'default'     => Translation_Lookup_Provider::default_id(),
-				'description' => __( 'Translation platform.', 'translation-lookup' ),
+				'enum'        => array_keys( Stringbook_Provider::providers() ),
+				'default'     => Stringbook_Provider::default_id(),
+				'description' => __( 'Translation platform.', 'stringbook' ),
 			),
 			'base_url' => array(
 				'type'        => 'string',
-				'description' => __( 'Address of the install; it must be allowed. Default: the platform\'s best-known one, such as https://translate.wordpress.org.', 'translation-lookup' ),
+				'description' => __( 'Address of the install; it must be allowed. Default: the platform\'s best-known one, such as https://translate.wordpress.org.', 'stringbook' ),
 			),
 		);
 	}
@@ -147,7 +147,7 @@ class Translation_Lookup_Abilities {
 			return;
 		}
 		foreach ( self::abilities() as $name => $args ) {
-			wp_register_ability( 'translation-lookup/' . $name, $args );
+			wp_register_ability( 'stringbook/' . $name, $args );
 		}
 	}
 
@@ -178,32 +178,32 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function ability_search_strings() {
 		return array(
-			'label'               => __( 'Search translations', 'translation-lookup' ),
-			'description'         => __( 'Searches the translations copied to this site, as the public table does. Words match in any order; text in double quotes matches as a phrase. Returns the originals, their translations (one per plural form), context, comments, references, catalog (the project or sub-project) and a link to the string on its translation platform.', 'translation-lookup' ),
+			'label'               => __( 'Search translations', 'stringbook' ),
+			'description'         => __( 'Searches the translations copied to this site, as the public table does. Words match in any order; text in double quotes matches as a phrase. Returns the originals, their translations (one per plural form), context, comments, references, catalog (the project or sub-project) and a link to the string on its translation platform.', 'stringbook' ),
 			'category'            => self::CATEGORY,
 			'input_schema'        => array(
 				'type'                 => 'object',
 				'properties'           => array(
 					'search'         => array(
 						'type'        => 'string',
-						'description' => __( 'Words or a "quoted phrase". Empty lists everything.', 'translation-lookup' ),
+						'description' => __( 'Words or a "quoted phrase". Empty lists everything.', 'stringbook' ),
 						'default'     => '',
 						'maxLength'   => 200,
 					),
 					'scope'          => array(
 						'type'        => 'string',
-						'enum'        => Translation_Lookup_REST::SCOPES,
+						'enum'        => Stringbook_REST::SCOPES,
 						'default'     => 'any',
-						'description' => __( 'Where to search: any field, both (all words in the original or all in the translation), original, translation, context, references or comments.', 'translation-lookup' ),
+						'description' => __( 'Where to search: any field, both (all words in the original or all in the translation), original, translation, context, references or comments.', 'stringbook' ),
 					),
 					'with'           => array(
 						'type'        => 'array',
 						'items'       => array(
 							'type' => 'string',
-							'enum' => Translation_Lookup_REST::WITH,
+							'enum' => Stringbook_REST::WITH,
 						),
 						'default'     => array(),
-						'description' => __( 'Only strings that have all of these: comment, context, plural.', 'translation-lookup' ),
+						'description' => __( 'Only strings that have all of these: comment, context, plural.', 'stringbook' ),
 					),
 					'case_sensitive' => array(
 						'type'    => 'boolean',
@@ -211,17 +211,17 @@ class Translation_Lookup_Abilities {
 					),
 					'project'        => array(
 						'type'        => 'string',
-						'description' => __( 'Limit to one project id (see list-projects).', 'translation-lookup' ),
+						'description' => __( 'Limit to one project id (see list-projects).', 'stringbook' ),
 					),
 					'catalog_id'     => array(
 						'type'        => 'integer',
-						'description' => __( 'Limit to one catalog, a project or sub-project, by id (see list-projects).', 'translation-lookup' ),
+						'description' => __( 'Limit to one catalog, a project or sub-project, by id (see list-projects).', 'stringbook' ),
 					),
 					'orderby'        => array(
 						'type'        => 'string',
-						'enum'        => Translation_Lookup_REST::SORTS,
+						'enum'        => Stringbook_REST::SORTS,
 						'default'     => '',
-						'description' => __( 'Empty sorts by relevance.', 'translation-lookup' ),
+						'description' => __( 'Empty sorts by relevance.', 'stringbook' ),
 					),
 					'order'          => array(
 						'type'    => 'string',
@@ -236,7 +236,7 @@ class Translation_Lookup_Abilities {
 					'per_page'       => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-						'maximum' => Translation_Lookup_REST::MAX_PER_PAGE,
+						'maximum' => Stringbook_REST::MAX_PER_PAGE,
 						'default' => 20,
 					),
 				),
@@ -270,8 +270,8 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function ability_list_projects() {
 		return array(
-			'label'               => __( 'List projects', 'translation-lookup' ),
-			'description'         => __( 'Lists the projects kept in sync (from the settings page and from blocks), the catalogs downloaded for each (the project and its sub-projects) with their string counts and dates, and the addresses allowed.', 'translation-lookup' ),
+			'label'               => __( 'List projects', 'stringbook' ),
+			'description'         => __( 'Lists the projects kept in sync (from the settings page and from blocks), the catalogs downloaded for each (the project and its sub-projects) with their string counts and dates, and the addresses allowed.', 'stringbook' ),
 			'category'            => self::CATEGORY,
 			'output_schema'       => array(
 				'type'       => 'object',
@@ -304,8 +304,8 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function ability_find_projects() {
 		return array(
-			'label'               => __( 'Find projects', 'translation-lookup' ),
-			'description'         => __( 'Searches an install of a translation platform for projects by name or path. On translate.wordpress.org it also searches the plugin and theme directories by name, slug or author (WordPress.org username). Results already on this site say so, with their language.', 'translation-lookup' ),
+			'label'               => __( 'Find projects', 'stringbook' ),
+			'description'         => __( 'Searches an install of a translation platform for projects by name or path. On translate.wordpress.org it also searches the plugin and theme directories by name, slug or author (WordPress.org username). Results already on this site say so, with their language.', 'stringbook' ),
 			'category'            => self::CATEGORY,
 			'input_schema'        => array(
 				'type'                 => 'object',
@@ -346,15 +346,15 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function ability_list_languages() {
 		return array(
-			'label'               => __( 'List the languages of a project', 'translation-lookup' ),
-			'description'         => __( 'Lists the languages of a project: name, locale, options (on GlotPress, the translation set) and percent translated. The locale and options are what add-project needs.', 'translation-lookup' ),
+			'label'               => __( 'List the languages of a project', 'stringbook' ),
+			'description'         => __( 'Lists the languages of a project: name, locale, options (on GlotPress, the translation set) and percent translated. The locale and options are what add-project needs.', 'stringbook' ),
 			'category'            => self::CATEGORY,
 			'input_schema'        => array(
 				'type'                 => 'object',
 				'properties'           => array(
 					'path' => array(
 						'type'        => 'string',
-						'description' => __( 'Project path, such as wp/dev or wp-plugins/akismet.', 'translation-lookup' ),
+						'description' => __( 'Project path, such as wp/dev or wp-plugins/akismet.', 'stringbook' ),
 					),
 				) + self::install_properties(),
 				'required'             => array( 'path' ),
@@ -387,34 +387,34 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function ability_add_project() {
 		return array(
-			'label'               => __( 'Add a project', 'translation-lookup' ),
-			'description'         => __( 'Adds a project in one language to the settings page. Its strings are downloaded in the background shortly after, or now with the sync ability. Fails if the same project, language and sub-project choice is already there.', 'translation-lookup' ),
+			'label'               => __( 'Add a project', 'stringbook' ),
+			'description'         => __( 'Adds a project in one language to the settings page. Its strings are downloaded in the background shortly after, or now with the sync ability. Fails if the same project, language and sub-project choice is already there.', 'stringbook' ),
 			'category'            => self::CATEGORY,
 			'input_schema'        => array(
 				'type'                 => 'object',
 				'properties'           => array(
 					'path'        => array(
 						'type'        => 'string',
-						'description' => __( 'Project path, such as wp/dev or wp-plugins/akismet/stable.', 'translation-lookup' ),
+						'description' => __( 'Project path, such as wp/dev or wp-plugins/akismet/stable.', 'stringbook' ),
 					),
 					'locale'      => array(
 						'type'        => 'string',
 						'pattern'     => '^[a-z0-9_-]+$',
-						'description' => __( 'Locale on the platform, such as pt or pt-br.', 'translation-lookup' ),
+						'description' => __( 'Locale on the platform, such as pt or pt-br.', 'stringbook' ),
 					),
 					'options'     => array(
 						'type'        => 'object',
 						'default'     => array(),
-						'description' => __( 'The platform\'s other options, as list-languages gives them. On GlotPress: { "set": "default" }, or another translation set slug such as ao90.', 'translation-lookup' ),
+						'description' => __( 'The platform\'s other options, as list-languages gives them. On GlotPress: { "set": "default" }, or another translation set slug such as ao90.', 'stringbook' ),
 					),
 					'label'       => array(
 						'type'        => 'string',
-						'description' => __( 'Name in the settings page and the block editor. Visitors see the project name from the platform.', 'translation-lookup' ),
+						'description' => __( 'Name in the settings page and the block editor. Visitors see the project name from the platform.', 'stringbook' ),
 					),
 					'subprojects' => array(
 						'type'        => 'boolean',
 						'default'     => true,
-						'description' => __( 'Also download every sub-project.', 'translation-lookup' ),
+						'description' => __( 'Also download every sub-project.', 'stringbook' ),
 					),
 				) + self::install_properties(),
 				'required'             => array( 'path', 'locale' ),
@@ -435,15 +435,15 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function ability_remove_project() {
 		return array(
-			'label'               => __( 'Remove a project', 'translation-lookup' ),
-			'description'         => __( 'Removes a settings page project and its downloaded strings. Blocks that still show it keep it as a block project. Projects added by blocks go away with the last block that uses them and cannot be removed here.', 'translation-lookup' ),
+			'label'               => __( 'Remove a project', 'stringbook' ),
+			'description'         => __( 'Removes a settings page project and its downloaded strings. Blocks that still show it keep it as a block project. Projects added by blocks go away with the last block that uses them and cannot be removed here.', 'stringbook' ),
 			'category'            => self::CATEGORY,
 			'input_schema'        => array(
 				'type'                 => 'object',
 				'properties'           => array(
 					'id' => array(
 						'type'        => 'string',
-						'description' => __( 'Project id (see list-projects).', 'translation-lookup' ),
+						'description' => __( 'Project id (see list-projects).', 'stringbook' ),
 					),
 				),
 				'required'             => array( 'id' ),
@@ -469,8 +469,8 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function ability_sync() {
 		return array(
-			'label'               => __( 'Sync now', 'translation-lookup' ),
-			'description'         => __( 'Downloads, now, the strings of every project that changed on its platform since the last download (or of all with force). It can take a minute or more. Returns the log of the run.', 'translation-lookup' ),
+			'label'               => __( 'Sync now', 'stringbook' ),
+			'description'         => __( 'Downloads, now, the strings of every project that changed on its platform since the last download (or of all with force). It can take a minute or more. Returns the log of the run.', 'stringbook' ),
 			'category'            => self::CATEGORY,
 			'input_schema'        => array(
 				'type'                 => 'object',
@@ -478,7 +478,7 @@ class Translation_Lookup_Abilities {
 					'force' => array(
 						'type'        => 'boolean',
 						'default'     => false,
-						'description' => __( 'Download every project again, even unchanged ones.', 'translation-lookup' ),
+						'description' => __( 'Download every project again, even unchanged ones.', 'stringbook' ),
 					),
 				),
 				'additionalProperties' => false,
@@ -499,8 +499,8 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function ability_get_sync_status() {
 		return array(
-			'label'               => __( 'Get the sync status', 'translation-lookup' ),
-			'description'         => __( 'The log of the last sync, whether one is running and when the next automatic one is due.', 'translation-lookup' ),
+			'label'               => __( 'Get the sync status', 'stringbook' ),
+			'description'         => __( 'The log of the last sync, whether one is running and when the next automatic one is due.', 'stringbook' ),
 			'category'            => self::CATEGORY,
 			'output_schema'       => array(
 				'type'       => 'object',
@@ -580,20 +580,20 @@ class Translation_Lookup_Abilities {
 				'per_page'       => 20,
 			)
 		);
-		$project  = sanitize_key( Translation_Lookup_Input::to_string( $args['project'] ) );
+		$project  = sanitize_key( Stringbook_Input::to_string( $args['project'] ) );
 		$projects = '' !== $project ? array( $project ) : array();
-		return Translation_Lookup_REST::query(
+		return Stringbook_REST::query(
 			array(
-				'search'   => Translation_Lookup_REST::sanitize_search( $args['search'] ),
-				'scope'    => Translation_Lookup_REST::sanitize_scope( $args['scope'] ),
-				'with'     => Translation_Lookup_REST::sanitize_with( $args['with'] ),
+				'search'   => Stringbook_REST::sanitize_search( $args['search'] ),
+				'scope'    => Stringbook_REST::sanitize_scope( $args['scope'] ),
+				'with'     => Stringbook_REST::sanitize_with( $args['with'] ),
 				'case'     => (bool) $args['case_sensitive'],
-				'orderby'  => in_array( $args['orderby'], Translation_Lookup_REST::SORTS, true ) ? $args['orderby'] : '',
+				'orderby'  => in_array( $args['orderby'], Stringbook_REST::SORTS, true ) ? $args['orderby'] : '',
 				'order'    => 'desc' === $args['order'] ? 'desc' : 'asc',
-				'catalog'  => (int) Translation_Lookup_Input::to_string( $args['catalog_id'] ),
+				'catalog'  => (int) Stringbook_Input::to_string( $args['catalog_id'] ),
 				'projects' => $projects,
-				'page'     => (int) Translation_Lookup_Input::to_string( $args['page'] ),
-				'per_page' => (int) Translation_Lookup_Input::to_string( $args['per_page'] ),
+				'page'     => (int) Stringbook_Input::to_string( $args['page'] ),
+				'per_page' => (int) Stringbook_Input::to_string( $args['per_page'] ),
 			)
 		);
 	}
@@ -605,7 +605,7 @@ class Translation_Lookup_Abilities {
 	 */
 	public static function list_projects() {
 		$projects = array();
-		foreach ( Translation_Lookup_Projects::get_all() as $id => $project ) {
+		foreach ( Stringbook_Projects::get_all() as $id => $project ) {
 			$projects[] = array(
 				'id'          => (string) $id,
 				'origin'      => isset( $project['origin'] ) ? $project['origin'] : 'manual',
@@ -620,7 +620,7 @@ class Translation_Lookup_Abilities {
 			);
 		}
 		$catalogs = array();
-		foreach ( Translation_Lookup_DB::get_catalogs() as $catalog ) {
+		foreach ( Stringbook_DB::get_catalogs() as $catalog ) {
 			$catalogs[] = array(
 				'id'            => (int) $catalog->id,
 				'project_id'    => $catalog->project_id,
@@ -634,7 +634,7 @@ class Translation_Lookup_Abilities {
 		return array(
 			'projects'      => $projects,
 			'catalogs'      => $catalogs,
-			'allowed_hosts' => Translation_Lookup_Projects::allowed_hosts(),
+			'allowed_hosts' => Stringbook_Projects::allowed_hosts(),
 		);
 	}
 
@@ -667,8 +667,8 @@ class Translation_Lookup_Abilities {
 	 */
 	protected static function install_params( array $args ) {
 		return array(
-			'provider' => Translation_Lookup_Input::to_string( $args['provider'] ?? '' ),
-			'base'     => Translation_Lookup_Input::to_string( $args['base_url'] ?? '' ),
+			'provider' => Stringbook_Input::to_string( $args['provider'] ?? '' ),
+			'base'     => Stringbook_Input::to_string( $args['base_url'] ?? '' ),
 		);
 	}
 
@@ -680,11 +680,11 @@ class Translation_Lookup_Abilities {
 	 */
 	public static function find_projects( $input = array() ) {
 		$args = self::args( $input, array( 'query' => '' ) );
-		if ( mb_strlen( trim( Translation_Lookup_Input::to_string( $args['query'] ) ) ) < 2 ) {
-			return new WP_Error( 'translation_lookup_query', __( 'Type at least two characters.', 'translation-lookup' ) );
+		if ( mb_strlen( trim( Stringbook_Input::to_string( $args['query'] ) ) ) < 2 ) {
+			return new WP_Error( 'stringbook_query', __( 'Type at least two characters.', 'stringbook' ) );
 		}
 		return self::editor_request(
-			array( 'Translation_Lookup_REST_Editor', 'search' ),
+			array( 'Stringbook_REST_Editor', 'search' ),
 			self::install_params( $args ) + array( 'q' => $args['query'] )
 		);
 	}
@@ -698,7 +698,7 @@ class Translation_Lookup_Abilities {
 	public static function list_languages( $input = array() ) {
 		$args = self::args( $input, array( 'path' => '' ) );
 		return self::editor_request(
-			array( 'Translation_Lookup_REST_Editor', 'languages' ),
+			array( 'Stringbook_REST_Editor', 'languages' ),
 			self::install_params( $args ) + array( 'path' => $args['path'] )
 		);
 	}
@@ -722,27 +722,27 @@ class Translation_Lookup_Abilities {
 				'subprojects' => true,
 			)
 		);
-		$project = Translation_Lookup_Projects::normalize( $args );
+		$project = Stringbook_Projects::normalize( $args );
 		if ( is_wp_error( $project ) ) {
 			return $project;
 		}
 		unset( $project['include'] );
 
-		$manual   = Translation_Lookup_Projects::get_manual();
-		$existing = Translation_Lookup_Projects::find_id( $project );
+		$manual   = Stringbook_Projects::get_manual();
+		$existing = Stringbook_Projects::find_id( $project );
 		if ( null !== $existing && isset( $manual[ $existing ] ) ) {
 			/* translators: %s: project id. */
-			return new WP_Error( 'translation_lookup_exists', sprintf( __( 'This is already the project %s.', 'translation-lookup' ), $existing ) );
+			return new WP_Error( 'stringbook_exists', sprintf( __( 'This is already the project %s.', 'stringbook' ), $existing ) );
 		}
 
 		$before = array_keys( $manual );
 		// The settings sanitizer gives the new row its id, as the settings page does.
-		$clean = Translation_Lookup_Projects::sanitize( array_merge( $manual, array( $project ) ) );
+		$clean = Stringbook_Projects::sanitize( array_merge( $manual, array( $project ) ) );
 		$new   = array_values( array_diff( array_keys( $clean ), $before ) );
 		if ( ! $new ) {
-			return new WP_Error( 'translation_lookup_invalid', __( 'The project could not be added.', 'translation-lookup' ) );
+			return new WP_Error( 'stringbook_invalid', __( 'The project could not be added.', 'stringbook' ) );
 		}
-		update_option( Translation_Lookup_Projects::OPTION, $clean );
+		update_option( Stringbook_Projects::OPTION, $clean );
 
 		$id = $new[0];
 		return array_merge(
@@ -764,16 +764,16 @@ class Translation_Lookup_Abilities {
 	 */
 	public static function remove_project( $input = array() ) {
 		$args   = self::args( $input, array( 'id' => '' ) );
-		$id     = sanitize_key( Translation_Lookup_Input::to_string( $args['id'] ) );
-		$manual = Translation_Lookup_Projects::get_manual();
+		$id     = sanitize_key( Stringbook_Input::to_string( $args['id'] ) );
+		$manual = Stringbook_Projects::get_manual();
 		if ( ! isset( $manual[ $id ] ) ) {
-			$message = isset( Translation_Lookup_Projects::get_block()[ $id ] )
-				? __( 'This project was added by a block: it goes away with the last block that uses it.', 'translation-lookup' )
-				: __( 'There is no project with this id.', 'translation-lookup' );
-			return new WP_Error( 'translation_lookup_project', $message );
+			$message = isset( Stringbook_Projects::get_block()[ $id ] )
+				? __( 'This project was added by a block: it goes away with the last block that uses it.', 'stringbook' )
+				: __( 'There is no project with this id.', 'stringbook' );
+			return new WP_Error( 'stringbook_project', $message );
 		}
 		unset( $manual[ $id ] );
-		update_option( Translation_Lookup_Projects::OPTION, $manual );
+		update_option( Stringbook_Projects::OPTION, $manual );
 		return array( 'removed' => $id );
 	}
 
@@ -800,7 +800,7 @@ class Translation_Lookup_Abilities {
 	 */
 	public static function sync( $input = array() ) {
 		$args = self::args( $input, array( 'force' => false ) );
-		return self::format_log( Translation_Lookup_Sync::run( (bool) $args['force'] ) );
+		return self::format_log( Stringbook_Sync::run( (bool) $args['force'] ) );
 	}
 
 	/**
@@ -809,12 +809,12 @@ class Translation_Lookup_Abilities {
 	 * @return array
 	 */
 	public static function sync_status() {
-		$next = wp_next_scheduled( Translation_Lookup_Sync::HOOK );
+		$next = wp_next_scheduled( Stringbook_Sync::HOOK );
 		return array(
-			'running'   => (bool) get_transient( Translation_Lookup_Sync::LOCK ),
+			'running'   => (bool) get_transient( Stringbook_Sync::LOCK ),
 			'next_run'  => $next ? gmdate( 'c', $next ) : null,
-			'frequency' => Translation_Lookup_Sync::frequency(),
-			'last_run'  => self::format_log( Translation_Lookup_Sync::get_log() ),
+			'frequency' => Stringbook_Sync::frequency(),
+			'last_run'  => self::format_log( Stringbook_Sync::get_log() ),
 		);
 	}
 }
