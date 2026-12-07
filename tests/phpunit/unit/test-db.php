@@ -44,6 +44,15 @@ class Test_Translation_Lookup_DB extends Translation_Lookup_Unit_Test_Case {
 	}
 
 	/**
+	 * Test single_letters() finds the words of one character outside quotes.
+	 */
+	public function test_single_letters() {
+		$this->assertSame( array( 'o' ), Translation_Lookup_DB::single_letters( 'mover para o lixo' ) );
+		$this->assertSame( array( 'à', 'é' ), Translation_Lookup_DB::single_letters( 'à é ao' ) );
+		$this->assertSame( array(), Translation_Lookup_DB::single_letters( '"o" "para o lixo' ) );
+	}
+
+	/**
 	 * Test esc_like().
 	 */
 	public function test_esc_like_escapes_wildcards_and_backslash() {

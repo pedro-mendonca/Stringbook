@@ -342,6 +342,24 @@ CREATE TABLE {$strings} (
 	}
 
 	/**
+	 * The words of one character in a search, outside quotes: they count only
+	 * as whole words (the "o" of `para o lixo`, not the one in "Move").
+	 *
+	 * @param string $search Search as typed.
+	 * @return string[]
+	 */
+	public static function single_letters( $search ) {
+		preg_match_all( '/(?<!\S)"(.*?)"(?!\S)|(?<!\S)"(.*)$|(\S+)/us', $search, $matches, PREG_SET_ORDER );
+		$letters = array();
+		foreach ( $matches as $match ) {
+			if ( isset( $match[3] ) && preg_match( '/^\S$/u', $match[3] ) ) {
+				$letters[] = $match[3];
+			}
+		}
+		return $letters;
+	}
+
+	/**
 	 * Searches strings.
 	 *
 	 * Exact matches come first, then matches at the start of the text, then
@@ -371,7 +389,14 @@ CREATE TABLE {$strings} (
 
 		$terms = self::parse_terms( $args['search'] );
 		if ( $terms ) {
-			list( $sql, $values, $fields ) = self::scope_condition( $terms, $args['scope'], $args['case'] );
+			// A word of one letter counts only as a whole word, which MySQL and
+			// MariaDB cannot match alike and accent insensitively. Hardly any
+			// string lacks the letter, so it is no condition, unless the search
+			// has nothing else. It still ranks the exact phrase first.
+			$conditions = array_values( array_diff( $terms, self::single_letters( $args['search'] ) ) );
+			$conditions = $conditions ? $conditions : $terms;
+
+			list( $sql, $values, $fields ) = self::scope_condition( $conditions, $args['scope'], $args['case'] );
 
 			$where[]                          = $sql;
 			$params                           = array_merge( $params, $values );

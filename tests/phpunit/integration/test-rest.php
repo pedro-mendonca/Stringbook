@@ -66,6 +66,16 @@ class Test_Translation_Lookup_REST_Integration extends Translation_Lookup_TestCa
 	}
 
 	/**
+	 * Test a word of one letter is no condition beside other words, and is
+	 * one when the search has nothing else.
+	 */
+	public function test_single_letters() {
+		$this->assertSame( 3, $this->strings( array( 's' => 'post z' ) )->get_data()['total'] );
+		$this->assertSame( 0, $this->strings( array( 's' => '"z" post' ) )->get_data()['total'] );
+		$this->assertSame( 0, $this->strings( array( 's' => 'z' ) )->get_data()['total'] );
+	}
+
+	/**
 	 * Test the scopes, the filters and accents.
 	 */
 	public function test_scopes_and_filters() {

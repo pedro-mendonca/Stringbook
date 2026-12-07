@@ -88,6 +88,24 @@
 	}
 
 	/**
+	 * The words of one character in a search, outside quotes: they count only
+	 * as whole words (Translation_Lookup_DB::single_letters).
+	 *
+	 * @param {string} search The search.
+	 */
+	function singleLetters( search ) {
+		var letters = [];
+		var re = /(?:^|\s)(?:"([\s\S]*?)"(?=\s|$)|"([\s\S]*)$|([^\s]+))/g;
+		var match;
+		while ( ( match = re.exec( search ) ) ) {
+			if ( match[ 3 ] && /^\S$/u.test( match[ 3 ] ) ) {
+				letters.push( match[ 3 ] );
+			}
+		}
+		return letters;
+	}
+
+	/**
 	 * Appends text with its printf placeholders (%s, %d, %1$s…) in boxes, as
 	 * GlotPress shows them; they are not translated. Same pattern as GlotPress.
 	 */
@@ -831,9 +849,26 @@
 		terms.sort( function ( a, b ) {
 			return b.length - a.length;
 		} );
+		// Words of one letter only as whole words, as the server reads them,
+		// unless the search has nothing else.
+		var letters = singleLetters( term );
+		var whole = terms.some( function ( t ) {
+			return letters.indexOf( t ) === -1;
+		} )
+			? letters
+			: [];
+		var pattern = terms
+			.map( function ( t ) {
+				return whole.indexOf( t ) === -1
+					? escapeRegExp( t )
+					: '(?<![\\p{L}\\p{N}])' +
+							escapeRegExp( t ) +
+							'(?![\\p{L}\\p{N}])';
+			} )
+			.join( '|' );
 		text.split(
 			new RegExp(
-				'(' + terms.map( escapeRegExp ).join( '|' ) + ')',
+				'(' + pattern + ')',
 				this.caseSensitive() ? 'gu' : 'giu'
 			)
 		).forEach( function ( part, i ) {

@@ -134,6 +134,40 @@ describe( 'Translation Lookup table', () => {
 		).toBe( 'post' );
 	} );
 
+	it( 'highlights a word of one letter only as a whole word', async () => {
+		vi.useFakeTimers();
+		const root = await loadTable();
+		const result = initialData();
+		result.total = 1;
+		result.items = [
+			Object.assign( {}, result.items[ 0 ], {
+				singular: 'Move to Trash',
+				plural: '',
+				translations: [ 'Mover para o lixo' ],
+			} ),
+		];
+		fetch.mockImplementation( () => jsonResponse( result ) );
+
+		type( root, 'mover para o lixo' );
+		vi.advanceTimersByTime( 400 );
+		vi.useRealTimers();
+		await flush();
+
+		const marks = ( selector ) =>
+			Array.from(
+				root.querySelectorAll( selector + ' mark' ),
+				( mark ) => mark.textContent
+			);
+		// Not the "o" of "Move" and "to".
+		expect( marks( '.translation-lookup-original' ) ).toEqual( [] );
+		expect( marks( '.translation-lookup-translation' ) ).toEqual( [
+			'Mover',
+			'para',
+			'o',
+			'lixo',
+		] );
+	} );
+
 	it( 'asks for one catalog when the Project filter changes', async () => {
 		const root = await loadTable();
 		const select = root.querySelector(

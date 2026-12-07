@@ -265,8 +265,15 @@ projects at once and schedules a sync soon, through the
     - `"quoted phrase"` is matched exactly. Inner quotes are allowed:
       `"All <span class="count">(%s)</span>"` is one phrase.
     - PHP regex: `/(?<!\S)"(.*?)"(?!\S)|(?<!\S)"(.*)$|(\S+)/us`.
-    - The JS `parseTerms()` uses the same rules (for highlighting); keep the
-      two in sync. `tests/js` checks the JS side.
+    - A word of one character outside quotes (`single_letters()`) counts
+      only as a whole word: the "o" of `para o lixo`, not the one in "Move".
+      MySQL and MariaDB cannot match whole words alike and accent
+      insensitively, so it is no condition (hardly any string lacks the
+      letter), unless the search has nothing else; it still counts in the
+      relevance of the whole phrase. The highlight marks it only as a whole
+      word.
+    - The JS `parseTerms()` and `singleLetters()` use the same rules (for
+      highlighting); keep the two in sync. `tests/js` checks the JS side.
 - **Scopes** (`Translation_Lookup_REST::SCOPES`):
     - `any`: each term may be in any field.
     - `both`: all terms in the original, or all terms in the translation.
