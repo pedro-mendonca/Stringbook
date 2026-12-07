@@ -8,8 +8,9 @@
 	"icon": "translation",
 	"description": "Searchable table of translations synced from a translation platform, such as GlotPress.",
 	"keywords": [
-		"lookup",
+		"stringbook",
 		"translation",
+		"catalog",
 		"glotpress",
 		"glossary",
 		"search",
