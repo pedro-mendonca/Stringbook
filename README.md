@@ -66,7 +66,7 @@ none. Each value has a fallback for a site without presets.
 * **Spacing:** `spacing--20` inside cells and between fields, `spacing--30` and `spacing--50` between groups, and the
   theme's block gap (`--wp--style--block-gap`) between the heading, the form, the table and the paging.
 * **Text:** `font-size--small` for labels, the status line, the heading details and the project column.
-* **Colors:** core's `vivid-green-cyan` (progress bar), `vivid-red` (marked spaces, tabs and new lines) and
+* **Colors:** core's `vivid-green-cyan` (progress bar), `vivid-red` (marked spaces, tabs, new lines and zero width characters) and
   `luminous-vivid-amber` (search terms). Greys (borders, separators, the context and placeholder tags) are mixed from
   the text color, so they follow the theme's text color, the block's own colors (Color settings) and dark sections.
 * **Buttons:** the paging and Search buttons have core's `wp-element-button` class: the theme's button colors, border
