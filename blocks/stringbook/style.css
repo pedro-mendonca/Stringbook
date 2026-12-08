@@ -439,6 +439,13 @@
 	color: var(--stringbook-invisible-color);
 }
 
+/* A zero width character has no glyph: its short name, small, stands in. */
+.stringbook-zero-width {
+	font-family: var(--stringbook-font-mono);
+	font-size: 0.7em;
+	vertical-align: 0.1em;
+}
+
 .stringbook mark {
 	padding: 0;
 	background: var(--stringbook-highlight);

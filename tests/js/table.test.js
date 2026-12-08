@@ -166,6 +166,48 @@ describe( 'Stringbook table', () => {
 		] );
 	} );
 
+	it( 'marks zero width characters wherever they are, but not joiners', async () => {
+		vi.useFakeTimers();
+		const root = await loadTable();
+		const result = initialData();
+		result.total = 1;
+		result.items = [
+			Object.assign( {}, result.items[ 0 ], {
+				singular: 'Image',
+				plural: '',
+				translations: [
+					'\uFEFFImagem\u200Bde %s\u2060ok \u200C\u{1F469}\u200D\u{1F4BB} ',
+				],
+			} ),
+		];
+		fetch.mockImplementation( () => jsonResponse( result ) );
+
+		type( root, 'imagem' );
+		vi.advanceTimersByTime( 400 );
+		vi.useRealTimers();
+		await flush();
+
+		const cell = root.querySelector( '.stringbook-translation' );
+		const marks = Array.from(
+			cell.querySelectorAll( '.stringbook-invisible' ),
+			( node ) => [ node.textContent, node.title ]
+		);
+		// The leading byte order mark is not taken for a leading space.
+		expect( marks ).toEqual( [
+			[ 'BOM', 'byte order mark (zero width no-break space)' ],
+			[ 'ZWSP', 'zero width space' ],
+			[ 'WJ', 'word joiner' ],
+			[ '·', 'space' ],
+		] );
+		expect( cell.querySelector( 'mark' ).textContent ).toBe( 'Imagem' );
+		expect(
+			cell.querySelector( '.stringbook-placeholder' ).textContent
+		).toBe( '%s' );
+		expect( cell.textContent ).toContain(
+			'\u200C\u{1F469}\u200D\u{1F4BB}'
+		);
+	} );
+
 	it( 'asks for one catalog when the Project filter changes', async () => {
 		const root = await loadTable();
 		const select = root.querySelector( '.stringbook-input-project' );

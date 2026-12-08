@@ -107,16 +107,50 @@
 	 * GlotPress shows them; they are not translated. Same pattern as GlotPress.
 	 */
 	var PLACEHOLDER = /(%(?:\d+\$(?:\d+)?)?[bcdefgosuxEFGX])/;
-	function appendPlaceholders( parent, text ) {
+	function appendPlaceholders( parent, text, t ) {
 		text.split( PLACEHOLDER ).forEach( function ( part, i ) {
 			if ( ! part ) {
 				return;
 			}
-			parent.appendChild(
-				i % 2
-					? el( 'span', 'stringbook-placeholder', part )
-					: document.createTextNode( part )
-			);
+			if ( i % 2 ) {
+				parent.appendChild(
+					el( 'span', 'stringbook-placeholder', part )
+				);
+			} else {
+				appendZeroWidth( parent, part, t );
+			}
+		} );
+	}
+
+	/**
+	 * Appends text with its zero width characters marked wherever they are,
+	 * one mark each, as nothing shows them: a byte order mark pasted along
+	 * with text copied from a file, for example. The zero width joiner and
+	 * non-joiner are left alone: scripts and emoji need them, and a mark would
+	 * split what they join. Same characters as GlotPress.
+	 */
+	var ZERO_WIDTH = /([\u200B\u2060\uFEFF])/;
+	function appendZeroWidth( parent, text, t ) {
+		var names = {
+			'\u200B': [ 'ZWSP', t.zeroWidthSpace ],
+			'\u2060': [ 'WJ', t.wordJoiner ],
+			'\uFEFF': [ 'BOM', t.byteOrderMark ],
+		};
+		text.split( ZERO_WIDTH ).forEach( function ( part, i ) {
+			if ( ! part ) {
+				return;
+			}
+			if ( i % 2 ) {
+				var span = el(
+					'span',
+					'stringbook-invisible stringbook-zero-width',
+					names[ part ][ 0 ]
+				);
+				span.title = names[ part ][ 1 ];
+				parent.appendChild( span );
+			} else {
+				parent.appendChild( document.createTextNode( part ) );
+			}
 		} );
 	}
 
@@ -784,7 +818,9 @@
 	 */
 	Table.prototype.renderText = function ( text ) {
 		var fragment = document.createDocumentFragment();
-		var match = /^(\s*)([\s\S]*?)(\s*)$/.exec( text );
+		// A byte order mark counts as whitespace in JavaScript, but it gets its
+		// own mark, wherever it is.
+		var match = /^([^\S\uFEFF]*)([\s\S]*?)([^\S\uFEFF]*)$/.exec( text );
 		var self = this;
 
 		this.appendWhitespace( fragment, match[ 1 ] );
@@ -819,11 +855,12 @@
 	};
 
 	Table.prototype.appendHighlighted = function ( parent, text ) {
+		var labels = this.t;
 		var term = this.term();
 		var terms =
 			term.length < this.config.minChars ? [] : parseTerms( term );
 		if ( ! terms.length ) {
-			appendPlaceholders( parent, text );
+			appendPlaceholders( parent, text, labels );
 			return;
 		}
 		// Longest first, so a phrase wins over a word inside it.
@@ -858,10 +895,10 @@
 			}
 			if ( i % 2 ) {
 				var mark = el( 'mark' );
-				appendPlaceholders( mark, part );
+				appendPlaceholders( mark, part, labels );
 				parent.appendChild( mark );
 			} else {
-				appendPlaceholders( parent, part );
+				appendPlaceholders( parent, part, labels );
 			}
 		} );
 	};

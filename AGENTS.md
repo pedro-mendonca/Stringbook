@@ -364,7 +364,9 @@ to REST as `catalog`.
   the editor and the front end cannot drift apart.
 
 **Text rendering.** `renderText()` marks invisible characters (leading or
-trailing spaces as ·, tabs as →, new lines as ↵). It boxes printf placeholders
+trailing spaces as ·, tabs as →, new lines as ↵, and zero width spaces, word
+joiners and byte order marks anywhere as ZWSP, WJ and BOM; not the zero width
+joiner and non-joiner, which scripts and emoji need). It boxes printf placeholders
 in `span.stringbook-placeholder`, using GlotPress's pattern
 `%(\d+\$(?:\d+)?)?[bcdefgosuxEFGX]`. It highlights the search terms in
 `<mark>`, which may contain placeholder boxes.
