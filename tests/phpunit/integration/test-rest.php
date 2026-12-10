@@ -229,4 +229,28 @@ class Test_Stringbook_REST_Integration extends Stringbook_TestCase {
 		$this->assertGreaterThanOrEqual( 400, rest_get_server()->dispatch( $request )->get_status() );
 		$this->assertSame( array(), $this->requests );
 	}
+
+	/**
+	 * Test a block's sub-project choice: "project id|catalog path" pairs.
+	 * Pairs that match no catalog give nothing, rather than everything.
+	 */
+	public function test_include() {
+		$this->assertSame( 2, $this->strings( array( 'include' => 'core|wp/dev/admin' ) )->get_data()['total'] );
+		$this->assertSame( 5, $this->strings( array( 'include' => 'core|wp/dev, core|wp/dev/admin' ) )->get_data()['total'] );
+		$this->assertSame( 0, $this->strings( array( 'include' => 'core|wp/missing' ) )->get_data()['total'] );
+	}
+
+	/**
+	 * Test the project sort within one catalog of the block's choice.
+	 */
+	public function test_sort_by_project_in_catalogs() {
+		$items = $this->strings(
+			array(
+				'orderby' => 'project',
+				'include' => 'core|wp/dev/admin',
+			)
+		)->get_data()['items'];
+		$this->assertCount( 2, $items );
+		$this->assertSame( array( 'WordPress - 7.2.x - Development - Administration' ), array_values( array_unique( array_column( array_column( $items, 'catalog' ), 'name' ) ) ) );
+	}
 }

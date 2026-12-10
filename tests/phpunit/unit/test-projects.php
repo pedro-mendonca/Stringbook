@@ -345,4 +345,43 @@ class Test_Stringbook_Projects extends Stringbook_Unit_Test_Case {
 			Stringbook\Projects::included_paths( 'wp/dev', array( 'wp/dev', 'WP/dev/admin/', 'wp/devx', 'wp/6.9', '../wp/dev' ) )
 		);
 	}
+
+	/**
+	 * Test typed() gives each stored field its type, and keeps the optional
+	 * fields only when they are there.
+	 */
+	public function test_typed() {
+		WP_Mock::userFunction( 'absint' )->andReturnUsing(
+			function ( $value ) {
+				return abs( (int) $value );
+			}
+		);
+		$project = Stringbook\Projects::typed(
+			array(
+				'path'        => 'wp/dev',
+				'locale'      => 'pt',
+				'options'     => array( 'set' => 7 ),
+				'subprojects' => 1,
+				'origin'      => 'block',
+				'include'     => array( 'wp/dev', '', 'wp/dev/admin' ),
+				'used_in'     => array( '12', 0, 'x' ),
+				'added'       => '1700000000',
+			)
+		);
+		$this->assertSame( array( 'set' => '7' ), $project['options'] );
+		$this->assertTrue( $project['subprojects'] );
+		$this->assertSame( '', $project['label'] );
+		$this->assertSame( 'block', $project['origin'] );
+		$this->assertSame( array( 'wp/dev', 'wp/dev/admin' ), $project['include'] );
+		$this->assertSame( array( 12 ), $project['used_in'] );
+		$this->assertSame( 1700000000, $project['added'] );
+
+		$project = Stringbook\Projects::typed( array( 'options' => 'set' ) );
+		$this->assertSame( array(), $project['options'] );
+		$this->assertFalse( $project['subprojects'] );
+		$this->assertArrayNotHasKey( 'origin', $project );
+		$this->assertArrayNotHasKey( 'include', $project );
+		$this->assertArrayNotHasKey( 'used_in', $project );
+		$this->assertArrayNotHasKey( 'added', $project );
+	}
 }

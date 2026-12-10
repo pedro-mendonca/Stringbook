@@ -214,4 +214,23 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 		$this->add_projects( array( 'other' => self::definition( array( 'locale' => 'es' ) ) ) );
 		$this->assertSame( array(), Stringbook\Projects::get_block() );
 	}
+
+	/**
+	 * Test deleting a post at once, without the trash, removes the project
+	 * only it used.
+	 */
+	public function test_deleted_post() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$post_id = self::factory()->post->create( array( 'post_content' => self::markup() ) );
+		$other   = self::factory()->post->create( array( 'post_content' => self::markup() ) );
+		$this->assertCount( 1, Stringbook\Projects::get_block() );
+
+		wp_delete_post( $post_id, true );
+		$block = Stringbook\Projects::get_block();
+		$this->assertCount( 1, $block );
+		$this->assertSame( array( $other ), reset( $block )['used_in'] );
+
+		wp_delete_post( $other, true );
+		$this->assertSame( array(), Stringbook\Projects::get_block() );
+	}
 }

@@ -142,6 +142,11 @@ class Test_Stringbook_REST_Editor_Integration extends Stringbook_TestCase {
 		$this->assertSame( array( 'fr', 'pt' ), array_column( $languages, 'locale' ) );
 		$this->assertSame( array( 'set' => 'default' ), $languages[1]['options'] );
 
+		// Again, from the cache: the same languages, without a request.
+		$count = count( $this->requests );
+		$this->assertSame( $languages, $this->editor( 'languages', array( 'path' => 'wp/dev' ) )->get_data() );
+		$this->assertCount( $count, $this->requests );
+
 		$languages = $this->editor( 'languages', array( 'path' => 'wp-plugins/hello-dolly' ) )->get_data();
 		$this->assertSame( array( 'fr', 'pt' ), array_column( $languages, 'locale' ) );
 

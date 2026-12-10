@@ -149,4 +149,21 @@ class Test_Stringbook_Sync extends Stringbook_Unit_Test_Case {
 		$this->assertNull( $rows[1]['comments'] );
 		$this->assertNull( $rows[1]['refs'] );
 	}
+
+	/**
+	 * Test init() hooks the cron, the projects' option changes and the
+	 * frequency setting.
+	 */
+	public function test_init() {
+		WP_Mock::expectActionAdded( Stringbook\Sync::HOOK, array( Stringbook\Sync::class, 'scheduled_run' ) );
+		WP_Mock::expectActionAdded( 'update_option_' . Stringbook\Projects::OPTION, array( Stringbook\Sync::class, 'manual_projects_updated' ), 10, 2 );
+		WP_Mock::expectActionAdded( 'update_option_' . Stringbook\Projects::BLOCK_OPTION, array( Stringbook\Sync::class, 'block_projects_updated' ), 10, 2 );
+		WP_Mock::expectActionAdded( 'add_option_' . Stringbook\Projects::OPTION, array( Stringbook\Sync::class, 'schedule_soon' ) );
+		WP_Mock::expectActionAdded( 'add_option_' . Stringbook\Projects::BLOCK_OPTION, array( Stringbook\Sync::class, 'schedule_soon' ) );
+		WP_Mock::expectActionAdded( 'update_option_' . Stringbook\Sync::FREQUENCY_OPTION, array( Stringbook\Sync::class, 'reschedule' ) );
+		WP_Mock::expectActionAdded( 'admin_init', array( Stringbook\Sync::class, 'schedule' ) );
+		WP_Mock::expectActionAdded( 'add_option_' . Stringbook\Sync::FREQUENCY_OPTION, array( Stringbook\Sync::class, 'reschedule' ) );
+		Stringbook\Sync::init();
+		$this->assertConditionsMet();
+	}
 }
