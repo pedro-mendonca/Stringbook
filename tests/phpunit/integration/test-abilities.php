@@ -120,4 +120,24 @@ class Test_Stringbook_Abilities_Integration extends Stringbook_TestCase {
 		);
 		$this->assertSame( array(), Stringbook\Projects::get_manual() );
 	}
+
+	/**
+	 * Test find-projects searches the platform, and asks for two characters.
+	 */
+	public function test_find_projects() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertWPError( $this->execute( 'find-projects', array( 'query' => ' d ' ) ) );
+
+		$this->answers += array(
+			'/api/projects/'                               => 'root.json',
+			'/api/projects/wp/'                            => 'wp.json',
+			'/plugins/info/1.2/?action=plugin_information' => 'directory-plugin-dev.json',
+			'/plugins/info/1.2/?action=query_plugins'      => 'directory-plugins.json',
+			'/themes/info/1.2/?action=query_themes'        => 'directory-themes.json',
+		);
+		$found          = $this->execute( 'find-projects', array( 'query' => 'dev' ) );
+		$this->assertNotWPError( $found );
+		$this->assertSame( array(), $found['errors'] );
+		$this->assertSame( array( 'wp/dev', 'wp-plugins/dev', 'wp-plugins/translation-stats', 'wp-plugins/dev-tools' ), array_column( $found['results'], 'path' ) );
+	}
 }
