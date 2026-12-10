@@ -5,6 +5,10 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use WP_Error;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -14,23 +18,23 @@ defined( 'ABSPATH' ) || exit;
  *
  * - project: what a user adds (in the settings page or a block). A project
  *   on one install of the platform, in one language, optionally with its
- *   sub-projects. See Stringbook_Projects.
+ *   sub-projects. See Projects.
  * - catalog: one set of translations downloaded as a PO file. A project
  *   gives one catalog, or one per sub-project. Each string belongs to one
- *   catalog. See Stringbook_DB.
+ *   catalog. See Database.
  *
- * Each platform extends this class: Stringbook_Provider_GlotPress
+ * Each platform extends this class: Provider_GlotPress
  * now, others later. An instance works on one project; the editor's searches
  * only need its base_url.
  *
- * @phpstan-import-type Project from Stringbook_Projects
+ * @phpstan-import-type Project from Projects
  * @phpstan-type Provider_Project array{base_url: string, path: string, locale: string, options: array<string>, subprojects: bool, provider?: string, label?: string}
  * @phpstan-type Option_Field array{label: string, default: string, pattern: string}
  * @phpstan-type Catalog_Info array{path: string, name: string, last_modified: string, language: string, wp_locale: string, translated_count: int, total_count: int}
  * @phpstan-type Language array{locale: string, options: array<string>, name: string, wp_locale: string, percent: int}
  * @phpstan-type Search_Result array{path: string, name: string, type: string, local: string}
  */
-abstract class Stringbook_Provider {
+abstract class Provider {
 
 	/**
 	 * Provider id, stored in each project: glotpress, ...
@@ -43,7 +47,7 @@ abstract class Stringbook_Provider {
 	const USER_AGENT = 'Stringbook';
 
 	/**
-	 * Project being read, as Stringbook_Projects stores it.
+	 * Project being read, as Projects stores it.
 	 *
 	 * @var array
 	 * @phpstan-var Provider_Project
@@ -71,19 +75,19 @@ abstract class Stringbook_Provider {
 	 * The providers, keyed by id.
 	 *
 	 * @return string[] Class names keyed by provider id.
-	 * @phpstan-return array<string, class-string<Stringbook_Provider>>
+	 * @phpstan-return array<string, class-string<Provider>>
 	 */
 	public static function providers() {
 		/**
 		 * Filters the translation platforms the plugin can download from.
 		 *
 		 * @param string[] $providers Names of classes extending
-		 *                            Stringbook_Provider, keyed by
+		 *                            Provider, keyed by
 		 *                            provider id.
 		 */
 		$providers = (array) apply_filters(
 			'stringbook_providers',
-			array( Stringbook_Provider_GlotPress::ID => 'Stringbook_Provider_GlotPress' )
+			array( Provider_GlotPress::ID => Provider_GlotPress::class )
 		);
 		$valid     = array();
 		foreach ( $providers as $id => $class_name ) {
@@ -100,7 +104,7 @@ abstract class Stringbook_Provider {
 	 *
 	 * @param mixed $class_name Value from the filter.
 	 * @return bool
-	 * @phpstan-assert-if-true class-string<Stringbook_Provider> $class_name
+	 * @phpstan-assert-if-true class-string<Provider> $class_name
 	 */
 	public static function is_provider_class( $class_name ) {
 		return is_string( $class_name ) && is_subclass_of( $class_name, __CLASS__ );
@@ -112,7 +116,7 @@ abstract class Stringbook_Provider {
 	 * @return string
 	 */
 	public static function default_id() {
-		return Stringbook_Provider_GlotPress::ID;
+		return Provider_GlotPress::ID;
 	}
 
 	/**
@@ -120,7 +124,7 @@ abstract class Stringbook_Provider {
 	 *
 	 * @param string $id Provider id; '' for the default one.
 	 * @return string|null Null when there is no such provider.
-	 * @phpstan-return class-string<Stringbook_Provider>|null
+	 * @phpstan-return class-string<Provider>|null
 	 */
 	public static function class_of( $id ) {
 		$providers = self::providers();
@@ -132,7 +136,7 @@ abstract class Stringbook_Provider {
 	 * The provider of a project.
 	 *
 	 * @param array $project Project; its provider, or the default one.
-	 * @return Stringbook_Provider|WP_Error
+	 * @return Provider|WP_Error
 	 * @phpstan-param Project $project
 	 */
 	public static function for_project( array $project ) {
@@ -217,7 +221,7 @@ abstract class Stringbook_Provider {
 		$raw     = isset( $definition['options'] ) && is_array( $definition['options'] ) ? $definition['options'] : array();
 		$options = array();
 		foreach ( static::option_fields() as $name => $field ) {
-			$value            = strtolower( trim( Stringbook_Input::to_string( $raw[ $name ] ?? '' ) ) );
+			$value            = strtolower( trim( Input::to_string( $raw[ $name ] ?? '' ) ) );
 			$options[ $name ] = '' !== $value ? $value : $field['default'];
 		}
 		return $options;

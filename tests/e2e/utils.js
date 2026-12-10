@@ -50,7 +50,7 @@ function syncProjects( projects = { core: PROJECT } ) {
 		JSON.stringify( projects ),
 		'--format=json',
 	] );
-	wpCli( [ 'eval', 'Stringbook_Sync::run( true );' ] );
+	wpCli( [ 'eval', 'Stringbook\\Sync::run( true );' ] );
 }
 
 /**
@@ -65,7 +65,7 @@ function removeProjects() {
 		'[]',
 		'--format=json',
 	] );
-	wpCli( [ 'eval', 'Stringbook_Sync::run();' ] );
+	wpCli( [ 'eval', 'Stringbook\\Sync::run();' ] );
 }
 
 /**

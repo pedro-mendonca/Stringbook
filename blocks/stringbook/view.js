@@ -61,7 +61,7 @@
 
 	/**
 	 * Words and "quoted phrases" of a search, as the server reads them
-	 * (Stringbook_DB::parse_terms).
+	 * (Stringbook\Database::parse_terms).
 	 *
 	 * @param {string} search The search.
 	 */
@@ -86,7 +86,7 @@
 
 	/**
 	 * The words of one character in a search, outside quotes: they count only
-	 * as whole words (Stringbook_DB::single_letters).
+	 * as whole words (Stringbook\Database::single_letters).
 	 *
 	 * @param {string} search The search.
 	 */

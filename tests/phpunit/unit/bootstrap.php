@@ -29,8 +29,8 @@ WP_Mock::bootstrap();
 require_once __DIR__ . '/stubs.php';
 require_once __DIR__ . '/class-stringbook-unit-test-case.php';
 
-require_once dirname( __DIR__, 3 ) . '/includes/class-stringbook-provider.php';
-foreach ( glob( dirname( __DIR__, 3 ) . '/includes/class-stringbook-*.php' ) as $stringbook_file ) {
+require_once dirname( __DIR__, 3 ) . '/includes/class-provider.php';
+foreach ( glob( dirname( __DIR__, 3 ) . '/includes/class-*.php' ) as $stringbook_file ) {
 	require_once $stringbook_file;
 }
 

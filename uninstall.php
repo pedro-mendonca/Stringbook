@@ -14,21 +14,21 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-require_once __DIR__ . '/includes/class-stringbook-db.php';
+require_once __DIR__ . '/includes/class-database.php';
 
 /**
  * Cleans the current site. A closure, not a function, so the file can be
  * loaded again (the tests do).
  */
 $stringbook_uninstall = function () {
-	$wpdb = Stringbook_DB::wpdb();
+	$wpdb = Stringbook\Database::wpdb();
 
 	wp_clear_scheduled_hook( 'stringbook_sync' );
 	wp_clear_scheduled_hook( 'stringbook_sync', array( false ) ); // The sync soon after projects change.
 	delete_transient( 'stringbook_sync_lock' ); // Also from a persistent object cache.
 
 	// The downloaded translations: a cache, always removed. Also drops stringbook_db_version.
-	Stringbook_DB::uninstall();
+	Stringbook\Database::uninstall();
 	delete_option( 'stringbook_sync_log' );
 
 	// Cached answers of the translation platforms and WordPress.org, and the sync lock (stringbook_*).

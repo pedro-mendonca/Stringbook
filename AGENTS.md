@@ -24,8 +24,8 @@ interface all use the same two words:
   gives one catalog, or one per sub-project. Each string belongs to one
   catalog.
 - **provider:** a translation platform, a class extending
-  `Stringbook_Provider`. GlotPress
-  (`Stringbook_Provider_GlotPress`) is the only one for now.
+  `Stringbook\Provider`. GlotPress
+  (`Stringbook\Provider_GlotPress`) is the only one for now.
 
 The interface never says "GlotPress" where another platform could be meant:
 "translation platform", "Address", "Open in %s" (the provider's name).
@@ -53,8 +53,11 @@ What happens:
 namespace `stringbook/v1`, settings page
 `options-general.php?page=stringbook`. Every prefix is the full name:
 
-- classes `Stringbook_*` (files `class-stringbook-*.php`) and
-  constants `STRINGBOOK_*`;
+- the PHP namespace `Stringbook`: every file in `includes/` and
+  `stringbook.php` declares it, classes have no prefix of their own
+  (`Stringbook\Projects` in `class-projects.php`), and global classes are
+  imported with `use` (`use WP_Error;`), so docblock types resolve too;
+- constants `STRINGBOOK_*` (global, defined with `define()`);
 - options, tables, hooks, filters, transients and nonces `stringbook_*`;
 - CSS classes, ids and script handles `stringbook-*` (the block's
   wrapper has the class `stringbook`);
@@ -93,18 +96,18 @@ uninstall.php                              On every site of a network: removes t
 readme.txt                                 WordPress.org readme (user-facing docs).
 README.md                                  Developer guide: hooks, REST, abilities, providers, development.
 includes/
-  class-stringbook-input.php               to_string()/to_list(): values of unknown type ($_GET, REST, options, filters) as strings and lists.
-  class-stringbook-provider.php            Abstract provider: registry (filter), the methods every platform implements.
-  class-stringbook-provider-glotpress.php  GlotPress: API walk, PO export, links, editor searches (and the wp.org directories).
-  class-stringbook-projects.php            Project options: get/merge/normalize/sanitize/validate, keys, allowed hosts.
-  class-stringbook-block-projects.php      Projects added by blocks; tracks which posts use them.
-  class-stringbook-db.php                  Schema (dbDelta), catalog/string CRUD, search().
-  class-stringbook-sync.php                Cron + "Sync now": asks providers for catalogs, downloads PO, stores rows, log.
-  class-stringbook-rest.php                Public REST: GET /strings, query(), sanitizers, plural examples.
-  class-stringbook-rest-editor.php         REST for the editor and settings page: projects, search, languages, tree.
-  class-stringbook-block.php               Block registration and server render (form, first page, config JSON).
-  class-stringbook-admin.php               Settings page: tabs Projects, Synchronisation, Advanced; admin REST routes.
-  class-stringbook-abilities.php           Abilities API registrations (MCP).
+  class-input.php                          to_string()/to_list(): values of unknown type ($_GET, REST, options, filters) as strings and lists.
+  class-provider.php                       Abstract provider: registry (filter), the methods every platform implements.
+  class-provider-glotpress.php             GlotPress: API walk, PO export, links, editor searches (and the wp.org directories).
+  class-projects.php                       Project options: get/merge/normalize/sanitize/validate, keys, allowed hosts.
+  class-block-projects.php                 Projects added by blocks; tracks which posts use them.
+  class-database.php                       Schema (dbDelta), catalog/string CRUD, search().
+  class-sync.php                           Cron + "Sync now": asks providers for catalogs, downloads PO, stores rows, log.
+  class-rest.php                           Public REST: GET /strings, query(), sanitizers, plural examples.
+  class-rest-editor.php                    REST for the editor and settings page: projects, search, languages, tree.
+  class-block.php                          Block registration and server render (form, first page, config JSON).
+  class-admin.php                          Settings page: tabs Projects, Synchronisation, Advanced; admin REST routes.
+  class-abilities.php                      Abilities API registrations (MCP).
 blocks/stringbook/
   block.json                               Attributes, supports (align, etc.), scripts and styles.
   editor.js / editor.css                   Inspector UI: project picker, language, sub-projects, options.
@@ -126,7 +129,7 @@ design/                                    Design sources: banner.html and socia
 
 ## Providers
 
-`Stringbook_Provider` is the only place that knows how a platform
+`Stringbook\Provider` is the only place that knows how a platform
 works. An instance works on one project (`new $class( $project )`); the
 editor's searches only need its `base_url`. To add a platform, extend it and
 register the class with the `stringbook_providers` filter
@@ -157,12 +160,12 @@ Instance methods:
 - `language_code()` (`pt/default`, shown in the interface),
   `is_install_of( $project )`.
 
-`Stringbook_Projects::provider( $project )` returns the instance, or
+`Stringbook\Projects::provider( $project )` returns the instance, or
 a `WP_Error` for an unknown provider. Requests use `wp_safe_remote_get()`, the
-user agent from `Stringbook_Provider::user_agent()` and response size
+user agent from `Stringbook\Provider::user_agent()` and response size
 limits.
 
-**GlotPress specifics** (`class-stringbook-provider-glotpress.php`):
+**GlotPress specifics** (`class-provider-glotpress.php`):
 
 - The sync walks the project and, if `subprojects` is set, its active
   sub-projects with the JSON API `/api/projects/{path}/` (names, translation
@@ -200,9 +203,9 @@ Options:
 | --- | --- |
 | `stringbook_projects` | Projects from the settings page, keyed by id: `label, provider, base_url, path, locale, options, subprojects`. |
 | `stringbook_block_projects` | Projects added by blocks (id `blk_…`). Same fields plus `used_in` (post ids) and `added`. |
-| `stringbook_allowed_hosts` | Addresses the site may download from (default: the providers' `default_base_url()` hosts, `translate.wordpress.org`): a host, or a host and folder such as `translate.example.com/glotpress`. `Stringbook_Projects::address()` turns a pasted URL into one, `base_url()` a project's URL; a host allows every folder on it. |
+| `stringbook_allowed_hosts` | Addresses the site may download from (default: the providers' `default_base_url()` hosts, `translate.wordpress.org`): a host, or a host and folder such as `translate.example.com/glotpress`. `Stringbook\Projects::address()` turns a pasted URL into one, `base_url()` a project's URL; a host allows every folder on it. |
 | `stringbook_sync_log` | Last run: `time, completed, messages[{level, message}]`. |
-| `stringbook_sync_frequency` | `hourly`, `twicedaily`, `daily` (default), `weekly` or `manual` (no automatic sync). Saving it calls `Stringbook_Sync::reschedule()`. |
+| `stringbook_sync_frequency` | `hourly`, `twicedaily`, `daily` (default), `weekly` or `manual` (no automatic sync). Saving it calls `Stringbook\Sync::reschedule()`. |
 | `stringbook_db_version` | Schema version (`STRINGBOOK_DB_VERSION`). |
 | `stringbook_keep_settings` | Off by default. `uninstall.php` always removes the cron, the tables, the sync log, `stringbook_db_version` and the `stringbook_*` transients (all of it can be downloaded again). It also deletes the settings (projects, block projects, allowed hosts, sync frequency, this option) unless this is on. |
 
@@ -211,9 +214,9 @@ at once. The cron hook is `stringbook_sync`, which runs at the chosen
 frequency. A sync "soon" after projects change is a separate single event with
 the argument `false`, so rescheduling does not remove it.
 
-`Stringbook_Projects::get_all()` merges both lists. Settings projects
+`Stringbook\Projects::get_all()` merges both lists. Settings projects
 come first and each project gets `origin` set to `manual` or `block`. A
-project's identity, from `Stringbook_Projects::key()`, is
+project's identity, from `Stringbook\Projects::key()`, is
 `provider|base_url|path|locale|options|subprojects`. The label is **only**
 used in the admin, the sync log and the editor. Visitors see the catalog
 names from the PO headers.
@@ -242,7 +245,7 @@ Tables (`{$wpdb->prefix}stringbook_catalogs` and
 `install()`, since dbDelta adds columns. If old rows need new data, handle it
 in `maybe_upgrade()`.
 
-## Sync (class-stringbook-sync.php)
+## Sync (class-sync.php)
 
 1. `run( $force, $only )` takes the lock and rebuilds block usage, then gets
    every project, and drops the catalogs of projects that are gone.
@@ -251,7 +254,7 @@ in `maybe_upgrade()`.
 3. It skips a catalog when the stored `last_modified` and fingerprint match,
    unless `$force` is set. Otherwise it calls `download_po()`.
 4. It parses the export with `PO` and stores it with `rows_from_po()` and then
-   `Stringbook_DB::replace_strings()` (in its own transaction).
+   `Stringbook\Database::replace_strings()` (in its own transaction).
 5. It drops catalogs the platform no longer lists and logs messages (labelled
    `label › path`).
 
@@ -259,9 +262,9 @@ Changing the project options deletes the catalogs of removed or changed
 projects at once and schedules a sync soon, through the
 `update_option_*`/`add_option_*` hooks.
 
-## Search (Stringbook_DB::search, mirrored in view.js)
+## Search (Stringbook\Database::search, mirrored in view.js)
 
-- **Terms:** `Stringbook_DB::parse_terms()` splits the search into
+- **Terms:** `Stringbook\Database::parse_terms()` splits the search into
   words that must all match, in any order, up to 10 terms.
     - `"quoted phrase"` is matched exactly. Inner quotes are allowed:
       `"All <span class="count">(%s)</span>"` is one phrase.
@@ -275,12 +278,12 @@ projects at once and schedules a sync soon, through the
       word.
     - The JS `parseTerms()` and `singleLetters()` use the same rules (for
       highlighting); keep the two in sync. `tests/js` checks the JS side.
-- **Scopes** (`Stringbook_REST::SCOPES`):
+- **Scopes** (`Stringbook\REST::SCOPES`):
     - `any`: each term may be in any field.
     - `both`: all terms in the original, or all terms in the translation.
     - `original`: singular and plural.
     - `translation`, `context`, `references`, `comments`.
-- **Filters** (`Stringbook_REST::WITH`): `comment`, `context`, `plural`.
+- **Filters** (`Stringbook\REST::WITH`): `comment`, `context`, `plural`.
 - **Ranking** without a column sort: exact match, then prefix, then contains
   the phrase, then the rest. A sort (`original`, `translation`, `project`,
   asc or desc) replaces relevance.
@@ -307,7 +310,7 @@ Each item has:
 The editor endpoints (`/editor/projects`, `/editor/search`,
 `/editor/languages`, `/editor/tree`) need `edit_posts`. They take `provider`
 and `base` (the install's address), validate the address against the allowed
-hosts and the path with `Stringbook_Projects::is_valid_path()`.
+hosts and the path with `Stringbook\Projects::is_valid_path()`.
 
 ## Block
 
@@ -325,7 +328,7 @@ The attributes live in `block.json`:
   `showUpdated`, `showLanguage` and `showProgress` (both on by default).
 
 **URL state.** Each table has a parameter prefix: `stringbook`, `stringbook2`, …. The
-prefix comes from `Stringbook_Block::param_prefix()` on the server and
+prefix comes from `Stringbook\Block::param_prefix()` on the server and
 from a fallback in `view.js`. Its keys are `_s, _scope, _with[], _case,
 _project, _per_page, _page, _sort, _order`; `_project` is a catalog id, sent
 to REST as `catalog`.
@@ -340,7 +343,7 @@ to REST as `catalog`.
 - A "References" `<details>` toggle goes at the end of the last original
   cell, below the singular, or below the plural when there is one.
 - The project cell has a rowspan and shows the **short catalog label** from
-  `Stringbook_Block::catalog_labels()`: the common start of the
+  `Stringbook\Block::catalog_labels()`: the common start of the
   catalog names is removed, and levels are joined with " › ".
 - Plural rows after the first use `.stringbook-cont` with an inset
   dotted `::after` separator, so the theme's borders are not used inside an
@@ -372,19 +375,19 @@ in `span.stringbook-placeholder`, using GlotPress's pattern
 `<mark>`, which may contain placeholder boxes.
 
 **Header.** Every part is optional: the root catalog's name (linked to the
-platform unless `linkTitle` is off, by `Stringbook_Block::title_url()`,
+platform unless `linkTitle` is off, by `Stringbook\Block::title_url()`,
 which asks the provider's `title_url()`; filter `stringbook_title_url`),
 then one `p.stringbook-details` line with the language, the progress
 (a bar and "87% translated") and "Last updated on `<date>`", which is the
 newest `last_modified`, or else `synced_at`.
 
-- `Stringbook_Sync::language_name()` uses the language's own name
+- `Stringbook\Sync::language_name()` uses the language's own name
   from WordPress.org (`wp_get_available_translations()`, "Português"), else
   the platform's name for it; filter `stringbook_language_name`.
-- `Stringbook_Block::percent_translated()` adds up the counts of the
+- `Stringbook\Block::percent_translated()` adds up the counts of the
   catalogs the block shows and rounds down, like GlotPress.
 - The Project filter options add each catalog's percentage, and "All" the
-  block's (`Stringbook_Block::with_percent()`), only when
+  block's (`Stringbook\Block::with_percent()`), only when
   `showProgress` is on.
 - Do not reuse `.stringbook-meta`: it is the context row of the table.
 - Links that open the platform in a new tab show a ↗
@@ -396,7 +399,7 @@ newest `last_modified`, or else `synced_at`.
 
 ## Settings page
 
-`class-stringbook-admin.php` and `assets/admin.js`. The page is
+`class-admin.php` and `assets/admin.js`. The page is
 Settings › Stringbook, with core `nav-tab` tabs chosen by `?tab=`:
 
 - **Projects** (default, `tab=projects`): the projects table and the projects
@@ -425,14 +428,14 @@ option, and a "Remove" checkbox in `<noscript>`). Each row has hidden
 
 Actions are immediate, never tied to Save, and run through the REST API
 without reloading the page; destructive ones ask first. Routes (in
-`Stringbook_Admin::register_routes()`, `manage_options`, registered
+`Stringbook\Admin::register_routes()`, `manage_options`, registered
 outside `is_admin()` because REST requests are not admin requests):
 
 - `POST /stringbook/v1/admin/projects/{id}/sync`:
-  `Stringbook_Sync::run( true, $id )`, a forced download of that
+  `Stringbook\Sync::run( true, $id )`, a forced download of that
   project only; returns the log.
 - `DELETE /stringbook/v1/admin/projects/{id}`: removes a settings
-  project (`Stringbook_Projects::remove_manual()`) and its strings.
+  project (`Stringbook\Projects::remove_manual()`) and its strings.
 
 `assets/admin.js` shows the result as an admin notice below `.wp-header-end`
 (announced with `wp.a11y.speak`) and reloads `#stringbook-sync-status`
@@ -442,7 +445,7 @@ query arg `project`, nonces `stringbook_sync_project_{id}` and
 `stringbook_remove_project_{id}`) and the `<noscript>` "Remove"
 checkbox.
 
-## Abilities (class-stringbook-abilities.php)
+## Abilities (class-abilities.php)
 
 All abilities are in the category `stringbook`. Each has
 `meta.public`, `show_in_rest` and `mcp.public` set, so the REST API and the

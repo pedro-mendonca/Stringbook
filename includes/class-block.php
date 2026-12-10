@@ -5,14 +5,16 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Dynamic block: the server writes the form and the first page of results as
  * JSON, and view.js handles searching and paging through the REST endpoint.
  *
- * @phpstan-import-type Catalog_Row from Stringbook_DB
- * @phpstan-import-type Project from Stringbook_Projects
+ * @phpstan-import-type Catalog_Row from Database
+ * @phpstan-import-type Project from Projects
  * @phpstan-type Resolved array{id: string|null, include: list<string>|null, requested: bool}
  * @phpstan-type Heading array{title: string, link: string}
  * @phpstan-type Details array{language: string, percent: int|null, updated: int}
@@ -21,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * @phpstan-type Page_Size array{default_size: int, per_page: int, page_sizes: list<int>, show_per_page: bool}
  * @phpstan-type State array{param: string, search: string, enabled_withs: list<string>, with: list<string>, allow_case: bool, case: bool, project: int, page: int, scope: string, default_scope: string, enabled_scopes: list<string>, sortable: bool, orderby: string, order: string, default_size: int, per_page: int, page_sizes: list<int>, show_per_page: bool}
  */
-class Stringbook_Block {
+class Block {
 
 	/**
 	 * URL parameter prefixes already given to tables in the content being rendered.
@@ -107,11 +109,11 @@ class Stringbook_Block {
 			return $resolved;
 		}
 		$resolved['requested'] = true;
-		$project               = Stringbook_Projects::normalize( $definition );
+		$project               = Projects::normalize( $definition );
 		if ( is_wp_error( $project ) ) {
 			return $resolved;
 		}
-		$resolved['id']      = Stringbook_Projects::find_id( $project );
+		$resolved['id']      = Projects::find_id( $project );
 		$resolved['include'] = ! empty( $project['include'] ) ? $project['include'] : null;
 		return $resolved;
 	}
@@ -125,7 +127,7 @@ class Stringbook_Block {
 	 * @return string
 	 */
 	public static function param_prefix( $attributes ) {
-		$key    = (string) preg_replace( '/[^0-9]/', '', Stringbook_Input::to_string( $attributes['key'] ?? '' ) );
+		$key    = (string) preg_replace( '/[^0-9]/', '', Input::to_string( $attributes['key'] ?? '' ) );
 		$prefix = 'stringbook' . substr( $key, 0, 4 );
 		// Tables without their own key (made outside the editor), or with a
 		// key already used, get the next free number, in the order they appear.
@@ -208,7 +210,7 @@ class Stringbook_Block {
 		<div class="stringbook-header">
 			<?php
 			if ( '' !== $heading['title'] ) {
-				self::render_title( $heading, min( 6, max( 2, (int) Stringbook_Input::to_string( $attributes['titleLevel'] ?? 2 ) ) ) );
+				self::render_title( $heading, min( 6, max( 2, (int) Input::to_string( $attributes['titleLevel'] ?? 2 ) ) ) );
 			}
 			if ( $has_details ) {
 				self::render_details( $details );
@@ -232,11 +234,11 @@ class Stringbook_Block {
 			'title' => '',
 			'link'  => '',
 		);
-		$project = ! empty( $attributes['showTitle'] ) ? Stringbook_Projects::get( $project_id ) : null;
+		$project = ! empty( $attributes['showTitle'] ) ? Projects::get( $project_id ) : null;
 		if ( ! $project ) {
 			return $heading;
 		}
-		$root             = Stringbook_DB::get_catalog( $project_id, $project['path'] );
+		$root             = Database::get_catalog( $project_id, $project['path'] );
 		$heading['title'] = $root && '' !== $root->name ? $root->name : $project['label'];
 		if ( self::flag( $attributes, 'linkTitle' ) ) {
 			$heading['link'] = self::title_url( $project, (bool) $root );
@@ -294,7 +296,7 @@ class Stringbook_Block {
 					printf(
 						/* translators: %s: date. */
 						esc_html__( 'Last updated on %s', 'stringbook' ),
-						'<time datetime="' . esc_attr( gmdate( 'c', $details['updated'] ) ) . '">' . esc_html( (string) wp_date( Stringbook_Input::to_string( get_option( 'date_format' ) ), $details['updated'] ) ) . '</time>'
+						'<time datetime="' . esc_attr( gmdate( 'c', $details['updated'] ) ) . '">' . esc_html( (string) wp_date( Input::to_string( get_option( 'date_format' ) ), $details['updated'] ) ) . '</time>'
 					);
 					?>
 				</span>
@@ -305,7 +307,7 @@ class Stringbook_Block {
 
 	/**
 	 * Where the title links to: the provider says, see
-	 * Stringbook_Provider::title_url().
+	 * Provider::title_url().
 	 *
 	 * @param array $project  Project.
 	 * @param bool  $has_root Whether the project's own path is a catalog.
@@ -313,7 +315,7 @@ class Stringbook_Block {
 	 * @phpstan-param Project $project
 	 */
 	public static function title_url( array $project, $has_root ) {
-		$provider = Stringbook_Projects::provider( $project );
+		$provider = Projects::provider( $project );
 		$url      = is_wp_error( $provider ) ? '' : $provider->title_url( (bool) $has_root );
 		/**
 		 * Filters the URL the block title links to.
@@ -321,7 +323,7 @@ class Stringbook_Block {
 		 * @param string $url     URL on the translation platform.
 		 * @param array  $project Project.
 		 */
-		return Stringbook_Input::to_string( apply_filters( 'stringbook_title_url', $url, $project ) );
+		return Input::to_string( apply_filters( 'stringbook_title_url', $url, $project ) );
 	}
 
 	/**
@@ -408,7 +410,7 @@ class Stringbook_Block {
 	 * @phpstan-return array<string, string>
 	 */
 	public static function width_style( $attributes ) {
-		$width = Stringbook_Input::to_string( $attributes['width'] ?? '' );
+		$width = Input::to_string( $attributes['width'] ?? '' );
 		if ( ! preg_match( '/^\d+(\.\d+)?(px|%|em|rem|vw|ch)$/', $width ) ) {
 			return array();
 		}
@@ -425,7 +427,7 @@ class Stringbook_Block {
 	public static function render( $attributes ) {
 		$resolved = self::resolve_project( $attributes );
 		$project  = $resolved['id'];
-		$catalogs = null === $project ? array() : Stringbook_DB::get_catalogs( array( $project ) );
+		$catalogs = null === $project ? array() : Database::get_catalogs( array( $project ) );
 
 		list( $catalogs, $filtered ) = self::filter_catalogs( $catalogs, $resolved['include'] );
 		if ( ! $catalogs ) {
@@ -434,7 +436,7 @@ class Stringbook_Block {
 
 		$state       = self::state( $attributes, $catalogs );
 		$catalog_ids = self::catalog_ids( $catalogs );
-		$initial     = Stringbook_REST::query(
+		$initial     = REST::query(
 			array(
 				'search'   => $state['search'],
 				'scope'    => $state['scope'],
@@ -452,7 +454,7 @@ class Stringbook_Block {
 
 		$labels = self::catalog_labels( $catalogs );
 		$config = array(
-			'restUrl'       => rest_url( Stringbook_REST::NAMESPACE_V1 . '/strings' ),
+			'restUrl'       => rest_url( REST::NAMESPACE_V1 . '/strings' ),
 			'param'         => $state['param'],
 			'projects'      => $project,
 			'include'       => $filtered ? implode(
@@ -569,7 +571,7 @@ class Stringbook_Block {
 		if ( null !== $resolved['id'] ) {
 			return __( 'The translations for this table are being downloaded. Reload the page in a moment.', 'stringbook' );
 		}
-		return Stringbook_Block_Projects::current_user_can_add()
+		return Block_Projects::current_user_can_add()
 			? __( 'The translations for this table are not available yet. Save the page to download them.', 'stringbook' )
 			: __( 'The translations for this table are not available yet. An administrator needs to save this page to add its project.', 'stringbook' );
 	}
@@ -595,7 +597,7 @@ class Stringbook_Block {
 	 */
 	protected static function query_arg( $name, $fallback = '' ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only, sanitized by the callers.
-		return isset( $_GET[ $name ] ) ? Stringbook_Input::to_string( wp_unslash( $_GET[ $name ] ) ) : $fallback;
+		return isset( $_GET[ $name ] ) ? Input::to_string( wp_unslash( $_GET[ $name ] ) ) : $fallback;
 	}
 
 	/**
@@ -607,7 +609,7 @@ class Stringbook_Block {
 	 */
 	protected static function query_list( $name ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only, sanitized by the callers.
-		return isset( $_GET[ $name ] ) ? Stringbook_Input::to_list( wp_unslash( $_GET[ $name ] ) ) : array();
+		return isset( $_GET[ $name ] ) ? Input::to_list( wp_unslash( $_GET[ $name ] ) ) : array();
 	}
 
 	/**
@@ -624,16 +626,16 @@ class Stringbook_Block {
 	 */
 	public static function state( $attributes, $catalogs ) {
 		$param         = self::param_prefix( $attributes );
-		$enabled_withs = array_values( array_intersect( Stringbook_REST::WITH, isset( $attributes['withOptions'] ) ? Stringbook_Input::to_list( $attributes['withOptions'] ) : Stringbook_REST::WITH ) );
+		$enabled_withs = array_values( array_intersect( REST::WITH, isset( $attributes['withOptions'] ) ? Input::to_list( $attributes['withOptions'] ) : REST::WITH ) );
 		$allow_case    = self::flag( $attributes, 'allowCase' );
-		$with          = Stringbook_REST::sanitize_with( self::query_list( $param . '_with' ) );
+		$with          = REST::sanitize_with( self::query_list( $param . '_with' ) );
 		$catalog       = absint( self::query_arg( $param . '_project', '0' ) );
 		if ( ! in_array( $catalog, self::catalog_ids( $catalogs ), true ) ) {
 			$catalog = 0;
 		}
 		return array(
 			'param'         => $param,
-			'search'        => mb_substr( Stringbook_REST::sanitize_search( self::query_arg( $param . '_s' ) ), 0, 200 ),
+			'search'        => mb_substr( REST::sanitize_search( self::query_arg( $param . '_s' ) ), 0, 200 ),
 			'enabled_withs' => $enabled_withs,
 			'with'          => array_values( array_intersect( $with, $enabled_withs ) ),
 			'allow_case'    => $allow_case,
@@ -653,11 +655,11 @@ class Stringbook_Block {
 	 * @phpstan-return Scope_State
 	 */
 	protected static function scope_state( $attributes, $param ) {
-		$enabled = array_values( array_intersect( Stringbook_REST::SCOPES, isset( $attributes['scopes'] ) ? Stringbook_Input::to_list( $attributes['scopes'] ) : Stringbook_REST::SCOPES ) );
+		$enabled = array_values( array_intersect( REST::SCOPES, isset( $attributes['scopes'] ) ? Input::to_list( $attributes['scopes'] ) : REST::SCOPES ) );
 		$enabled = $enabled ? $enabled : array( 'any' );
 		$default = in_array( 'any', $enabled, true ) ? 'any' : $enabled[0];
 		$asked   = self::query_arg( $param . '_scope' );
-		$scope   = '' !== $asked ? Stringbook_REST::sanitize_scope( $asked ) : $default;
+		$scope   = '' !== $asked ? REST::sanitize_scope( $asked ) : $default;
 		return array(
 			'scope'          => in_array( $scope, $enabled, true ) ? $scope : $default,
 			'default_scope'  => $default,
@@ -679,7 +681,7 @@ class Stringbook_Block {
 	protected static function sort_state( $attributes, $param, $catalogs ) {
 		$sortable = self::flag( $attributes, 'allowSorting' );
 		$orderby  = sanitize_key( self::query_arg( $param . '_sort' ) );
-		$columns  = count( $catalogs ) > 1 ? Stringbook_REST::SORTS : array_diff( Stringbook_REST::SORTS, array( 'project' ) );
+		$columns  = count( $catalogs ) > 1 ? REST::SORTS : array_diff( REST::SORTS, array( 'project' ) );
 		return array(
 			'sortable' => $sortable,
 			'orderby'  => $sortable && in_array( $orderby, $columns, true ) ? $orderby : '',
@@ -697,7 +699,7 @@ class Stringbook_Block {
 	 * @phpstan-return Page_Size
 	 */
 	public static function page_size( $attributes, $chosen ) {
-		$size  = min( Stringbook_REST::MAX_PER_PAGE, max( 5, (int) Stringbook_Input::to_string( $attributes['perPage'] ?? 50 ) ) );
+		$size  = min( REST::MAX_PER_PAGE, max( 5, (int) Input::to_string( $attributes['perPage'] ?? 50 ) ) );
 		$show  = self::flag( $attributes, 'showPerPage' );
 		$sizes = array_values( array_unique( array( 10, 25, 50, 100, $size ) ) );
 		sort( $sizes );

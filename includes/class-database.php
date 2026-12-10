@@ -5,6 +5,11 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use WP_Error;
+use wpdb;
+
 defined( 'ABSPATH' ) || exit;
 
 // The plugin's data lives in its own tables, which only $wpdb can reach, and
@@ -14,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Two tables: one row per catalog (a set of translations downloaded as one PO
- * file, see Stringbook_Provider), one row per translated string.
+ * file, see Provider), one row per translated string.
  *
  * The rows as $wpdb returns them, with every column as a string:
  *
@@ -23,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
  * @phpstan-type Po_Row array{context: string|null, singular: string, plural: string|null, translations: list<string>, comments: string|null, refs: string|null}
  * @phpstan-type String_Row object{id: string, catalog_id: string, position: string, context: string|null, singular: string, plural: string|null, translations: string, translation: string, comments: string|null, refs: string|null, project_id: string, path: string, catalog_name: string, plural_forms: string}
  */
-class Stringbook_DB {
+class Database {
 
 	/**
 	 * Rows per multi-row INSERT.
@@ -173,7 +178,7 @@ CREATE TABLE {$strings} (
 		 * @var Catalog_Row[] $rows
 		 */
 		$rows = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
-		return self::sort_catalogs( $rows, array_keys( Stringbook_Projects::get_all() ) );
+		return self::sort_catalogs( $rows, array_keys( Projects::get_all() ) );
 	}
 
 	/**
@@ -448,19 +453,19 @@ CREATE TABLE {$strings} (
 		$where  = array( '1=1' );
 		$params = array();
 		if ( ! empty( $args['projects'] ) ) {
-			$params  = Stringbook_Input::to_list( $args['projects'] );
+			$params  = Input::to_list( $args['projects'] );
 			$where[] = 'c.project_id IN (' . implode( ',', array_fill( 0, count( $params ), '%s' ) ) . ')';
 		}
 		if ( ! empty( $args['catalogs'] ) ) {
 			// Numbers only, so they cannot inject SQL.
-			$where[] = 's.catalog_id IN (' . implode( ',', array_map( 'intval', Stringbook_Input::to_list( $args['catalogs'] ) ) ) . ')';
+			$where[] = 's.catalog_id IN (' . implode( ',', array_map( 'intval', Input::to_list( $args['catalogs'] ) ) ) . ')';
 		}
 		$filters = array(
 			'comment' => "s.comments <> ''",
 			'context' => "s.context <> ''",
 			'plural'  => "s.plural <> ''",
 		);
-		foreach ( isset( $args['with'] ) ? Stringbook_Input::to_list( $args['with'] ) : array() as $with ) {
+		foreach ( isset( $args['with'] ) ? Input::to_list( $args['with'] ) : array() as $with ) {
 			if ( isset( $filters[ $with ] ) ) {
 				$where[] = $filters[ $with ];
 			}
@@ -567,11 +572,11 @@ CREATE TABLE {$strings} (
 	 * @phpstan-return Catalog_Row[]
 	 */
 	public static function search_catalogs( array $args ) {
-		$catalogs = self::get_catalogs( Stringbook_Input::to_list( $args['projects'] ) );
+		$catalogs = self::get_catalogs( Input::to_list( $args['projects'] ) );
 		if ( empty( $args['catalogs'] ) ) {
 			return $catalogs;
 		}
-		$ids = array_map( 'intval', Stringbook_Input::to_list( $args['catalogs'] ) );
+		$ids = array_map( 'intval', Input::to_list( $args['catalogs'] ) );
 		return array_values(
 			array_filter(
 				$catalogs,
@@ -584,7 +589,7 @@ CREATE TABLE {$strings} (
 
 	/**
 	 * The ids of catalogs in the order of the labels a table shows for them
-	 * (Stringbook_Block::catalog_labels()), case and accent
+	 * (Block::catalog_labels()), case and accent
 	 * insensitively, as the database sorts the other columns. A root's name
 	 * starts the names of its sub-projects, so the names alone always put it
 	 * first.
@@ -595,7 +600,7 @@ CREATE TABLE {$strings} (
 	 * @phpstan-return list<int>
 	 */
 	public static function label_order( array $catalogs ) {
-		$labels = Stringbook_Block::catalog_labels( $catalogs );
+		$labels = Block::catalog_labels( $catalogs );
 		if ( ! $labels ) {
 			return array();
 		}

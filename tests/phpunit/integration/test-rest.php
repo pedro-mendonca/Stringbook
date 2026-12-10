@@ -133,7 +133,7 @@ class Test_Stringbook_REST_Integration extends Stringbook_TestCase {
 	 * Test the catalog and projects filters.
 	 */
 	public function test_catalog_and_projects() {
-		$admin = Stringbook_DB::get_catalog( 'core', 'wp/dev/admin' );
+		$admin = Stringbook\Database::get_catalog( 'core', 'wp/dev/admin' );
 		$this->assertSame( 2, $this->strings( array( 'catalog' => $admin->id ) )->get_data()['total'] );
 		$this->assertSame( 5, $this->strings( array( 'projects' => 'core' ) )->get_data()['total'] );
 		$this->assertSame( 0, $this->strings( array( 'projects' => 'gone' ) )->get_data()['total'] );

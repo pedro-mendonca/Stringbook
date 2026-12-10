@@ -47,7 +47,7 @@ abstract class Stringbook_TestCase extends WP_UnitTestCase {
 		);
 		add_filter( 'pre_http_request', array( $this, 'fake_http' ), 10, 3 );
 		add_filter( 'query', array( $this, 'keep_test_transaction' ) );
-		delete_transient( Stringbook_Sync::LOCK );
+		delete_transient( Stringbook\Sync::LOCK );
 	}
 
 	/**
@@ -60,7 +60,7 @@ abstract class Stringbook_TestCase extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Skips the plugin's own transaction (Stringbook_DB::replace_strings()):
+	 * Skips the plugin's own transaction (Stringbook\Database::replace_strings()):
 	 * its COMMIT would end the transaction each test is rolled back with.
 	 *
 	 * @param string $query SQL query.
@@ -139,7 +139,7 @@ abstract class Stringbook_TestCase extends WP_UnitTestCase {
 	 * @param array $projects Definitions keyed by id.
 	 */
 	protected function add_projects( array $projects ) {
-		update_option( Stringbook_Projects::OPTION, $projects );
+		update_option( Stringbook\Projects::OPTION, $projects );
 	}
 
 	/**
@@ -149,6 +149,6 @@ abstract class Stringbook_TestCase extends WP_UnitTestCase {
 	 */
 	protected function add_and_sync() {
 		$this->add_projects( array( 'core' => self::definition() ) );
-		return Stringbook_Sync::run();
+		return Stringbook\Sync::run();
 	}
 }

@@ -8,7 +8,7 @@
 /**
  * A GlotPress provider that answers its API calls from an array, not HTTP.
  */
-class Stringbook_Test_GlotPress extends Stringbook_Provider_GlotPress {
+class Stringbook_Test_GlotPress extends Stringbook\Provider_GlotPress {
 
 	/**
 	 * API answers keyed by endpoint; a missing one is an HTTP error.

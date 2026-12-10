@@ -1,12 +1,12 @@
 <?php
 /**
- * Tests for Stringbook_Input.
+ * Tests for Stringbook\Input.
  *
  * @package Stringbook
  */
 
 /**
- * Stringbook_Input tests.
+ * Stringbook\Input tests.
  */
 class Test_Stringbook_Input extends Stringbook_Unit_Test_Case {
 
@@ -37,7 +37,7 @@ class Test_Stringbook_Input extends Stringbook_Unit_Test_Case {
 	 * @param string $expected String.
 	 */
 	public function test_to_string( $value, $expected ) {
-		$this->assertSame( $expected, Stringbook_Input::to_string( $value ) );
+		$this->assertSame( $expected, Stringbook\Input::to_string( $value ) );
 	}
 
 	/**
@@ -67,6 +67,6 @@ class Test_Stringbook_Input extends Stringbook_Unit_Test_Case {
 	 * @param string[] $expected List.
 	 */
 	public function test_to_list( $value, $expected ) {
-		$this->assertSame( $expected, Stringbook_Input::to_list( $value ) );
+		$this->assertSame( $expected, Stringbook\Input::to_list( $value ) );
 	}
 }

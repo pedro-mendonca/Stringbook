@@ -15,7 +15,7 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 	 */
 	public function set_up() {
 		parent::set_up();
-		Stringbook_Block::reset_prefixes( '' );
+		Stringbook\Block::reset_prefixes( '' );
 	}
 
 	/**
@@ -116,7 +116,7 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 				'admin' => self::definition( array( 'path' => 'wp/dev/admin' ) ),
 			)
 		);
-		Stringbook_Sync::run();
+		Stringbook\Sync::run();
 		$first  = array(
 			'provider'    => 'glotpress',
 			'base_url'    => self::BASE_URL,
@@ -146,14 +146,14 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$post_id = self::factory()->post->create( array( 'post_content' => self::markup() ) );
 
-		$block = Stringbook_Projects::get_block();
+		$block = Stringbook\Projects::get_block();
 		$this->assertCount( 1, $block );
 		$project = reset( $block );
 		$this->assertSame( array( $post_id ), $project['used_in'] );
 		$this->assertSame( 'wp/dev', $project['path'] );
 
 		wp_trash_post( $post_id );
-		$this->assertSame( array(), Stringbook_Projects::get_block() );
+		$this->assertSame( array(), Stringbook\Projects::get_block() );
 	}
 
 	/**
@@ -162,7 +162,7 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 	public function test_block_projects_capability() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		self::factory()->post->create( array( 'post_content' => self::markup() ) );
-		$this->assertSame( array(), Stringbook_Projects::get_block() );
+		$this->assertSame( array(), Stringbook\Projects::get_block() );
 
 		add_filter(
 			'stringbook_add_project_capability',
@@ -171,7 +171,7 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 			}
 		);
 		self::factory()->post->create( array( 'post_content' => self::markup() ) );
-		$this->assertCount( 1, Stringbook_Projects::get_block() );
+		$this->assertCount( 1, Stringbook\Projects::get_block() );
 	}
 
 	/**
@@ -181,7 +181,7 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 		$this->add_projects( array( 'core' => self::definition() ) );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		self::factory()->post->create( array( 'post_content' => self::markup() ) );
-		$this->assertSame( array(), Stringbook_Projects::get_block() );
+		$this->assertSame( array(), Stringbook\Projects::get_block() );
 	}
 
 	/**
@@ -193,8 +193,8 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$post_id = self::factory()->post->create( array( 'post_content' => self::markup() ) );
 
-		Stringbook_Projects::remove_manual( 'core' );
-		$block = Stringbook_Projects::get_block();
+		Stringbook\Projects::remove_manual( 'core' );
+		$block = Stringbook\Projects::get_block();
 		$this->assertCount( 1, $block );
 		$project = reset( $block );
 		$this->assertSame( array( $post_id ), $project['used_in'] );
@@ -207,11 +207,11 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 	public function test_editor_project_not_adopted() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		self::factory()->post->create( array( 'post_content' => self::markup( array( 'projects' => array( self::definition( array( 'path' => 'wp/dev/admin' ) ) ) ) ) ) );
-		$this->assertSame( array(), Stringbook_Projects::get_block() );
+		$this->assertSame( array(), Stringbook\Projects::get_block() );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$this->add_projects( array( 'core' => self::definition() ) );
 		$this->add_projects( array( 'other' => self::definition( array( 'locale' => 'es' ) ) ) );
-		$this->assertSame( array(), Stringbook_Projects::get_block() );
+		$this->assertSame( array(), Stringbook\Projects::get_block() );
 	}
 }

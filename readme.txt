@@ -86,7 +86,7 @@ Parameters: `s`, `scope` (any, both, original, translation, context, references,
 Filters:
 
 * `stringbook_providers`: the translation platforms, as classes extending
-  `Stringbook_Provider`, keyed by id. GlotPress is built in.
+  `Stringbook\Provider`, keyed by id. GlotPress is built in.
 * `stringbook_allowed_hosts`: the addresses the plugin may download from.
 * `stringbook_add_project_capability`: the capability needed to add projects from a block
   (default `manage_options`).

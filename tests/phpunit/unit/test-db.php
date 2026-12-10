@@ -1,12 +1,12 @@
 <?php
 /**
- * Tests for Stringbook_DB: search terms and the SQL they build.
+ * Tests for Stringbook\Database: search terms and the SQL they build.
  *
  * @package Stringbook
  */
 
 /**
- * Stringbook_DB tests.
+ * Stringbook\Database tests.
  */
 class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 
@@ -40,38 +40,38 @@ class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 	 * @param string[] $expected Terms.
 	 */
 	public function test_parse_terms( $search, $expected ) {
-		$this->assertSame( $expected, Stringbook_DB::parse_terms( $search ) );
+		$this->assertSame( $expected, Stringbook\Database::parse_terms( $search ) );
 	}
 
 	/**
 	 * Test single_letters() finds the words of one character outside quotes.
 	 */
 	public function test_single_letters() {
-		$this->assertSame( array( 'o' ), Stringbook_DB::single_letters( 'mover para o lixo' ) );
-		$this->assertSame( array( 'à', 'é' ), Stringbook_DB::single_letters( 'à é ao' ) );
-		$this->assertSame( array(), Stringbook_DB::single_letters( '"o" "para o lixo' ) );
+		$this->assertSame( array( 'o' ), Stringbook\Database::single_letters( 'mover para o lixo' ) );
+		$this->assertSame( array( 'à', 'é' ), Stringbook\Database::single_letters( 'à é ao' ) );
+		$this->assertSame( array(), Stringbook\Database::single_letters( '"o" "para o lixo' ) );
 	}
 
 	/**
 	 * Test esc_like().
 	 */
 	public function test_esc_like_escapes_wildcards_and_backslash() {
-		$this->assertSame( '100\\%\\_off\\\\', Stringbook_DB::esc_like( '100%_off\\' ) );
-		$this->assertSame( 'plain', Stringbook_DB::esc_like( 'plain' ) );
+		$this->assertSame( '100\\%\\_off\\\\', Stringbook\Database::esc_like( '100%_off\\' ) );
+		$this->assertSame( 'plain', Stringbook\Database::esc_like( 'plain' ) );
 	}
 
 	/**
 	 * Test filter_conditions() with no filter.
 	 */
 	public function test_filter_conditions_without_filters() {
-		$this->assertSame( array( array( '1=1' ), array() ), Stringbook_DB::filter_conditions( array() ) );
+		$this->assertSame( array( array( '1=1' ), array() ), Stringbook\Database::filter_conditions( array() ) );
 	}
 
 	/**
 	 * Test filter_conditions() with projects, catalogs and "with" filters.
 	 */
 	public function test_filter_conditions_with_filters() {
-		list( $where, $params ) = Stringbook_DB::filter_conditions(
+		list( $where, $params ) = Stringbook\Database::filter_conditions(
 			array(
 				'projects' => array(
 					'a' => 'one',
@@ -92,7 +92,7 @@ class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 	 * Test filter_conditions() casts catalog ids, so they cannot inject SQL.
 	 */
 	public function test_filter_conditions_casts_catalog_ids() {
-		list( $where ) = Stringbook_DB::filter_conditions( array( 'catalogs' => array( '1) OR (1=1' ) ) );
+		list( $where ) = Stringbook\Database::filter_conditions( array( 'catalogs' => array( '1) OR (1=1' ) ) );
 		$this->assertSame( 's.catalog_id IN (1)', $where[1] );
 	}
 
@@ -100,7 +100,7 @@ class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 	 * Test terms_condition(): every term, in any of the fields.
 	 */
 	public function test_terms_condition() {
-		list( $sql, $values ) = Stringbook_DB::terms_condition( array( 'a', '5%' ), array( 's.singular', 's.plural' ), false );
+		list( $sql, $values ) = Stringbook\Database::terms_condition( array( 'a', '5%' ), array( 's.singular', 's.plural' ), false );
 		$this->assertSame( '((s.singular LIKE %s OR s.plural LIKE %s) AND (s.singular LIKE %s OR s.plural LIKE %s))', $sql );
 		$this->assertSame( array( '%a%', '%a%', '%5\\%%', '%5\\%%' ), $values );
 	}
@@ -109,7 +109,7 @@ class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 	 * Test terms_condition() when the case matters.
 	 */
 	public function test_terms_condition_case_sensitive() {
-		list( $sql ) = Stringbook_DB::terms_condition( array( 'A' ), array( 's.translation' ), true );
+		list( $sql ) = Stringbook\Database::terms_condition( array( 'A' ), array( 's.translation' ), true );
 		$this->assertSame( '((s.translation LIKE BINARY %s))', $sql );
 	}
 
@@ -140,7 +140,7 @@ class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 	 * @param string[] $fields Expected relevance fields.
 	 */
 	public function test_scope_condition( $scope, $sql, $fields ) {
-		list( $got_sql, $values, $got_fields ) = Stringbook_DB::scope_condition( array( 'post' ), $scope, false );
+		list( $got_sql, $values, $got_fields ) = Stringbook\Database::scope_condition( array( 'post' ), $scope, false );
 		$this->assertSame( $sql, $got_sql );
 		$this->assertSame( substr_count( $sql, '%s' ), count( $values ) );
 		$this->assertSame( $fields, $got_fields );
@@ -150,7 +150,7 @@ class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 	 * Test relevance_order(): exact, then starts with, then contains.
 	 */
 	public function test_relevance_order() {
-		list( $sql, $values ) = Stringbook_DB::relevance_order( array( 'add', 'new' ), array( 's.singular', 's.translation' ) );
+		list( $sql, $values ) = Stringbook\Database::relevance_order( array( 'add', 'new' ), array( 's.singular', 's.translation' ) );
 		$this->assertSame(
 			'CASE WHEN s.singular = %s OR s.translation = %s THEN 0 WHEN s.singular LIKE %s OR s.translation LIKE %s THEN 1 WHEN s.singular LIKE %s OR s.translation LIKE %s THEN 2 ELSE 3 END',
 			$sql
@@ -184,7 +184,7 @@ class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 	 * @param string $expected SQL.
 	 */
 	public function test_column_order( $orderby, $order, $expected ) {
-		$this->assertSame( $expected, Stringbook_DB::column_order( $orderby, $order ) );
+		$this->assertSame( $expected, Stringbook\Database::column_order( $orderby, $order ) );
 	}
 
 	/**
@@ -193,7 +193,7 @@ class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 	public function test_column_order_labels() {
 		$this->assertSame(
 			'FIELD(s.catalog_id, 2,1,3) DESC, s.catalog_id, s.position',
-			Stringbook_DB::column_order( 'project', 'desc', array( 2, 1, 3 ) )
+			Stringbook\Database::column_order( 'project', 'desc', array( 2, 1, 3 ) )
 		);
 	}
 
@@ -215,7 +215,7 @@ class Test_Stringbook_DB extends Stringbook_Unit_Test_Case {
 			$catalog( 2, ' - network' ),
 			$catalog( 3, ' - Administration' ),
 		);
-		$this->assertSame( array( 3, 1, 2 ), Stringbook_DB::label_order( $catalogs ) );
-		$this->assertSame( array(), Stringbook_DB::label_order( array( $catalogs[0] ) ) );
+		$this->assertSame( array( 3, 1, 2 ), Stringbook\Database::label_order( $catalogs ) );
+		$this->assertSame( array(), Stringbook\Database::label_order( array( $catalogs[0] ) ) );
 	}
 }

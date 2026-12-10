@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for Stringbook_Provider and Stringbook_Provider_GlotPress.
+ * Tests for Stringbook\Provider and Stringbook\Provider_GlotPress.
  *
  * @package Stringbook
  */
@@ -48,32 +48,32 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 	 * Test the registry: the default provider, its class and unknown ids.
 	 */
 	public function test_registry() {
-		$this->assertSame( 'glotpress', Stringbook_Provider::default_id() );
-		$this->assertSame( 'Stringbook_Provider_GlotPress', Stringbook_Provider::class_of( '' ) );
-		$this->assertSame( 'Stringbook_Provider_GlotPress', Stringbook_Provider::class_of( 'glotpress' ) );
-		$this->assertNull( Stringbook_Provider::class_of( 'crowdin' ) );
-		$this->assertInstanceOf( 'Stringbook_Provider_GlotPress', Stringbook_Provider::for_project( self::project() ) );
-		$this->assertInstanceOf( WP_Error::class, Stringbook_Provider::for_project( self::project( array( 'provider' => 'crowdin' ) ) ) );
+		$this->assertSame( 'glotpress', Stringbook\Provider::default_id() );
+		$this->assertSame( Stringbook\Provider_GlotPress::class, Stringbook\Provider::class_of( '' ) );
+		$this->assertSame( Stringbook\Provider_GlotPress::class, Stringbook\Provider::class_of( 'glotpress' ) );
+		$this->assertNull( Stringbook\Provider::class_of( 'crowdin' ) );
+		$this->assertInstanceOf( Stringbook\Provider_GlotPress::class, Stringbook\Provider::for_project( self::project() ) );
+		$this->assertInstanceOf( WP_Error::class, Stringbook\Provider::for_project( self::project( array( 'provider' => 'crowdin' ) ) ) );
 	}
 
 	/**
 	 * Test matches(): case and accent insensitive.
 	 */
 	public function test_matches() {
-		$this->assertTrue( Stringbook_Provider::matches( 'Português', 'portugues' ) );
-		$this->assertTrue( Stringbook_Provider::matches( 'wp-plugins/akismet', 'AKIS' ) );
-		$this->assertFalse( Stringbook_Provider::matches( 'Akismet', 'jetpack' ) );
+		$this->assertTrue( Stringbook\Provider::matches( 'Português', 'portugues' ) );
+		$this->assertTrue( Stringbook\Provider::matches( 'wp-plugins/akismet', 'AKIS' ) );
+		$this->assertFalse( Stringbook\Provider::matches( 'Akismet', 'jetpack' ) );
 	}
 
 	/**
 	 * Test sanitize_options() and validate_options() follow option_fields().
 	 */
 	public function test_options() {
-		$this->assertSame( array( 'set' => 'default' ), Stringbook_Provider_GlotPress::sanitize_options( array() ) );
-		$this->assertSame( array( 'set' => 'default' ), Stringbook_Provider_GlotPress::sanitize_options( array( 'options' => 'x' ) ) );
+		$this->assertSame( array( 'set' => 'default' ), Stringbook\Provider_GlotPress::sanitize_options( array() ) );
+		$this->assertSame( array( 'set' => 'default' ), Stringbook\Provider_GlotPress::sanitize_options( array( 'options' => 'x' ) ) );
 		$this->assertSame(
 			array( 'set' => 'ao90' ),
-			Stringbook_Provider_GlotPress::sanitize_options(
+			Stringbook\Provider_GlotPress::sanitize_options(
 				array(
 					'options' => array(
 						'set'   => ' AO90 ',
@@ -82,9 +82,9 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 				)
 			)
 		);
-		$this->assertSame( '', Stringbook_Provider_GlotPress::validate_options( array( 'set' => 'formal' ) ) );
-		$this->assertNotSame( '', Stringbook_Provider_GlotPress::validate_options( array( 'set' => 'a/b' ) ) );
-		$this->assertNotSame( '', Stringbook_Provider_GlotPress::validate_options( array() ) );
+		$this->assertSame( '', Stringbook\Provider_GlotPress::validate_options( array( 'set' => 'formal' ) ) );
+		$this->assertNotSame( '', Stringbook\Provider_GlotPress::validate_options( array( 'set' => 'a/b' ) ) );
+		$this->assertNotSame( '', Stringbook\Provider_GlotPress::validate_options( array() ) );
 	}
 
 	/**
@@ -104,8 +104,8 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 	public function test_defaults() {
 		$provider = new Stringbook_Test_GlotPress( array() );
 		$this->assertTrue( $provider->is_install_of( self::project() ) );
-		$this->assertSame( 'GlotPress', Stringbook_Provider_GlotPress::name() );
-		$this->assertSame( array( 'set' ), array_keys( Stringbook_Provider_GlotPress::option_fields() ) );
+		$this->assertSame( 'GlotPress', Stringbook\Provider_GlotPress::name() );
+		$this->assertSame( array( 'set' ), array_keys( Stringbook\Provider_GlotPress::option_fields() ) );
 	}
 
 	// GlotPress: links and kinds.
@@ -114,11 +114,11 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 	 * Test path_type() and type_of(), which only applies on translate.wordpress.org.
 	 */
 	public function test_types() {
-		$this->assertSame( 'plugin', Stringbook_Provider_GlotPress::path_type( 'wp-plugins/akismet' ) );
-		$this->assertSame( 'theme', Stringbook_Provider_GlotPress::path_type( 'wp-themes/twentytwentyfive' ) );
-		$this->assertSame( 'core', Stringbook_Provider_GlotPress::path_type( 'wp/dev' ) );
-		$this->assertSame( 'core', Stringbook_Provider_GlotPress::path_type( 'wp' ) );
-		$this->assertSame( 'other', Stringbook_Provider_GlotPress::path_type( 'wpx' ) );
+		$this->assertSame( 'plugin', Stringbook\Provider_GlotPress::path_type( 'wp-plugins/akismet' ) );
+		$this->assertSame( 'theme', Stringbook\Provider_GlotPress::path_type( 'wp-themes/twentytwentyfive' ) );
+		$this->assertSame( 'core', Stringbook\Provider_GlotPress::path_type( 'wp/dev' ) );
+		$this->assertSame( 'core', Stringbook\Provider_GlotPress::path_type( 'wp' ) );
+		$this->assertSame( 'other', Stringbook\Provider_GlotPress::path_type( 'wpx' ) );
 		$this->assertSame( 'plugin', self::provider()->type_of( 'wp-plugins/akismet' ) );
 		$this->assertSame( 'other', self::provider( array( 'base_url' => 'https://example.com' ) )->type_of( 'wp-plugins/akismet' ) );
 	}
@@ -241,9 +241,9 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 				'translated_count' => 90,
 				'total_count'      => 100,
 			),
-			Stringbook_Provider_GlotPress::catalog_row( 'wp/dev', 'Development', self::set() )
+			Stringbook\Provider_GlotPress::catalog_row( 'wp/dev', 'Development', self::set() )
 		);
-		$row = Stringbook_Provider_GlotPress::catalog_row(
+		$row = Stringbook\Provider_GlotPress::catalog_row(
 			'x',
 			'',
 			array(
@@ -265,7 +265,7 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 				'a/b' => 'B',
 				'a/d' => '',
 			),
-			Stringbook_Provider_GlotPress::sub_project_names(
+			Stringbook\Provider_GlotPress::sub_project_names(
 				array(
 					array(
 						'path' => 'a/b',
@@ -288,7 +288,7 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 	 * Test parse_level(), parse_sub_projects() and parse_sets().
 	 */
 	public function test_parse_level() {
-		$level = Stringbook_Provider_GlotPress::parse_level(
+		$level = Stringbook\Provider_GlotPress::parse_level(
 			array(
 				'sub_projects'     => array(
 					array(
@@ -330,7 +330,7 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 		$this->assertSame( 90, $level['sets'][1]['percent'] );
 
 		// The root of the API is a plain list of projects.
-		$root = Stringbook_Provider_GlotPress::parse_level( array( array( 'path' => 'wp' ) ) );
+		$root = Stringbook\Provider_GlotPress::parse_level( array( array( 'path' => 'wp' ) ) );
 		$this->assertSame( 'wp', $root['sub_projects'][0]['path'] );
 	}
 
@@ -338,8 +338,8 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 	 * Test http_error_message().
 	 */
 	public function test_http_error_message() {
-		$this->assertStringContainsString( '500', Stringbook_Provider_GlotPress::http_error_message( 500, 10 ) );
-		$this->assertStringContainsString( 'too many', Stringbook_Provider_GlotPress::http_error_message( 200, Stringbook_Provider_GlotPress::MAX_RESPONSE ) );
+		$this->assertStringContainsString( '500', Stringbook\Provider_GlotPress::http_error_message( 500, 10 ) );
+		$this->assertStringContainsString( 'too many', Stringbook\Provider_GlotPress::http_error_message( 200, Stringbook\Provider_GlotPress::MAX_RESPONSE ) );
 	}
 
 	// The WordPress.org directory.
@@ -348,29 +348,29 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 	 * Test directory_url() builds the API request as core does.
 	 */
 	public function test_directory_url() {
-		$slug = Stringbook_Provider_GlotPress::directory_url( 'plugin', 'akismet', 'slug' );
+		$slug = Stringbook\Provider_GlotPress::directory_url( 'plugin', 'akismet', 'slug' );
 		$this->assertStringStartsWith( 'https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&', $slug );
 		$this->assertStringContainsString( 'request%5Bslug%5D=akismet', $slug );
 
-		$author = Stringbook_Provider_GlotPress::directory_url( 'theme', 'wordpressdotorg', 'author' );
+		$author = Stringbook\Provider_GlotPress::directory_url( 'theme', 'wordpressdotorg', 'author' );
 		$this->assertStringContainsString( 'action=query_themes', $author );
 		$this->assertStringContainsString( 'request%5Bauthor%5D=wordpressdotorg', $author );
 		$this->assertStringContainsString( 'request%5Bper_page%5D=8', $author );
 
-		$this->assertStringContainsString( 'request%5Bsearch%5D=spam+filter', Stringbook_Provider_GlotPress::directory_url( 'plugin', 'spam filter', 'search' ) );
+		$this->assertStringContainsString( 'request%5Bsearch%5D=spam+filter', Stringbook\Provider_GlotPress::directory_url( 'plugin', 'spam filter', 'search' ) );
 	}
 
 	/**
 	 * Test directory_list() for each kind of answer.
 	 */
 	public function test_directory_list() {
-		$this->assertSame( array(), Stringbook_Provider_GlotPress::directory_list( 'plugin', 'slug', 404, null ) );
-		$this->assertNull( Stringbook_Provider_GlotPress::directory_list( 'plugin', 'search', 500, array() ) );
-		$this->assertNull( Stringbook_Provider_GlotPress::directory_list( 'plugin', 'search', 200, 'x' ) );
-		$this->assertSame( array( array( 'slug' => 'a' ) ), Stringbook_Provider_GlotPress::directory_list( 'plugin', 'slug', 200, array( 'slug' => 'a' ) ) );
-		$this->assertNull( Stringbook_Provider_GlotPress::directory_list( 'plugin', 'slug', 200, array( 'error' => 'x' ) ) );
-		$this->assertSame( array( 1 ), Stringbook_Provider_GlotPress::directory_list( 'theme', 'author', 200, array( 'themes' => array( 1 ) ) ) );
-		$this->assertNull( Stringbook_Provider_GlotPress::directory_list( 'theme', 'author', 200, array( 'plugins' => array() ) ) );
+		$this->assertSame( array(), Stringbook\Provider_GlotPress::directory_list( 'plugin', 'slug', 404, null ) );
+		$this->assertNull( Stringbook\Provider_GlotPress::directory_list( 'plugin', 'search', 500, array() ) );
+		$this->assertNull( Stringbook\Provider_GlotPress::directory_list( 'plugin', 'search', 200, 'x' ) );
+		$this->assertSame( array( array( 'slug' => 'a' ) ), Stringbook\Provider_GlotPress::directory_list( 'plugin', 'slug', 200, array( 'slug' => 'a' ) ) );
+		$this->assertNull( Stringbook\Provider_GlotPress::directory_list( 'plugin', 'slug', 200, array( 'error' => 'x' ) ) );
+		$this->assertSame( array( 1 ), Stringbook\Provider_GlotPress::directory_list( 'theme', 'author', 200, array( 'themes' => array( 1 ) ) ) );
+		$this->assertNull( Stringbook\Provider_GlotPress::directory_list( 'theme', 'author', 200, array( 'plugins' => array() ) ) );
 	}
 
 	/**
@@ -388,7 +388,7 @@ class Test_Stringbook_Provider_GlotPress extends Stringbook_Unit_Test_Case {
 					'name' => 'bare',
 				),
 			),
-			Stringbook_Provider_GlotPress::directory_items(
+			Stringbook\Provider_GlotPress::directory_items(
 				array(
 					array(
 						'slug' => 'Akismet',

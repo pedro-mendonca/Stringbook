@@ -1,12 +1,12 @@
 <?php
 /**
- * Tests for Stringbook_REST: sanitizers, filters and the row format.
+ * Tests for Stringbook\REST: sanitizers, filters and the row format.
  *
  * @package Stringbook
  */
 
 /**
- * Stringbook_REST tests.
+ * Stringbook\REST tests.
  */
 class Test_Stringbook_REST extends Stringbook_Unit_Test_Case {
 
@@ -14,37 +14,37 @@ class Test_Stringbook_REST extends Stringbook_Unit_Test_Case {
 	 * Test sanitize_search() trims and drops invalid UTF-8.
 	 */
 	public function test_sanitize_search() {
-		$this->assertSame( 'add  new', Stringbook_REST::sanitize_search( "  add  new\t" ) );
-		$this->assertSame( '', Stringbook_REST::sanitize_search( "\xff\xfe" ) );
+		$this->assertSame( 'add  new', Stringbook\REST::sanitize_search( "  add  new\t" ) );
+		$this->assertSame( '', Stringbook\REST::sanitize_search( "\xff\xfe" ) );
 	}
 
 	/**
 	 * Test sanitize_scope(): known scopes, else any.
 	 */
 	public function test_sanitize_scope() {
-		$this->assertSame( 'translation', Stringbook_REST::sanitize_scope( 'Translation' ) );
-		$this->assertSame( 'both', Stringbook_REST::sanitize_scope( 'both' ) );
-		$this->assertSame( 'any', Stringbook_REST::sanitize_scope( 'nope' ) );
+		$this->assertSame( 'translation', Stringbook\REST::sanitize_scope( 'Translation' ) );
+		$this->assertSame( 'both', Stringbook\REST::sanitize_scope( 'both' ) );
+		$this->assertSame( 'any', Stringbook\REST::sanitize_scope( 'nope' ) );
 	}
 
 	/**
 	 * Test sanitize_with() takes a list or CSV of known options.
 	 */
 	public function test_sanitize_with() {
-		$this->assertSame( array( 'comment', 'plural' ), Stringbook_REST::sanitize_with( 'plural,comment,bad' ) );
-		$this->assertSame( array( 'context' ), Stringbook_REST::sanitize_with( array( 'context' ) ) );
-		$this->assertSame( array(), Stringbook_REST::sanitize_with( '' ) );
+		$this->assertSame( array( 'comment', 'plural' ), Stringbook\REST::sanitize_with( 'plural,comment,bad' ) );
+		$this->assertSame( array( 'context' ), Stringbook\REST::sanitize_with( array( 'context' ) ) );
+		$this->assertSame( array(), Stringbook\REST::sanitize_with( '' ) );
 	}
 
 	/**
 	 * Test catalog_filter() limits the picked catalog to the allowed ones.
 	 */
 	public function test_catalog_filter() {
-		$this->assertSame( array(), Stringbook_REST::catalog_filter( array( 'catalog' => 0 ) ) );
-		$this->assertSame( array( 3 ), Stringbook_REST::catalog_filter( array( 'catalog' => '3' ) ) );
+		$this->assertSame( array(), Stringbook\REST::catalog_filter( array( 'catalog' => 0 ) ) );
+		$this->assertSame( array( 3 ), Stringbook\REST::catalog_filter( array( 'catalog' => '3' ) ) );
 		$this->assertSame(
 			array( 1, 2 ),
-			Stringbook_REST::catalog_filter(
+			Stringbook\REST::catalog_filter(
 				array(
 					'catalog' => 0,
 					'allowed' => array( 1, 2 ),
@@ -53,7 +53,7 @@ class Test_Stringbook_REST extends Stringbook_Unit_Test_Case {
 		);
 		$this->assertSame(
 			array( 2 ),
-			Stringbook_REST::catalog_filter(
+			Stringbook\REST::catalog_filter(
 				array(
 					'catalog' => 2,
 					'allowed' => array( 1, 2 ),
@@ -62,7 +62,7 @@ class Test_Stringbook_REST extends Stringbook_Unit_Test_Case {
 		);
 		$this->assertSame(
 			array( 0 ),
-			Stringbook_REST::catalog_filter(
+			Stringbook\REST::catalog_filter(
 				array(
 					'catalog' => 9,
 					'allowed' => array( 1, 2 ),
@@ -75,7 +75,7 @@ class Test_Stringbook_REST extends Stringbook_Unit_Test_Case {
 	 * Test search_args() fills defaults and keeps per_page and page in range.
 	 */
 	public function test_search_args() {
-		$args = Stringbook_REST::search_args(
+		$args = Stringbook\REST::search_args(
 			array(
 				'search'   => 'x',
 				'scope'    => 'any',
@@ -85,7 +85,7 @@ class Test_Stringbook_REST extends Stringbook_Unit_Test_Case {
 			)
 		);
 		$this->assertSame( 1, $args['page'] );
-		$this->assertSame( Stringbook_REST::MAX_PER_PAGE, $args['per_page'] );
+		$this->assertSame( Stringbook\REST::MAX_PER_PAGE, $args['per_page'] );
 		$this->assertSame( array(), $args['catalogs'] );
 		$this->assertSame( array( 'a' ), $args['projects'] );
 		$this->assertFalse( $args['case'] );
@@ -128,7 +128,7 @@ class Test_Stringbook_REST extends Stringbook_Unit_Test_Case {
 				return $url . '?' . http_build_query( $args );
 			}
 		);
-		$item = Stringbook_REST::format_row( self::row(), new Stringbook_Provider_GlotPress( self::project() ) );
+		$item = Stringbook\REST::format_row( self::row(), new Stringbook\Provider_GlotPress( self::project() ) );
 		$this->assertSame( 7, $item['id'] );
 		$this->assertNull( $item['context'] );
 		$this->assertNull( $item['plural'] );
@@ -151,7 +151,7 @@ class Test_Stringbook_REST extends Stringbook_Unit_Test_Case {
 	 * Test format_row() without a provider has no link.
 	 */
 	public function test_format_row_without_provider() {
-		$item = Stringbook_REST::format_row(
+		$item = Stringbook\REST::format_row(
 			self::row(
 				array(
 					'translations' => 'bad',

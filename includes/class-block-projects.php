@@ -5,6 +5,10 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use WP_Post;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -14,9 +18,9 @@ defined( 'ABSPATH' ) || exit;
  * may add projects) and the post is recorded as using them. A block project
  * that no post uses any more is removed, and with it its strings.
  *
- * @phpstan-import-type Project from Stringbook_Projects
+ * @phpstan-import-type Project from Projects
  */
-class Stringbook_Block_Projects {
+class Block_Projects {
 
 	/**
 	 * Hooks.
@@ -48,11 +52,11 @@ class Stringbook_Block_Projects {
 	 * Project definitions used by the Stringbook blocks in some content.
 	 *
 	 * @param string $content Post content.
-	 * @return array[] Normalized definitions, keyed by Stringbook_Projects::key().
+	 * @return array[] Normalized definitions, keyed by Projects::key().
 	 * @phpstan-return array<string, Project>
 	 */
 	public static function definitions_in( $content ) {
-		if ( false === strpos( (string) $content, '<!-- wp:' . Stringbook_Block::NAME ) ) {
+		if ( false === strpos( (string) $content, '<!-- wp:' . Block::NAME ) ) {
 			return array();
 		}
 		$found = array();
@@ -75,11 +79,11 @@ class Stringbook_Block_Projects {
 				continue;
 			}
 			$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
-			if ( Stringbook_Block::NAME === ( $block['blockName'] ?? null ) && ! empty( $attrs['projects'] ) && is_array( $attrs['projects'] ) ) {
+			if ( Block::NAME === ( $block['blockName'] ?? null ) && ! empty( $attrs['projects'] ) && is_array( $attrs['projects'] ) ) {
 				// A block shows one project: the first definition.
-				$project = Stringbook_Projects::normalize( reset( $attrs['projects'] ) );
+				$project = Projects::normalize( reset( $attrs['projects'] ) );
 				if ( ! is_wp_error( $project ) ) {
-					$found[ Stringbook_Projects::key( $project ) ] = $project;
+					$found[ Projects::key( $project ) ] = $project;
 				}
 			}
 			if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
@@ -111,12 +115,12 @@ class Stringbook_Block_Projects {
 		}
 		$definitions = self::counts( $post ) ? self::definitions_in( $post->post_content ) : array();
 
-		$manual  = Stringbook_Projects::get_manual();
+		$manual  = Projects::get_manual();
 		$changed = false;
 		$can_add = self::current_user_can_add();
 
 		// Forget this post everywhere, then record it again where it applies.
-		$block = self::forget_post( Stringbook_Projects::get_block(), (int) $post_id, $changed );
+		$block = self::forget_post( Projects::get_block(), (int) $post_id, $changed );
 
 		foreach ( $definitions as $key => $definition ) {
 			$id = self::find_in( $key, $manual, $block );
@@ -132,7 +136,7 @@ class Stringbook_Block_Projects {
 
 		$block = self::without_unused( $block, $changed );
 		if ( $changed ) {
-			update_option( Stringbook_Projects::BLOCK_OPTION, $block, false );
+			update_option( Projects::BLOCK_OPTION, $block, false );
 		}
 	}
 
@@ -143,7 +147,7 @@ class Stringbook_Block_Projects {
 	 * @return void
 	 */
 	public static function post_removed( $post_id ) {
-		$block   = Stringbook_Projects::get_block();
+		$block   = Projects::get_block();
 		$changed = false;
 		foreach ( $block as $id => $project ) {
 			$used = (array) ( $project['used_in'] ?? array() );
@@ -154,7 +158,7 @@ class Stringbook_Block_Projects {
 		}
 		$block = self::without_unused( $block, $changed );
 		if ( $changed ) {
-			update_option( Stringbook_Projects::BLOCK_OPTION, $block, false );
+			update_option( Projects::BLOCK_OPTION, $block, false );
 		}
 	}
 
@@ -164,7 +168,7 @@ class Stringbook_Block_Projects {
 	 * scheduled sync, so the list stays right even after imports or direct
 	 * database changes.
 	 *
-	 * @param string[] $adopt Keys (Stringbook_Projects::key()) of projects an
+	 * @param string[] $adopt Keys (Projects::key()) of projects an
 	 *                        administrator just removed from the settings page.
 	 *                        Blocks that still show one of them keep it as a
 	 *                        block project. Other projects that blocks use but
@@ -173,7 +177,7 @@ class Stringbook_Block_Projects {
 	 * @return void
 	 */
 	public static function rebuild_usage( array $adopt = array() ) {
-		$block = Stringbook_Projects::get_block();
+		$block = Projects::get_block();
 		if ( ! $block && ! $adopt ) {
 			return;
 		}
@@ -182,12 +186,12 @@ class Stringbook_Block_Projects {
 
 		$changed = false;
 		if ( $adopt ) {
-			$block = self::adopt( $block, array_intersect_key( $definitions, array_flip( $adopt ) ), Stringbook_Projects::get_manual(), $changed );
+			$block = self::adopt( $block, array_intersect_key( $definitions, array_flip( $adopt ) ), Projects::get_manual(), $changed );
 		}
 		$block = self::apply_usage( $block, $usage, $changed );
 		$block = self::without_unused( $block, $changed );
 		if ( $changed ) {
-			update_option( Stringbook_Projects::BLOCK_OPTION, $block, false );
+			update_option( Projects::BLOCK_OPTION, $block, false );
 		}
 	}
 
@@ -198,8 +202,8 @@ class Stringbook_Block_Projects {
 	 * @phpstan-return array{0: array<string, list<int>>, 1: array<string, Project>}
 	 */
 	protected static function usage_in_posts() {
-		$wpdb = Stringbook_DB::wpdb();
-		$like = '%' . $wpdb->esc_like( '<!-- wp:' . Stringbook_Block::NAME ) . '%';
+		$wpdb = Database::wpdb();
+		$like = '%' . $wpdb->esc_like( '<!-- wp:' . Block::NAME ) . '%';
 		$ids  = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_content LIKE %s AND post_type <> 'revision' AND post_status NOT IN ('trash','auto-draft','inherit')", $like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		$usage       = array();
@@ -253,7 +257,7 @@ class Stringbook_Block_Projects {
 	 */
 	public static function apply_usage( array $block, array $usage, &$changed ) {
 		foreach ( $block as $id => $project ) {
-			$key  = Stringbook_Projects::key( $project );
+			$key  = Projects::key( $project );
 			$used = isset( $usage[ $key ] ) ? array_values( array_unique( $usage[ $key ] ) ) : array();
 			sort( $used );
 			$before = self::used_in( $project );
@@ -337,8 +341,8 @@ class Stringbook_Block_Projects {
 	 * @phpstan-param array<Project> $block
 	 */
 	protected static function find_in( $key, array $manual, array $block ) {
-		foreach ( Stringbook_Projects::merge( $manual, $block ) as $id => $project ) {
-			if ( Stringbook_Projects::key( $project ) === $key ) {
+		foreach ( Projects::merge( $manual, $block ) as $id => $project ) {
+			if ( Projects::key( $project ) === $key ) {
 				return $id;
 			}
 		}

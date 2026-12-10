@@ -5,6 +5,10 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use WP_Error;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -23,10 +27,10 @@ defined( 'ABSPATH' ) || exit;
  * (parse_level(), catalog_row(), directory_items()...). The fixtures in
  * tests/phpunit/integration/data are real examples.
  *
- * @phpstan-import-type Project from Stringbook_Projects
- * @phpstan-import-type Catalog_Info from Stringbook_Provider
- * @phpstan-import-type Language from Stringbook_Provider
- * @phpstan-import-type Search_Result from Stringbook_Provider
+ * @phpstan-import-type Project from Projects
+ * @phpstan-import-type Catalog_Info from Provider
+ * @phpstan-import-type Language from Provider
+ * @phpstan-import-type Search_Result from Provider
  * @phpstan-type Api_Project array{name?: string, path?: string, active?: bool|int, sub_projects?: list<Api_Sub_Project>, translation_sets?: list<Api_Set>}
  * @phpstan-type Api_Sub_Project array{name?: string, path?: string, active?: bool|int}
  * @phpstan-type Api_Set array{name?: string, slug?: string, locale?: string, wp_locale?: string, last_modified?: string, current_count?: int, all_count?: int, percent_translated?: int}
@@ -37,7 +41,7 @@ defined( 'ABSPATH' ) || exit;
  * @phpstan-type GP_Level array{sub_projects: list<GP_Sub>, sets: list<GP_Set>}
  * @phpstan-type Dir_Item array{slug: string, name: string}
  */
-class Stringbook_Provider_GlotPress extends Stringbook_Provider {
+class Provider_GlotPress extends Provider {
 
 	const ID = 'glotpress';
 
@@ -385,7 +389,7 @@ class Stringbook_Provider_GlotPress extends Stringbook_Provider {
 			return isset( $set[ $key ] ) && is_string( $set[ $key ] ) ? (string) substr( $set[ $key ], 0, $length ) : '';
 		};
 		$count = function ( string $key ) use ( $set ) {
-			return max( 0, (int) Stringbook_Input::to_string( $set[ $key ] ?? 0 ) );
+			return max( 0, (int) Input::to_string( $set[ $key ] ?? 0 ) );
 		};
 		return array(
 			'path'             => $path,
@@ -410,11 +414,11 @@ class Stringbook_Provider_GlotPress extends Stringbook_Provider {
 	public static function sub_project_names( $subs, array $seen ) {
 		$names = array();
 		foreach ( is_array( $subs ) ? $subs : array() as $sub ) {
-			$path = is_array( $sub ) ? Stringbook_Input::to_string( $sub['path'] ?? '' ) : '';
+			$path = is_array( $sub ) ? Input::to_string( $sub['path'] ?? '' ) : '';
 			if ( '' === $path || ( isset( $sub['active'] ) && ! $sub['active'] ) || isset( $seen[ $path ] ) ) {
 				continue;
 			}
-			$names[ $path ] = Stringbook_Input::to_string( $sub['name'] ?? '' );
+			$names[ $path ] = Input::to_string( $sub['name'] ?? '' );
 		}
 		return $names;
 	}
@@ -607,19 +611,19 @@ class Stringbook_Provider_GlotPress extends Stringbook_Provider {
 		foreach ( is_array( $cached['sub_projects'] ?? null ) ? $cached['sub_projects'] : array() as $sub ) {
 			if ( is_array( $sub ) ) {
 				$level['sub_projects'][] = array(
-					'path' => Stringbook_Input::to_string( $sub['path'] ?? '' ),
-					'name' => Stringbook_Input::to_string( $sub['name'] ?? '' ),
+					'path' => Input::to_string( $sub['path'] ?? '' ),
+					'name' => Input::to_string( $sub['name'] ?? '' ),
 				);
 			}
 		}
 		foreach ( is_array( $cached['sets'] ?? null ) ? $cached['sets'] : array() as $set ) {
 			if ( is_array( $set ) ) {
 				$level['sets'][] = array(
-					'locale'    => Stringbook_Input::to_string( $set['locale'] ?? '' ),
-					'slug'      => Stringbook_Input::to_string( $set['slug'] ?? '' ),
-					'name'      => Stringbook_Input::to_string( $set['name'] ?? '' ),
-					'wp_locale' => Stringbook_Input::to_string( $set['wp_locale'] ?? '' ),
-					'percent'   => (int) Stringbook_Input::to_string( $set['percent'] ?? 0 ),
+					'locale'    => Input::to_string( $set['locale'] ?? '' ),
+					'slug'      => Input::to_string( $set['slug'] ?? '' ),
+					'name'      => Input::to_string( $set['name'] ?? '' ),
+					'wp_locale' => Input::to_string( $set['wp_locale'] ?? '' ),
+					'percent'   => (int) Input::to_string( $set['percent'] ?? 0 ),
 				);
 			}
 		}
@@ -703,11 +707,11 @@ class Stringbook_Provider_GlotPress extends Stringbook_Provider {
 	public static function parse_sub_projects( $subs ) {
 		$result = array();
 		foreach ( is_array( $subs ) ? $subs : array() as $sub ) {
-			$path = is_array( $sub ) ? Stringbook_Input::to_string( $sub['path'] ?? '' ) : '';
+			$path = is_array( $sub ) ? Input::to_string( $sub['path'] ?? '' ) : '';
 			if ( '' === $path || ( isset( $sub['active'] ) && ! $sub['active'] ) ) {
 				continue;
 			}
-			$name     = Stringbook_Input::to_string( $sub['name'] ?? '' );
+			$name     = Input::to_string( $sub['name'] ?? '' );
 			$result[] = array(
 				'path' => $path,
 				'name' => html_entity_decode( '' !== $name ? $name : $path, ENT_QUOTES, 'UTF-8' ),
@@ -729,13 +733,13 @@ class Stringbook_Provider_GlotPress extends Stringbook_Provider {
 			if ( ! is_array( $set ) || empty( $set['locale'] ) || empty( $set['slug'] ) ) {
 				continue;
 			}
-			$locale   = Stringbook_Input::to_string( $set['locale'] );
+			$locale   = Input::to_string( $set['locale'] );
 			$result[] = array(
 				'locale'    => $locale,
-				'slug'      => Stringbook_Input::to_string( $set['slug'] ),
-				'name'      => Stringbook_Input::to_string( $set['name'] ?? $locale ),
-				'wp_locale' => Stringbook_Input::to_string( $set['wp_locale'] ?? '' ),
-				'percent'   => (int) Stringbook_Input::to_string( $set['percent_translated'] ?? 0 ),
+				'slug'      => Input::to_string( $set['slug'] ),
+				'name'      => Input::to_string( $set['name'] ?? $locale ),
+				'wp_locale' => Input::to_string( $set['wp_locale'] ?? '' ),
+				'percent'   => (int) Input::to_string( $set['percent_translated'] ?? 0 ),
 			);
 		}
 		usort(
@@ -861,8 +865,8 @@ class Stringbook_Provider_GlotPress extends Stringbook_Provider {
 			if ( ! is_array( $item ) || empty( $item['slug'] ) ) {
 				continue;
 			}
-			$slug     = Stringbook_Input::to_string( $item['slug'] );
-			$name     = Stringbook_Input::to_string( $item['name'] ?? $slug );
+			$slug     = Input::to_string( $item['slug'] );
+			$name     = Input::to_string( $item['name'] ?? $slug );
 			$result[] = array(
 				'slug' => sanitize_key( $slug ),
 				'name' => wp_strip_all_tags( html_entity_decode( $name, ENT_QUOTES, 'UTF-8' ) ),
