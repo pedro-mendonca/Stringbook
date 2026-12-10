@@ -18,16 +18,16 @@
 		"php": "^7.4 || ^8.0"
 	},
 	"require-dev": {
-		"10up/wp_mock": "^1.0",
-		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-		"ergebnis/composer-normalize": "^2.42",
-		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"10up/wp_mock": "^1.1.1",
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
+		"ergebnis/composer-normalize": "^2.59",
+		"phpcompatibility/phpcompatibility-wp": "^2.1.8",
 		"phpmd/phpmd": "^2.15",
-		"phpstan/extension-installer": "^1.4",
-		"phpstan/phpstan": "^2.1",
+		"phpstan/extension-installer": "^1.4.4",
+		"phpstan/phpstan": "^2.4",
 		"sirbrillig/phpcs-variable-analysis": "^3.0",
-		"szepeviktor/phpstan-wordpress": "^2.0",
-		"wp-coding-standards/wpcs": "^3.1",
+		"szepeviktor/phpstan-wordpress": "^2.0.5",
+		"wp-coding-standards/wpcs": "^3.4.1",
 		"yoast/phpunit-polyfills": "^2.0 || ^3.0 || ^4.0"
 	},
 	"config": {
