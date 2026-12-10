@@ -98,7 +98,7 @@ class Test_Stringbook_REST_Editor_Integration extends Stringbook_TestCase {
 	 * Test a search on another install looks only at its tree.
 	 */
 	public function test_search_other_install() {
-		update_option( Stringbook_Projects::HOSTS_OPTION, array( 'translate.wordpress.org', 'glotpress.example.com' ) );
+		update_option( Stringbook\Projects::HOSTS_OPTION, array( 'translate.wordpress.org', 'glotpress.example.com' ) );
 
 		$data = $this->editor(
 			'search',

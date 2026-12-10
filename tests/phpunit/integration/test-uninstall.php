@@ -18,10 +18,10 @@ class Test_Stringbook_Uninstall extends Stringbook_TestCase {
 	 */
 	public function tear_down() {
 		parent::tear_down();
-		foreach ( array( Stringbook_Projects::OPTION, 'stringbook_keep_settings', 'stringbook_sync_log' ) as $option ) {
+		foreach ( array( Stringbook\Projects::OPTION, 'stringbook_keep_settings', 'stringbook_sync_log' ) as $option ) {
 			delete_option( $option );
 		}
-		Stringbook_DB::install();
+		Stringbook\Database::install();
 	}
 
 	/**
@@ -57,20 +57,20 @@ class Test_Stringbook_Uninstall extends Stringbook_TestCase {
 	 */
 	public function test_deletes_everything() {
 		$this->add_projects( array( 'core' => self::definition() ) );
-		Stringbook_Sync::schedule();
-		Stringbook_Sync::schedule_soon();
+		Stringbook\Sync::schedule();
+		Stringbook\Sync::schedule_soon();
 		update_option( 'stringbook_sync_log', array( 'x' ) );
 		set_transient( 'stringbook_test', 'x', HOUR_IN_SECONDS );
 		set_transient( 'other_plugin', 'x', HOUR_IN_SECONDS );
 		$this->uninstall();
 
-		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK ) );
-		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK, array( false ) ) );
-		$this->assertFalse( get_option( Stringbook_Projects::OPTION ) );
+		$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK ) );
+		$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK, array( false ) ) );
+		$this->assertFalse( get_option( Stringbook\Projects::OPTION ) );
 		$this->assertFalse( get_option( 'stringbook_sync_log' ) );
 		$this->assertFalse( get_option( 'stringbook_db_version' ) );
-		$this->assertFalse( self::table_exists( Stringbook_DB::catalogs_table() ) );
-		$this->assertFalse( self::table_exists( Stringbook_DB::strings_table() ) );
+		$this->assertFalse( self::table_exists( Stringbook\Database::catalogs_table() ) );
+		$this->assertFalse( self::table_exists( Stringbook\Database::strings_table() ) );
 
 		wp_cache_flush();
 		$this->assertFalse( get_transient( 'stringbook_test' ) );
@@ -83,20 +83,20 @@ class Test_Stringbook_Uninstall extends Stringbook_TestCase {
 	 */
 	public function test_keeps_settings() {
 		$this->add_projects( array( 'core' => self::definition() ) );
-		Stringbook_Sync::schedule();
-		Stringbook_Sync::schedule_soon();
+		Stringbook\Sync::schedule();
+		Stringbook\Sync::schedule_soon();
 		update_option( 'stringbook_keep_settings', '1' );
 		update_option( 'stringbook_sync_log', array( 'x' ) );
 		$this->uninstall();
 
-		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK ) );
-		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK, array( false ) ) );
+		$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK ) );
+		$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK, array( false ) ) );
 
-		$this->assertNotFalse( get_option( Stringbook_Projects::OPTION ) );
+		$this->assertNotFalse( get_option( Stringbook\Projects::OPTION ) );
 		$this->assertSame( '1', get_option( 'stringbook_keep_settings' ) );
 		$this->assertFalse( get_option( 'stringbook_sync_log' ) );
 		$this->assertFalse( get_option( 'stringbook_db_version' ) );
-		$this->assertFalse( self::table_exists( Stringbook_DB::catalogs_table() ) );
+		$this->assertFalse( self::table_exists( Stringbook\Database::catalogs_table() ) );
 	}
 
 	/**
@@ -111,10 +111,10 @@ class Test_Stringbook_Uninstall extends Stringbook_TestCase {
 
 		foreach ( array( $keep, $delete ) as $site ) {
 			switch_to_blog( $site );
-			Stringbook_DB::install();
+			Stringbook\Database::install();
 			$this->add_projects( array( 'core' => self::definition() ) );
-			Stringbook_Sync::schedule();
-			Stringbook_Sync::schedule_soon();
+			Stringbook\Sync::schedule();
+			Stringbook\Sync::schedule_soon();
 			restore_current_blog();
 		}
 		update_blog_option( $keep, 'stringbook_keep_settings', '1' );
@@ -124,10 +124,10 @@ class Test_Stringbook_Uninstall extends Stringbook_TestCase {
 
 		foreach ( array( get_current_blog_id(), $keep, $delete ) as $site ) {
 			switch_to_blog( $site );
-			$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK ), 'cron of site ' . $site );
-			$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK, array( false ) ), 'sync soon of site ' . $site );
-			$this->assertFalse( self::table_exists( Stringbook_DB::catalogs_table() ), 'table of site ' . $site );
-				$this->assertSame( $keep === $site, (bool) get_option( Stringbook_Projects::OPTION ), 'settings of site ' . $site );
+			$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK ), 'cron of site ' . $site );
+			$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK, array( false ) ), 'sync soon of site ' . $site );
+			$this->assertFalse( self::table_exists( Stringbook\Database::catalogs_table() ), 'table of site ' . $site );
+				$this->assertSame( $keep === $site, (bool) get_option( Stringbook\Projects::OPTION ), 'settings of site ' . $site );
 			restore_current_blog();
 		}
 	}

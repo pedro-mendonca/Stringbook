@@ -9,15 +9,21 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Registers the abilities.
  *
- * @phpstan-import-type Project from Stringbook_Projects
- * @phpstan-import-type Sync_Log from Stringbook_Sync
+ * @phpstan-import-type Project from Projects
+ * @phpstan-import-type Sync_Log from Sync
  */
-class Stringbook_Abilities {
+class Abilities {
 
 	const CATEGORY = 'stringbook';
 
@@ -126,8 +132,8 @@ class Stringbook_Abilities {
 		return array(
 			'provider' => array(
 				'type'        => 'string',
-				'enum'        => array_keys( Stringbook_Provider::providers() ),
-				'default'     => Stringbook_Provider::default_id(),
+				'enum'        => array_keys( Provider::providers() ),
+				'default'     => Provider::default_id(),
 				'description' => __( 'Translation platform.', 'stringbook' ),
 			),
 			'base_url' => array(
@@ -192,7 +198,7 @@ class Stringbook_Abilities {
 					),
 					'scope'          => array(
 						'type'        => 'string',
-						'enum'        => Stringbook_REST::SCOPES,
+						'enum'        => REST::SCOPES,
 						'default'     => 'any',
 						'description' => __( 'Where to search: any field, both (all words in the original or all in the translation), original, translation, context, references or comments.', 'stringbook' ),
 					),
@@ -200,7 +206,7 @@ class Stringbook_Abilities {
 						'type'        => 'array',
 						'items'       => array(
 							'type' => 'string',
-							'enum' => Stringbook_REST::WITH,
+							'enum' => REST::WITH,
 						),
 						'default'     => array(),
 						'description' => __( 'Only strings that have all of these: comment, context, plural.', 'stringbook' ),
@@ -219,7 +225,7 @@ class Stringbook_Abilities {
 					),
 					'orderby'        => array(
 						'type'        => 'string',
-						'enum'        => Stringbook_REST::SORTS,
+						'enum'        => REST::SORTS,
 						'default'     => '',
 						'description' => __( 'Empty sorts by relevance.', 'stringbook' ),
 					),
@@ -236,7 +242,7 @@ class Stringbook_Abilities {
 					'per_page'       => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-						'maximum' => Stringbook_REST::MAX_PER_PAGE,
+						'maximum' => REST::MAX_PER_PAGE,
 						'default' => 20,
 					),
 				),
@@ -580,20 +586,20 @@ class Stringbook_Abilities {
 				'per_page'       => 20,
 			)
 		);
-		$project  = sanitize_key( Stringbook_Input::to_string( $args['project'] ) );
+		$project  = sanitize_key( Input::to_string( $args['project'] ) );
 		$projects = '' !== $project ? array( $project ) : array();
-		return Stringbook_REST::query(
+		return REST::query(
 			array(
-				'search'   => Stringbook_REST::sanitize_search( $args['search'] ),
-				'scope'    => Stringbook_REST::sanitize_scope( $args['scope'] ),
-				'with'     => Stringbook_REST::sanitize_with( $args['with'] ),
+				'search'   => REST::sanitize_search( $args['search'] ),
+				'scope'    => REST::sanitize_scope( $args['scope'] ),
+				'with'     => REST::sanitize_with( $args['with'] ),
 				'case'     => (bool) $args['case_sensitive'],
-				'orderby'  => in_array( $args['orderby'], Stringbook_REST::SORTS, true ) ? $args['orderby'] : '',
+				'orderby'  => in_array( $args['orderby'], REST::SORTS, true ) ? $args['orderby'] : '',
 				'order'    => 'desc' === $args['order'] ? 'desc' : 'asc',
-				'catalog'  => (int) Stringbook_Input::to_string( $args['catalog_id'] ),
+				'catalog'  => (int) Input::to_string( $args['catalog_id'] ),
 				'projects' => $projects,
-				'page'     => (int) Stringbook_Input::to_string( $args['page'] ),
-				'per_page' => (int) Stringbook_Input::to_string( $args['per_page'] ),
+				'page'     => (int) Input::to_string( $args['page'] ),
+				'per_page' => (int) Input::to_string( $args['per_page'] ),
 			)
 		);
 	}
@@ -605,7 +611,7 @@ class Stringbook_Abilities {
 	 */
 	public static function list_projects() {
 		$projects = array();
-		foreach ( Stringbook_Projects::get_all() as $id => $project ) {
+		foreach ( Projects::get_all() as $id => $project ) {
 			$projects[] = array(
 				'id'          => (string) $id,
 				'origin'      => isset( $project['origin'] ) ? $project['origin'] : 'manual',
@@ -620,7 +626,7 @@ class Stringbook_Abilities {
 			);
 		}
 		$catalogs = array();
-		foreach ( Stringbook_DB::get_catalogs() as $catalog ) {
+		foreach ( Database::get_catalogs() as $catalog ) {
 			$catalogs[] = array(
 				'id'            => (int) $catalog->id,
 				'project_id'    => $catalog->project_id,
@@ -634,7 +640,7 @@ class Stringbook_Abilities {
 		return array(
 			'projects'      => $projects,
 			'catalogs'      => $catalogs,
-			'allowed_hosts' => Stringbook_Projects::allowed_hosts(),
+			'allowed_hosts' => Projects::allowed_hosts(),
 		);
 	}
 
@@ -667,8 +673,8 @@ class Stringbook_Abilities {
 	 */
 	protected static function install_params( array $args ) {
 		return array(
-			'provider' => Stringbook_Input::to_string( $args['provider'] ?? '' ),
-			'base'     => Stringbook_Input::to_string( $args['base_url'] ?? '' ),
+			'provider' => Input::to_string( $args['provider'] ?? '' ),
+			'base'     => Input::to_string( $args['base_url'] ?? '' ),
 		);
 	}
 
@@ -680,11 +686,11 @@ class Stringbook_Abilities {
 	 */
 	public static function find_projects( $input = array() ) {
 		$args = self::args( $input, array( 'query' => '' ) );
-		if ( mb_strlen( trim( Stringbook_Input::to_string( $args['query'] ) ) ) < 2 ) {
+		if ( mb_strlen( trim( Input::to_string( $args['query'] ) ) ) < 2 ) {
 			return new WP_Error( 'stringbook_query', __( 'Type at least two characters.', 'stringbook' ) );
 		}
 		return self::editor_request(
-			array( 'Stringbook_REST_Editor', 'search' ),
+			array( REST_Editor::class, 'search' ),
 			self::install_params( $args ) + array( 'q' => $args['query'] )
 		);
 	}
@@ -698,7 +704,7 @@ class Stringbook_Abilities {
 	public static function list_languages( $input = array() ) {
 		$args = self::args( $input, array( 'path' => '' ) );
 		return self::editor_request(
-			array( 'Stringbook_REST_Editor', 'languages' ),
+			array( REST_Editor::class, 'languages' ),
 			self::install_params( $args ) + array( 'path' => $args['path'] )
 		);
 	}
@@ -722,14 +728,14 @@ class Stringbook_Abilities {
 				'subprojects' => true,
 			)
 		);
-		$project = Stringbook_Projects::normalize( $args );
+		$project = Projects::normalize( $args );
 		if ( is_wp_error( $project ) ) {
 			return $project;
 		}
 		unset( $project['include'] );
 
-		$manual   = Stringbook_Projects::get_manual();
-		$existing = Stringbook_Projects::find_id( $project );
+		$manual   = Projects::get_manual();
+		$existing = Projects::find_id( $project );
 		if ( null !== $existing && isset( $manual[ $existing ] ) ) {
 			/* translators: %s: project id. */
 			return new WP_Error( 'stringbook_exists', sprintf( __( 'This is already the project %s.', 'stringbook' ), $existing ) );
@@ -737,12 +743,12 @@ class Stringbook_Abilities {
 
 		$before = array_keys( $manual );
 		// The settings sanitizer gives the new row its id, as the settings page does.
-		$clean = Stringbook_Projects::sanitize( array_merge( $manual, array( $project ) ) );
+		$clean = Projects::sanitize( array_merge( $manual, array( $project ) ) );
 		$new   = array_values( array_diff( array_keys( $clean ), $before ) );
 		if ( ! $new ) {
 			return new WP_Error( 'stringbook_invalid', __( 'The project could not be added.', 'stringbook' ) );
 		}
-		update_option( Stringbook_Projects::OPTION, $clean );
+		update_option( Projects::OPTION, $clean );
 
 		$id = $new[0];
 		return array_merge(
@@ -764,16 +770,16 @@ class Stringbook_Abilities {
 	 */
 	public static function remove_project( $input = array() ) {
 		$args   = self::args( $input, array( 'id' => '' ) );
-		$id     = sanitize_key( Stringbook_Input::to_string( $args['id'] ) );
-		$manual = Stringbook_Projects::get_manual();
+		$id     = sanitize_key( Input::to_string( $args['id'] ) );
+		$manual = Projects::get_manual();
 		if ( ! isset( $manual[ $id ] ) ) {
-			$message = isset( Stringbook_Projects::get_block()[ $id ] )
+			$message = isset( Projects::get_block()[ $id ] )
 				? __( 'This project was added by a block: it goes away with the last block that uses it.', 'stringbook' )
 				: __( 'There is no project with this id.', 'stringbook' );
 			return new WP_Error( 'stringbook_project', $message );
 		}
 		unset( $manual[ $id ] );
-		update_option( Stringbook_Projects::OPTION, $manual );
+		update_option( Projects::OPTION, $manual );
 		return array( 'removed' => $id );
 	}
 
@@ -800,7 +806,7 @@ class Stringbook_Abilities {
 	 */
 	public static function sync( $input = array() ) {
 		$args = self::args( $input, array( 'force' => false ) );
-		return self::format_log( Stringbook_Sync::run( (bool) $args['force'] ) );
+		return self::format_log( Sync::run( (bool) $args['force'] ) );
 	}
 
 	/**
@@ -809,12 +815,12 @@ class Stringbook_Abilities {
 	 * @return array
 	 */
 	public static function sync_status() {
-		$next = wp_next_scheduled( Stringbook_Sync::HOOK );
+		$next = wp_next_scheduled( Sync::HOOK );
 		return array(
-			'running'   => (bool) get_transient( Stringbook_Sync::LOCK ),
+			'running'   => (bool) get_transient( Sync::LOCK ),
 			'next_run'  => $next ? gmdate( 'c', $next ) : null,
-			'frequency' => Stringbook_Sync::frequency(),
-			'last_run'  => self::format_log( Stringbook_Sync::get_log() ),
+			'frequency' => Sync::frequency(),
+			'last_run'  => self::format_log( Sync::get_log() ),
 		);
 	}
 }

@@ -5,18 +5,25 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Settings › Stringbook.
  *
- * @phpstan-import-type Catalog_Row from Stringbook_DB
- * @phpstan-import-type Project from Stringbook_Projects
- * @phpstan-import-type Sync_Log from Stringbook_Sync
- * @phpstan-import-type Option_Field from Stringbook_Provider
+ * @phpstan-import-type Catalog_Row from Database
+ * @phpstan-import-type Project from Projects
+ * @phpstan-import-type Sync_Log from Sync
+ * @phpstan-import-type Option_Field from Provider
  * @phpstan-type Project_Row array{id: string, label: string, provider: string, base_url: string, path: string, locale: string, options: array<string>, subprojects: bool}
  */
-class Stringbook_Admin {
+class Admin {
 
 	const PAGE = 'stringbook';
 
@@ -71,11 +78,11 @@ class Stringbook_Admin {
 	public static function register_settings() {
 		register_setting(
 			'stringbook_advanced',
-			Stringbook_Projects::HOSTS_OPTION,
+			Projects::HOSTS_OPTION,
 			array(
 				'type'              => 'array',
-				'sanitize_callback' => array( 'Stringbook_Projects', 'sanitize_hosts' ),
-				'default'           => Stringbook_Projects::default_hosts(),
+				'sanitize_callback' => array( Projects::class, 'sanitize_hosts' ),
+				'default'           => Projects::default_hosts(),
 			)
 		);
 		register_setting(
@@ -89,19 +96,19 @@ class Stringbook_Admin {
 		);
 		register_setting(
 			'stringbook_sync',
-			Stringbook_Sync::FREQUENCY_OPTION,
+			Sync::FREQUENCY_OPTION,
 			array(
 				'type'              => 'string',
-				'sanitize_callback' => array( 'Stringbook_Sync', 'sanitize_frequency' ),
+				'sanitize_callback' => array( Sync::class, 'sanitize_frequency' ),
 				'default'           => 'daily',
 			)
 		);
 		register_setting(
 			'stringbook_projects',
-			Stringbook_Projects::OPTION,
+			Projects::OPTION,
 			array(
 				'type'              => 'array',
-				'sanitize_callback' => array( 'Stringbook_Projects', 'sanitize' ),
+				'sanitize_callback' => array( Projects::class, 'sanitize' ),
 				'default'           => array(),
 			)
 		);
@@ -117,7 +124,7 @@ class Stringbook_Admin {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'stringbook' ), 403 );
 		}
 		check_admin_referer( 'stringbook_sync' );
-		Stringbook_Sync::run( ! empty( $_POST['force'] ) );
+		Sync::run( ! empty( $_POST['force'] ) );
 		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE . '&tab=sync&stringbook_synced=1' ) );
 		exit;
 	}
@@ -133,7 +140,7 @@ class Stringbook_Admin {
 		}
 		$id = isset( $_GET['project'] ) && is_string( $_GET['project'] ) ? sanitize_key( wp_unslash( $_GET['project'] ) ) : '';
 		check_admin_referer( 'stringbook_sync_project_' . $id );
-		Stringbook_Sync::run( true, $id );
+		Sync::run( true, $id );
 		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE . '&stringbook_synced=1' ) );
 		exit;
 	}
@@ -155,7 +162,7 @@ class Stringbook_Admin {
 			'pattern'  => '^[a-z0-9_-]+$',
 		);
 		register_rest_route(
-			Stringbook_REST::NAMESPACE_V1,
+			REST::NAMESPACE_V1,
 			'/admin/projects/(?P<id>[a-z0-9_-]+)/sync',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -165,7 +172,7 @@ class Stringbook_Admin {
 			)
 		);
 		register_rest_route(
-			Stringbook_REST::NAMESPACE_V1,
+			REST::NAMESPACE_V1,
 			'/admin/projects/(?P<id>[a-z0-9_-]+)',
 			array(
 				'methods'             => WP_REST_Server::DELETABLE,
@@ -183,11 +190,11 @@ class Stringbook_Admin {
 	 * @return WP_REST_Response|WP_Error { completed, messages[{level, message}] }
 	 */
 	public static function rest_sync_project( WP_REST_Request $request ) {
-		$id = Stringbook_Input::to_string( $request['id'] );
-		if ( ! Stringbook_Projects::get( $id ) ) {
+		$id = Input::to_string( $request['id'] );
+		if ( ! Projects::get( $id ) ) {
 			return new WP_Error( 'stringbook_not_found', __( 'This project no longer exists.', 'stringbook' ), array( 'status' => 404 ) );
 		}
-		$log = Stringbook_Sync::run( true, $id );
+		$log = Sync::run( true, $id );
 		return rest_ensure_response(
 			array(
 				'completed' => (bool) $log['completed'],
@@ -203,9 +210,9 @@ class Stringbook_Admin {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public static function rest_remove_project( WP_REST_Request $request ) {
-		$id      = Stringbook_Input::to_string( $request['id'] );
-		$project = Stringbook_Projects::get( $id );
-		if ( ! $project || ! Stringbook_Projects::remove_manual( $id ) ) {
+		$id      = Input::to_string( $request['id'] );
+		$project = Projects::get( $id );
+		if ( ! $project || ! Projects::remove_manual( $id ) ) {
 			return new WP_Error( 'stringbook_not_found', __( 'This project no longer exists.', 'stringbook' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response(
@@ -229,7 +236,7 @@ class Stringbook_Admin {
 		}
 		$id = isset( $_GET['project'] ) && is_string( $_GET['project'] ) ? sanitize_key( wp_unslash( $_GET['project'] ) ) : '';
 		check_admin_referer( 'stringbook_remove_project_' . $id );
-		$removed = Stringbook_Projects::remove_manual( $id );
+		$removed = Projects::remove_manual( $id );
 		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE . '&stringbook_removed=' . ( $removed ? '1' : '0' ) ) );
 		exit;
 	}
@@ -266,9 +273,9 @@ class Stringbook_Admin {
 			'stringbook-admin',
 			'stringbookAdmin',
 			array(
-				'api'      => '/' . Stringbook_REST::NAMESPACE_V1 . '/editor/',
-				'adminApi' => '/' . Stringbook_REST::NAMESPACE_V1 . '/admin/',
-				'provider' => Stringbook_Provider::default_id(),
+				'api'      => '/' . REST::NAMESPACE_V1 . '/editor/',
+				'adminApi' => '/' . REST::NAMESPACE_V1 . '/admin/',
+				'provider' => Provider::default_id(),
 				'i18n'     => array(
 					'searching' => __( 'Searching…', 'stringbook' ),
 					'noResults' => __( 'Nothing found.', 'stringbook' ),
@@ -297,7 +304,7 @@ class Stringbook_Admin {
 	 * @phpstan-param Project_Row $row
 	 */
 	protected static function render_project_row( $i, $row ) {
-		$name  = Stringbook_Projects::OPTION . '[' . $i . ']';
+		$name  = Projects::OPTION . '[' . $i . ']';
 		$saved = '' !== $row['id'];
 		$label = $saved ? $row['label'] : __( 'New project', 'stringbook' );
 		?>
@@ -351,7 +358,7 @@ class Stringbook_Admin {
 			function ( $host ) {
 				return 'https://' . $host;
 			},
-			Stringbook_Projects::allowed_hosts()
+			Projects::allowed_hosts()
 		);
 		if ( '' !== $current && ! in_array( $current, $urls, true ) ) {
 			$urls[] = $current;
@@ -363,11 +370,11 @@ class Stringbook_Admin {
 	 * The options of a provider's projects, one column each.
 	 *
 	 * @param string $provider Provider id.
-	 * @return array[] See Stringbook_Provider::option_fields().
+	 * @return array[] See Provider::option_fields().
 	 * @phpstan-return array<string, Option_Field>
 	 */
 	protected static function option_fields( $provider ) {
-		$class_name = Stringbook_Provider::class_of( $provider );
+		$class_name = Provider::class_of( $provider );
 		return null === $class_name ? array() : $class_name::option_fields();
 	}
 
@@ -395,7 +402,7 @@ class Stringbook_Admin {
 					<a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . self::PAGE . ( 'projects' === $slug ? '' : '&tab=' . $slug ) ) ); ?>" class="nav-tab<?php echo $tab === $slug ? ' nav-tab-active' : ''; ?>"<?php echo $tab === $slug ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
 				<?php endforeach; ?>
 			</nav>
-			<?php settings_errors( Stringbook_Projects::OPTION ); ?>
+			<?php settings_errors( Projects::OPTION ); ?>
 			<?php self::render_removed_notice(); ?>
 
 			<?php
@@ -428,13 +435,13 @@ class Stringbook_Admin {
 	 * @return void
 	 */
 	protected static function render_projects_tab() {
-		$projects = Stringbook_Projects::get_manual();
+		$projects = Projects::get_manual();
 		// GlotPress when a filter removed the default provider.
-		$provider = Stringbook_Provider::class_of( '' ) ?? Stringbook_Provider_GlotPress::class;
+		$provider = Provider::class_of( '' ) ?? Provider_GlotPress::class;
 		$blank    = array(
 			'id'          => '',
 			'label'       => '',
-			'provider'    => Stringbook_Provider::default_id(),
+			'provider'    => Provider::default_id(),
 			'base_url'    => $provider::default_base_url(),
 			'path'        => '',
 			'locale'      => '',
@@ -530,7 +537,7 @@ class Stringbook_Admin {
 	 * @return void
 	 */
 	protected static function render_advanced_tab() {
-		$hosts = Stringbook_Projects::allowed_hosts();
+		$hosts = Projects::allowed_hosts();
 		?>
 			<form method="post" action="options.php" class="stringbook-section">
 				<?php settings_fields( 'stringbook_advanced' ); ?>
@@ -538,7 +545,7 @@ class Stringbook_Admin {
 					<tr>
 						<th scope="row"><label for="stringbook-hosts"><?php esc_html_e( 'Allowed addresses', 'stringbook' ); ?></label></th>
 						<td>
-							<textarea id="stringbook-hosts" aria-describedby="stringbook-hosts-description" name="<?php echo esc_attr( Stringbook_Projects::HOSTS_OPTION ); ?>" rows="3" cols="50" class="code"><?php echo esc_textarea( implode( "\n", $hosts ) ); ?></textarea>
+							<textarea id="stringbook-hosts" aria-describedby="stringbook-hosts-description" name="<?php echo esc_attr( Projects::HOSTS_OPTION ); ?>" rows="3" cols="50" class="code"><?php echo esc_textarea( implode( "\n", $hosts ) ); ?></textarea>
 							<p class="description" id="stringbook-hosts-description"><?php esc_html_e( 'One per line: a host, such as translate.wordpress.org, or the address of a translation platform in a folder, such as translate.example.com/glotpress. You can paste any page of the platform. Projects can only be downloaded from these addresses.', 'stringbook' ); ?></p>
 						</td>
 					</tr>
@@ -571,9 +578,9 @@ class Stringbook_Admin {
 					<tr>
 						<th scope="row"><label for="stringbook-sync-frequency"><?php esc_html_e( 'Automatic updates', 'stringbook' ); ?></label></th>
 						<td>
-							<select id="stringbook-sync-frequency" aria-describedby="stringbook-sync-frequency-description" name="<?php echo esc_attr( Stringbook_Sync::FREQUENCY_OPTION ); ?>">
-								<?php foreach ( Stringbook_Sync::frequencies() as $value => $label ) : ?>
-									<option value="<?php echo esc_attr( $value ); ?>" <?php selected( Stringbook_Sync::frequency(), $value ); ?>><?php echo esc_html( $label ); ?></option>
+							<select id="stringbook-sync-frequency" aria-describedby="stringbook-sync-frequency-description" name="<?php echo esc_attr( Sync::FREQUENCY_OPTION ); ?>">
+								<?php foreach ( Sync::frequencies() as $value => $label ) : ?>
+									<option value="<?php echo esc_attr( $value ); ?>" <?php selected( Sync::frequency(), $value ); ?>><?php echo esc_html( $label ); ?></option>
 								<?php endforeach; ?>
 							</select>
 							<p class="description" id="stringbook-sync-frequency-description"><?php esc_html_e( 'How often to check for new translations. Only translations that changed since the last download are downloaded again. WordPress runs scheduled tasks when the site has visits, so times are approximate.', 'stringbook' ); ?></p>
@@ -622,7 +629,7 @@ class Stringbook_Admin {
 	 */
 	protected static function render_block_projects() {
 		?>
-				<?php $block_projects = Stringbook_Projects::get_block(); ?>
+				<?php $block_projects = Projects::get_block(); ?>
 				<?php if ( $block_projects ) : ?>
 				<div class="stringbook-section">
 					<h2><?php esc_html_e( 'Projects added from blocks', 'stringbook' ); ?></h2>
@@ -639,7 +646,7 @@ class Stringbook_Admin {
 						</thead>
 						<tbody>
 							<?php foreach ( $block_projects as $block_id => $block_project ) : ?>
-								<?php $provider = Stringbook_Projects::provider( $block_project ); ?>
+								<?php $provider = Projects::provider( $block_project ); ?>
 								<tr>
 									<td><?php echo esc_html( $block_project['label'] ); ?></td>
 									<td><code><?php echo esc_html( $block_project['path'] . ( $block_project['subprojects'] ? '/*' : '' ) ); ?></code><br /><?php echo esc_html( (string) wp_parse_url( $block_project['base_url'], PHP_URL_HOST ) ); ?></td>
@@ -673,13 +680,13 @@ class Stringbook_Admin {
 	 * @return void
 	 */
 	protected static function render_sync_status() {
-		$catalogs  = Stringbook_DB::get_catalogs();
-		$projects  = Stringbook_Projects::get_all();
-		$date_time = Stringbook_Input::to_string( get_option( 'date_format' ) ) . ' ' . Stringbook_Input::to_string( get_option( 'time_format' ) );
+		$catalogs  = Database::get_catalogs();
+		$projects  = Projects::get_all();
+		$date_time = Input::to_string( get_option( 'date_format' ) ) . ' ' . Input::to_string( get_option( 'time_format' ) );
 		?>
 		<div id="stringbook-sync-status" class="stringbook-section">
 			<h2><?php esc_html_e( 'Status', 'stringbook' ); ?></h2>
-			<p><?php echo esc_html( self::next_sync_text( Stringbook_Sync::frequency(), wp_next_scheduled( Stringbook_Sync::HOOK ), $date_time ) ); ?></p>
+			<p><?php echo esc_html( self::next_sync_text( Sync::frequency(), wp_next_scheduled( Sync::HOOK ), $date_time ) ); ?></p>
 			<?php if ( $catalogs ) : ?>
 				<table class="widefat striped">
 					<thead>
@@ -700,7 +707,7 @@ class Stringbook_Admin {
 					</tbody>
 				</table>
 			<?php endif; ?>
-			<?php self::render_last_run( Stringbook_Sync::get_log(), $date_time ); ?>
+			<?php self::render_last_run( Sync::get_log(), $date_time ); ?>
 		</div>
 		<?php
 	}
@@ -716,7 +723,7 @@ class Stringbook_Admin {
 	public static function catalog_heading( array $projects ) {
 		$labels = array();
 		foreach ( $projects as $project ) {
-			$class_name = Stringbook_Provider::class_of( $project['provider'] );
+			$class_name = Provider::class_of( $project['provider'] );
 			if ( null !== $class_name ) {
 				$labels[ $class_name::catalog_label() ] = true;
 			}
@@ -754,7 +761,7 @@ class Stringbook_Admin {
 	 * @phpstan-param Project|null $project
 	 */
 	protected static function render_status_row( $catalog, $project, $date_time ) {
-		$provider = $project ? Stringbook_Projects::provider( $project ) : null;
+		$provider = $project ? Projects::provider( $project ) : null;
 		$url      = $provider && ! is_wp_error( $provider ) ? $provider->catalog_url( $catalog->path ) : '';
 		?>
 		<tr>

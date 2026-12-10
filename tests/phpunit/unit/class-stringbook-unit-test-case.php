@@ -93,7 +93,7 @@ abstract class Stringbook_Unit_Test_Case extends TestCase {
 	}
 
 	/**
-	 * A catalog row as Stringbook_DB::get_catalogs() gives it.
+	 * A catalog row as Stringbook\Database::get_catalogs() gives it.
 	 *
 	 * @param array $fields Fields to set.
 	 * @return object
@@ -120,7 +120,7 @@ abstract class Stringbook_Unit_Test_Case extends TestCase {
 	}
 
 	/**
-	 * A project as Stringbook_Projects stores it.
+	 * A project as Stringbook\Projects stores it.
 	 *
 	 * @param array $fields Fields to set.
 	 * @return array
@@ -147,7 +147,7 @@ abstract class Stringbook_Unit_Test_Case extends TestCase {
 	 */
 	protected function allow_hosts( $hosts ) {
 		WP_Mock::userFunction( 'get_option' )
-			->with( Stringbook_Projects::HOSTS_OPTION, null )
+			->with( Stringbook\Projects::HOSTS_OPTION, null )
 			->andReturn( $hosts );
 	}
 }

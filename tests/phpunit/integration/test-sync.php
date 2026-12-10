@@ -19,7 +19,7 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 		$this->assertTrue( $log['completed'] );
 		$this->assertSame( array( 'success', 'success' ), array_column( $log['messages'], 'level' ) );
 
-		$catalogs = Stringbook_DB::get_catalogs( array( 'core' ) );
+		$catalogs = Stringbook\Database::get_catalogs( array( 'core' ) );
 		$this->assertSame( array( 'wp/dev', 'wp/dev/admin' ), array_column( $catalogs, 'path' ) );
 
 		$root = $catalogs[0];
@@ -42,7 +42,7 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 		$this->add_and_sync();
 		$this->requests = array();
 
-		$log = Stringbook_Sync::run();
+		$log = Stringbook\Sync::run();
 		$this->assertSame( array(), $log['messages'] );
 		foreach ( $this->requests as $url ) {
 			$this->assertStringNotContainsString( 'export-translations', $url );
@@ -50,7 +50,7 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 
 		// Forced: downloads again.
 		$this->requests = array();
-		Stringbook_Sync::run( true );
+		Stringbook\Sync::run( true );
 		$this->assertCount( 2, preg_grep( '/export-translations/', $this->requests ) );
 	}
 
@@ -64,11 +64,11 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 				'admin' => self::definition( array( 'path' => 'wp/dev/admin' ) ),
 			)
 		);
-		Stringbook_Sync::run( false, 'admin' );
-		$this->assertSame( array(), Stringbook_DB::get_catalogs( array( 'core' ) ) );
-		$this->assertCount( 1, Stringbook_DB::get_catalogs( array( 'admin' ) ) );
+		Stringbook\Sync::run( false, 'admin' );
+		$this->assertSame( array(), Stringbook\Database::get_catalogs( array( 'core' ) ) );
+		$this->assertCount( 1, Stringbook\Database::get_catalogs( array( 'admin' ) ) );
 
-		$log = Stringbook_Sync::run( false, 'nope' );
+		$log = Stringbook\Sync::run( false, 'nope' );
 		$this->assertSame( 'error', $log['messages'][0]['level'] );
 	}
 
@@ -78,11 +78,11 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 	public function test_removed_project() {
 		global $wpdb;
 		$this->add_and_sync();
-		Stringbook_Projects::remove_manual( 'core' );
-		Stringbook_Sync::run();
+		Stringbook\Projects::remove_manual( 'core' );
+		Stringbook\Sync::run();
 
-		$this->assertSame( array(), Stringbook_DB::get_catalogs() );
-		$this->assertSame( '0', $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Stringbook_DB::strings_table() ) ); // phpcs:ignore WordPress.DB
+		$this->assertSame( array(), Stringbook\Database::get_catalogs() );
+		$this->assertSame( '0', $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Stringbook\Database::strings_table() ) ); // phpcs:ignore WordPress.DB
 	}
 
 	/**
@@ -91,8 +91,8 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 	public function test_dropped_sub_project() {
 		$this->add_and_sync();
 		$this->answers['/api/projects/wp/dev/'] = 'wp-dev-alone.json';
-		Stringbook_Sync::run();
-		$this->assertSame( array( 'wp/dev' ), array_column( Stringbook_DB::get_catalogs( array( 'core' ) ), 'path' ) );
+		Stringbook\Sync::run();
+		$this->assertSame( array( 'wp/dev' ), array_column( Stringbook\Database::get_catalogs( array( 'core' ) ), 'path' ) );
 	}
 
 	/**
@@ -103,10 +103,10 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 		$this->answers['/projects/wp/dev/admin/pt/default/export-translations/'] = 500;
 		$this->answers['/api/projects/wp/dev/admin/']                            = 'wp-dev-admin-changed.json';
 
-		$log = Stringbook_Sync::run();
+		$log = Stringbook\Sync::run();
 		$this->assertSame( 'error', $log['messages'][0]['level'] );
 		$this->assertStringContainsString( 'HTTP 500', $log['messages'][0]['message'] );
-		$this->assertCount( 2, Stringbook_DB::get_catalogs( array( 'core' ) ) );
+		$this->assertCount( 2, Stringbook\Database::get_catalogs( array( 'core' ) ) );
 	}
 
 	/**
@@ -114,7 +114,7 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 	 */
 	public function test_missing_language() {
 		$this->add_projects( array( 'core' => self::definition( array( 'locale' => 'de' ) ) ) );
-		$log = Stringbook_Sync::run();
+		$log = Stringbook\Sync::run();
 		$this->assertSame( 'error', $log['messages'][0]['level'] );
 		$this->assertStringContainsString( 'de/default', $log['messages'][0]['message'] );
 	}
@@ -123,8 +123,8 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 	 * Test the lock stops a second sync.
 	 */
 	public function test_lock() {
-		set_transient( Stringbook_Sync::LOCK, time() );
-		$log = Stringbook_Sync::run();
+		set_transient( Stringbook\Sync::LOCK, time() );
+		$log = Stringbook\Sync::run();
 		$this->assertFalse( $log['completed'] );
 		$this->assertSame( array(), $this->requests );
 	}
@@ -134,7 +134,7 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 	 */
 	public function test_host_not_allowed() {
 		$this->add_projects( array( 'core' => self::definition( array( 'base_url' => 'https://evil.example' ) ) ) );
-		$log = Stringbook_Sync::run();
+		$log = Stringbook\Sync::run();
 		$this->assertSame( array(), $this->requests );
 		$this->assertSame( 'error', $log['messages'][0]['level'] );
 	}
@@ -143,18 +143,18 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 	 * Test changing the projects schedules a sync soon.
 	 */
 	public function test_schedule_soon() {
-		wp_clear_scheduled_hook( Stringbook_Sync::HOOK, array( false ) );
+		wp_clear_scheduled_hook( Stringbook\Sync::HOOK, array( false ) );
 		$this->add_projects( array( 'core' => self::definition() ) );
-		$this->assertNotFalse( wp_next_scheduled( Stringbook_Sync::HOOK, array( false ) ) );
+		$this->assertNotFalse( wp_next_scheduled( Stringbook\Sync::HOOK, array( false ) ) );
 	}
 
 	/**
 	 * Test the cron hook runs the sync and saves its log.
 	 */
 	public function test_scheduled_run() {
-		set_transient( Stringbook_Sync::LOCK, time() );
-		do_action( Stringbook_Sync::HOOK, false );
-		$log = Stringbook_Sync::get_log();
+		set_transient( Stringbook\Sync::LOCK, time() );
+		do_action( Stringbook\Sync::HOOK, false );
+		$log = Stringbook\Sync::get_log();
 		$this->assertFalse( $log['completed'] );
 		$this->assertSame( 'warning', $log['messages'][0]['level'] );
 	}
@@ -163,13 +163,13 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 	 * Test unschedule() removes the automatic sync and the sync soon.
 	 */
 	public function test_unschedule() {
-		Stringbook_Sync::schedule();
-		Stringbook_Sync::schedule_soon();
-		$this->assertNotFalse( wp_next_scheduled( Stringbook_Sync::HOOK ) );
-		$this->assertNotFalse( wp_next_scheduled( Stringbook_Sync::HOOK, array( false ) ) );
+		Stringbook\Sync::schedule();
+		Stringbook\Sync::schedule_soon();
+		$this->assertNotFalse( wp_next_scheduled( Stringbook\Sync::HOOK ) );
+		$this->assertNotFalse( wp_next_scheduled( Stringbook\Sync::HOOK, array( false ) ) );
 
-		Stringbook_Sync::unschedule();
-		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK ) );
-		$this->assertFalse( wp_next_scheduled( Stringbook_Sync::HOOK, array( false ) ) );
+		Stringbook\Sync::unschedule();
+		$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK ) );
+		$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK, array( false ) ) );
 	}
 }

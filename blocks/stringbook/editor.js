@@ -6,7 +6,7 @@
  * GlotPress's translation set), whether sub-projects are synced, and which of
  * them to show ("include", empty for all). When the post is saved, the server
  * turns a new definition into a synced project; see
- * Stringbook_Block_Projects.
+ * Stringbook\Block_Projects.
  *
  * @param {Object} wp The wp global.
  */
@@ -709,7 +709,7 @@
 	 * The block
 	 * ------------------------------------------------------------------- */
 
-	// Same rule as Stringbook_Block::width() on the server.
+	// Same rule as Stringbook\Block::width() on the server.
 	function validWidth( value ) {
 		return /^\d+(\.\d+)?(px|%|em|rem|vw|ch)$/.test( value || '' )
 			? value

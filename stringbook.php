@@ -15,6 +15,8 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
 defined( 'ABSPATH' ) || exit;
 
 define( 'STRINGBOOK_VERSION', '1.0.0' );
@@ -23,40 +25,40 @@ define( 'STRINGBOOK_FILE', __FILE__ );
 define( 'STRINGBOOK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'STRINGBOOK_URL', plugin_dir_url( __FILE__ ) );
 
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-input.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-db.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-provider.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-provider-glotpress.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-projects.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-block-projects.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-sync.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-rest.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-rest-editor.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-block.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-abilities.php';
-require_once STRINGBOOK_DIR . 'includes/class-stringbook-admin.php';
+require_once STRINGBOOK_DIR . 'includes/class-input.php';
+require_once STRINGBOOK_DIR . 'includes/class-database.php';
+require_once STRINGBOOK_DIR . 'includes/class-provider.php';
+require_once STRINGBOOK_DIR . 'includes/class-provider-glotpress.php';
+require_once STRINGBOOK_DIR . 'includes/class-projects.php';
+require_once STRINGBOOK_DIR . 'includes/class-block-projects.php';
+require_once STRINGBOOK_DIR . 'includes/class-sync.php';
+require_once STRINGBOOK_DIR . 'includes/class-rest.php';
+require_once STRINGBOOK_DIR . 'includes/class-rest-editor.php';
+require_once STRINGBOOK_DIR . 'includes/class-block.php';
+require_once STRINGBOOK_DIR . 'includes/class-abilities.php';
+require_once STRINGBOOK_DIR . 'includes/class-admin.php';
 
 if ( is_admin() ) {
-	Stringbook_Admin::init();
+	Admin::init();
 }
 // The settings page's actions run through the REST API, which is not is_admin().
-add_action( 'rest_api_init', array( 'Stringbook_Admin', 'register_routes' ) );
+add_action( 'rest_api_init', array( Admin::class, 'register_routes' ) );
 
-Stringbook_DB::init();
-Stringbook_Sync::init();
-Stringbook_Block_Projects::init();
-Stringbook_REST::init();
-Stringbook_REST_Editor::init();
-Stringbook_Block::init();
-Stringbook_Abilities::init();
+Database::init();
+Sync::init();
+Block_Projects::init();
+REST::init();
+REST_Editor::init();
+Block::init();
+Abilities::init();
 
-register_activation_hook( __FILE__, array( 'Stringbook_Plugin', 'activate' ) );
-register_deactivation_hook( __FILE__, array( 'Stringbook_Plugin', 'deactivate' ) );
+register_activation_hook( __FILE__, array( Plugin::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( Plugin::class, 'deactivate' ) );
 
 /**
  * Activation and deactivation.
  */
-class Stringbook_Plugin {
+class Plugin {
 
 	/**
 	 * Creates the tables and schedules the daily sync.
@@ -64,8 +66,8 @@ class Stringbook_Plugin {
 	 * @return void
 	 */
 	public static function activate() {
-		Stringbook_DB::install();
-		Stringbook_Sync::schedule();
+		Database::install();
+		Sync::schedule();
 	}
 
 	/**
@@ -74,6 +76,6 @@ class Stringbook_Plugin {
 	 * @return void
 	 */
 	public static function deactivate() {
-		Stringbook_Sync::unschedule();
+		Sync::unschedule();
 	}
 }

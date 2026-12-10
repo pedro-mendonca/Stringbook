@@ -54,7 +54,7 @@ The plugin, its options, REST API and abilities use the same words:
   For example `wp/dev` in `pt/default` on translate.wordpress.org.
 * **Catalog:** one set of translations downloaded as a PO file. A project gives one catalog, or one per
   sub-project. Each string belongs to one catalog.
-* **Provider:** a translation platform, a PHP class extending `Stringbook_Provider`. GlotPress
+* **Provider:** a translation platform, a PHP class extending `Stringbook\Provider`. GlotPress
   is built in; others can be added with a filter.
 
 ## Styling
@@ -148,7 +148,7 @@ need. The CSS uses native nesting and `color-mix()`, with no build step.
 #### `stringbook_providers`
 
 The translation platforms the plugin can download from: names of classes extending
-`Stringbook_Provider`, keyed by provider id. GlotPress (`glotpress`) is built in.
+`Stringbook\Provider`, keyed by provider id. GlotPress (`glotpress`) is built in.
 
 ```php
 add_filter(
@@ -236,13 +236,13 @@ Settings › Stringbook › Synchronisation (`hourly`, `twicedaily`, `daily`, `w
 for none). To run a sync from code or WP-CLI:
 
 ```php
-$log = Stringbook_Sync::run();        // Downloads what changed.
-$log = Stringbook_Sync::run( true );  // Downloads everything again.
-$log = Stringbook_Sync::run( true, 'core' ); // One project, by id.
+$log = Stringbook\Sync::run();        // Downloads what changed.
+$log = Stringbook\Sync::run( true );  // Downloads everything again.
+$log = Stringbook\Sync::run( true, 'core' ); // One project, by id.
 ```
 
 ```bash
-wp eval 'print_r( Stringbook_Sync::run() );'
+wp eval 'print_r( Stringbook\Sync::run() );'
 ```
 
 ## REST API
@@ -342,12 +342,12 @@ $result = wp_get_ability( 'stringbook/search-strings' )->execute(
 
 ## Adding a translation platform
 
-Extend `Stringbook_Provider` and register the class with the `stringbook_providers`
+Extend `Stringbook\Provider` and register the class with the `stringbook_providers`
 filter. An instance works on one project: `$this->project` holds its `base_url`, `path`, `locale`,
 `options` and `subprojects`.
 
 ```php
-class My_Platform_Provider extends Stringbook_Provider {
+class My_Platform_Provider extends \Stringbook\Provider {
 
 	const ID = 'my-platform';
 
@@ -386,10 +386,10 @@ class My_Platform_Provider extends Stringbook_Provider {
 }
 ```
 
-Use `wp_safe_remote_get()` with `Stringbook_Provider::user_agent()` and response size limits.
+Use `wp_safe_remote_get()` with `Stringbook\Provider::user_agent()` and response size limits.
 The plugin checks the allowed addresses before it asks a provider for anything. See
-`includes/class-stringbook-provider-glotpress.php` for a full example, and
-`includes/class-stringbook-provider.php` for every method.
+`includes/class-provider-glotpress.php` for a full example, and
+`includes/class-provider.php` for every method.
 
 ## Data
 

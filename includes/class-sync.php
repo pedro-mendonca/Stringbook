@@ -5,20 +5,25 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use PO;
+use WP_Error;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Downloads each catalog's PO file and replaces its strings, but only when
  * the platform reports a change since the last sync.
  *
- * @phpstan-import-type Catalog_Row from Stringbook_DB
- * @phpstan-import-type Project from Stringbook_Projects
- * @phpstan-import-type Catalog_Info from Stringbook_Provider
- * @phpstan-import-type Po_Row from Stringbook_DB
+ * @phpstan-import-type Catalog_Row from Database
+ * @phpstan-import-type Project from Projects
+ * @phpstan-import-type Catalog_Info from Provider
+ * @phpstan-import-type Po_Row from Database
  * @phpstan-type Log_Message array{level: string, message: string}
  * @phpstan-type Sync_Log array{time: int, completed: bool, messages: list<Log_Message>}
  */
-class Stringbook_Sync {
+class Sync {
 
 	const HOOK       = 'stringbook_sync';
 	const LOCK       = 'stringbook_sync_lock';
@@ -44,10 +49,10 @@ class Stringbook_Sync {
 	 */
 	public static function init() {
 		add_action( self::HOOK, array( __CLASS__, 'scheduled_run' ) );
-		add_action( 'update_option_' . Stringbook_Projects::OPTION, array( __CLASS__, 'manual_projects_updated' ), 10, 2 );
-		add_action( 'update_option_' . Stringbook_Projects::BLOCK_OPTION, array( __CLASS__, 'block_projects_updated' ), 10, 2 );
-		add_action( 'add_option_' . Stringbook_Projects::OPTION, array( __CLASS__, 'schedule_soon' ) );
-		add_action( 'add_option_' . Stringbook_Projects::BLOCK_OPTION, array( __CLASS__, 'schedule_soon' ) );
+		add_action( 'update_option_' . Projects::OPTION, array( __CLASS__, 'manual_projects_updated' ), 10, 2 );
+		add_action( 'update_option_' . Projects::BLOCK_OPTION, array( __CLASS__, 'block_projects_updated' ), 10, 2 );
+		add_action( 'add_option_' . Projects::OPTION, array( __CLASS__, 'schedule_soon' ) );
+		add_action( 'add_option_' . Projects::BLOCK_OPTION, array( __CLASS__, 'schedule_soon' ) );
 		add_action( 'update_option_' . self::FREQUENCY_OPTION, array( __CLASS__, 'reschedule' ) );
 		// Restores the event if it went missing (a symlinked or copied plugin is never activated).
 		add_action( 'admin_init', array( __CLASS__, 'schedule' ) );
@@ -76,7 +81,7 @@ class Stringbook_Sync {
 	 * @return string A key of frequencies().
 	 */
 	public static function frequency() {
-		$frequency = Stringbook_Input::to_string( get_option( self::FREQUENCY_OPTION, 'daily' ) );
+		$frequency = Input::to_string( get_option( self::FREQUENCY_OPTION, 'daily' ) );
 		return isset( self::frequencies()[ $frequency ] ) ? $frequency : 'daily';
 	}
 
@@ -110,19 +115,19 @@ class Stringbook_Sync {
 	 */
 	public static function manual_projects_updated( $old_value, $value ) {
 		// Blocks keep showing projects just removed from the settings page.
-		$kept    = array_map( array( 'Stringbook_Projects', 'key' ), Stringbook_Projects::typed_list( $value ) );
+		$kept    = array_map( array( Projects::class, 'key' ), Projects::typed_list( $value ) );
 		$removed = array();
-		foreach ( Stringbook_Projects::typed_list( $old_value ) as $project ) {
-			$key = Stringbook_Projects::key( $project );
+		foreach ( Projects::typed_list( $old_value ) as $project ) {
+			$key = Projects::key( $project );
 			if ( ! in_array( $key, $kept, true ) ) {
 				$removed[] = $key;
 			}
 		}
-		Stringbook_Block_Projects::rebuild_usage( $removed );
-		$block = Stringbook_Projects::get_block();
+		Block_Projects::rebuild_usage( $removed );
+		$block = Projects::get_block();
 		self::projects_updated(
-			Stringbook_Projects::merge( Stringbook_Projects::typed_list( $old_value ), $block ),
-			Stringbook_Projects::merge( Stringbook_Projects::typed_list( $value ), $block )
+			Projects::merge( Projects::typed_list( $old_value ), $block ),
+			Projects::merge( Projects::typed_list( $value ), $block )
 		);
 	}
 
@@ -134,10 +139,10 @@ class Stringbook_Sync {
 	 * @return void
 	 */
 	public static function block_projects_updated( $old_value, $value ) {
-		$manual = Stringbook_Projects::get_manual();
+		$manual = Projects::get_manual();
 		self::projects_updated(
-			Stringbook_Projects::merge( $manual, Stringbook_Projects::typed_list( $old_value ) ),
-			Stringbook_Projects::merge( $manual, Stringbook_Projects::typed_list( $value ) )
+			Projects::merge( $manual, Projects::typed_list( $old_value ) ),
+			Projects::merge( $manual, Projects::typed_list( $value ) )
 		);
 	}
 
@@ -158,12 +163,12 @@ class Stringbook_Sync {
 	 */
 	protected static function projects_updated( array $old_all, array $new_all ) {
 		$stale = array();
-		foreach ( Stringbook_DB::get_catalogs() as $catalog ) {
+		foreach ( Database::get_catalogs() as $catalog ) {
 			if ( self::changed( $catalog->project_id, $old_all, $new_all ) ) {
 				$stale[] = $catalog->id;
 			}
 		}
-		Stringbook_DB::delete_catalogs( $stale );
+		Database::delete_catalogs( $stale );
 
 		foreach ( array_keys( $new_all ) as $id ) {
 			if ( self::changed( $id, $old_all, $new_all ) ) {
@@ -184,7 +189,7 @@ class Stringbook_Sync {
 	 * @phpstan-param array<Project> $new_all
 	 */
 	public static function changed( $id, array $old_all, array $new_all ) {
-		return ! isset( $new_all[ $id ], $old_all[ $id ] ) || Stringbook_Projects::key( $old_all[ $id ] ) !== Stringbook_Projects::key( $new_all[ $id ] );
+		return ! isset( $new_all[ $id ], $old_all[ $id ] ) || Projects::key( $old_all[ $id ] ) !== Projects::key( $new_all[ $id ] );
 	}
 
 	/**
@@ -275,17 +280,17 @@ class Stringbook_Sync {
 		}
 		require_once ABSPATH . WPINC . '/pomo/po.php';
 
-		Stringbook_Block_Projects::rebuild_usage();
-		$projects = Stringbook_Projects::get_all();
+		Block_Projects::rebuild_usage();
+		$projects = Projects::get_all();
 
 		// Drop the catalogs of projects that were removed.
 		$orphans = array();
-		foreach ( Stringbook_DB::get_catalogs() as $catalog ) {
+		foreach ( Database::get_catalogs() as $catalog ) {
 			if ( ! isset( $projects[ $catalog->project_id ] ) ) {
 				$orphans[] = $catalog->id;
 			}
 		}
-		Stringbook_DB::delete_catalogs( $orphans );
+		Database::delete_catalogs( $orphans );
 
 		try {
 			foreach ( $projects as $id => $project ) {
@@ -319,11 +324,11 @@ class Stringbook_Sync {
 			return;
 		}
 
-		$fingerprint = Stringbook_Projects::fingerprint( $project );
+		$fingerprint = Projects::fingerprint( $project );
 		$keep        = array();
 
 		foreach ( $catalogs as $catalog ) {
-			$stored = Stringbook_DB::get_catalog( $id, $catalog['path'] );
+			$stored = Database::get_catalog( $id, $catalog['path'] );
 			if ( $stored ) {
 				$keep[] = (int) $stored->id;
 			}
@@ -331,7 +336,7 @@ class Stringbook_Sync {
 			// The progress changes without new translations (new originals,
 			// rejected strings), so it is saved on every run.
 			if ( $stored && '' !== $catalog['language'] ) {
-				Stringbook_DB::upsert_catalog( $id, $catalog['path'], self::progress( $catalog ) );
+				Database::upsert_catalog( $id, $catalog['path'], self::progress( $catalog ) );
 			}
 
 			$unchanged = ! $force && '' !== $catalog['last_modified'] && self::is_current( $stored, $fingerprint, $catalog['last_modified'] );
@@ -352,17 +357,17 @@ class Stringbook_Sync {
 	 * The provider to download a project with.
 	 *
 	 * @param array $project Project.
-	 * @return Stringbook_Provider|WP_Error An error when the address
+	 * @return Provider|WP_Error An error when the address
 	 *                                              was removed from the
 	 *                                              allowed addresses after
 	 *                                              the project was added.
 	 * @phpstan-param Project $project
 	 */
 	protected static function provider_of( array $project ) {
-		if ( ! Stringbook_Projects::is_allowed_url( $project['base_url'] ) ) {
+		if ( ! Projects::is_allowed_url( $project['base_url'] ) ) {
 			return new WP_Error( 'stringbook_host', __( 'the address is not in the allowed addresses list.', 'stringbook' ) );
 		}
-		return Stringbook_Projects::provider( $project );
+		return Projects::provider( $project );
 	}
 
 	/**
@@ -374,30 +379,30 @@ class Stringbook_Sync {
 	 */
 	protected static function drop_unlisted( $id, array $keep ) {
 		$gone = array();
-		foreach ( Stringbook_DB::get_catalogs( array( $id ) ) as $catalog ) {
+		foreach ( Database::get_catalogs( array( $id ) ) as $catalog ) {
 			if ( ! in_array( (int) $catalog->id, $keep, true ) ) {
 				$gone[] = $catalog->id;
 			}
 		}
-		Stringbook_DB::delete_catalogs( $gone );
+		Database::delete_catalogs( $gone );
 	}
 
 	/**
 	 * Downloads one catalog and replaces its strings.
 	 *
-	 * @param Stringbook_Provider $provider    Provider of the project.
-	 * @param string              $id          Project id.
-	 * @param array               $project     Project.
-	 * @param array               $catalog     Catalog from resolve_catalogs().
-	 * @param object|null         $stored      Stored catalog.
-	 * @param string              $fingerprint Project fingerprint.
-	 * @param bool                $force       Rewrite even if the file is unchanged.
+	 * @param Provider    $provider    Provider of the project.
+	 * @param string      $id          Project id.
+	 * @param array       $project     Project.
+	 * @param array       $catalog     Catalog from resolve_catalogs().
+	 * @param object|null $stored      Stored catalog.
+	 * @param string      $fingerprint Project fingerprint.
+	 * @param bool        $force       Rewrite even if the file is unchanged.
 	 * @return int Catalog id, or 0 on failure.
 	 * @phpstan-param Catalog_Row|null $stored
 	 * @phpstan-param Project $project
 	 * @phpstan-param Catalog_Info $catalog
 	 */
-	protected static function sync_catalog( Stringbook_Provider $provider, $id, array $project, array $catalog, $stored, $fingerprint, $force ) {
+	protected static function sync_catalog( Provider $provider, $id, array $project, array $catalog, $stored, $fingerprint, $force ) {
 		$label = $project['label'] . ' › ' . $catalog['path'];
 		$file  = $provider->download_po( $catalog['path'] );
 		if ( is_wp_error( $file ) ) {
@@ -419,7 +424,7 @@ class Stringbook_Sync {
 		}
 
 		$rows       = self::rows_from_po( $po );
-		$catalog_id = Stringbook_DB::upsert_catalog(
+		$catalog_id = Database::upsert_catalog(
 			$id,
 			$catalog['path'],
 			array(
@@ -433,13 +438,13 @@ class Stringbook_Sync {
 			)
 		);
 
-		$result = Stringbook_DB::replace_strings( $catalog_id, $rows );
+		$result = Database::replace_strings( $catalog_id, $rows );
 		if ( is_wp_error( $result ) ) {
 			self::log( 'error', $label . ': ' . $result->get_error_message() );
 			return $catalog_id;
 		}
 
-		Stringbook_DB::upsert_catalog(
+		Database::upsert_catalog(
 			$id,
 			$catalog['path'],
 			array(
@@ -556,7 +561,7 @@ class Stringbook_Sync {
 			// Cached by WordPress for a few hours; empty when it cannot connect.
 			$translations = wp_get_available_translations();
 		}
-		$name = Stringbook_Input::to_string( $translations[ $wp_locale ]['native_name'] ?? '' );
+		$name = Input::to_string( $translations[ $wp_locale ]['native_name'] ?? '' );
 		if ( '' === $name && 'en_US' === $wp_locale ) {
 			$name = 'English (United States)';
 		}
@@ -580,17 +585,17 @@ class Stringbook_Sync {
 	public static function rows_from_po( PO $po ) {
 		$rows = array();
 		foreach ( $po->entries as $entry ) {
-			$translations = array_map( array( 'Stringbook_Input', 'to_string' ), array_values( (array) $entry->translations ) );
+			$translations = array_map( array( Input::class, 'to_string' ), array_values( (array) $entry->translations ) );
 			if ( '' === $entry->singular || '' === implode( '', $translations ) ) {
 				continue;
 			}
 			$rows[] = array(
-				'context'      => null !== $entry->context ? Stringbook_Input::to_string( $entry->context ) : null,
-				'singular'     => Stringbook_Input::to_string( $entry->singular ),
-				'plural'       => $entry->is_plural && null !== $entry->plural ? Stringbook_Input::to_string( $entry->plural ) : null,
+				'context'      => null !== $entry->context ? Input::to_string( $entry->context ) : null,
+				'singular'     => Input::to_string( $entry->singular ),
+				'plural'       => $entry->is_plural && null !== $entry->plural ? Input::to_string( $entry->plural ) : null,
 				'translations' => $translations,
-				'comments'     => '' !== trim( Stringbook_Input::to_string( $entry->extracted_comments ) ) ? trim( Stringbook_Input::to_string( $entry->extracted_comments ) ) : null,
-				'refs'         => $entry->references ? implode( "\n", array_map( array( 'Stringbook_Input', 'to_string' ), (array) $entry->references ) ) : null,
+				'comments'     => '' !== trim( Input::to_string( $entry->extracted_comments ) ) ? trim( Input::to_string( $entry->extracted_comments ) ) : null,
+				'refs'         => $entry->references ? implode( "\n", array_map( array( Input::class, 'to_string' ), (array) $entry->references ) ) : null,
 			);
 		}
 		return $rows;
@@ -610,13 +615,13 @@ class Stringbook_Sync {
 		foreach ( is_array( $log['messages'] ?? null ) ? $log['messages'] : array() as $message ) {
 			if ( is_array( $message ) ) {
 				$messages[] = array(
-					'level'   => Stringbook_Input::to_string( $message['level'] ?? '' ),
-					'message' => Stringbook_Input::to_string( $message['message'] ?? '' ),
+					'level'   => Input::to_string( $message['level'] ?? '' ),
+					'message' => Input::to_string( $message['message'] ?? '' ),
 				);
 			}
 		}
 		return array(
-			'time'      => (int) Stringbook_Input::to_string( $log['time'] ?? 0 ),
+			'time'      => (int) Input::to_string( $log['time'] ?? 0 ),
 			'completed' => ! empty( $log['completed'] ),
 			'messages'  => $messages,
 		);

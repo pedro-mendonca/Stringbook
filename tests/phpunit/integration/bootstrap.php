@@ -44,9 +44,9 @@ require "{$stringbook_tests_dir}/includes/bootstrap.php";
 
 // The plugin's tables, created once and emptied: the tests run in transactions.
 global $wpdb;
-Stringbook_Plugin::activate();
-$wpdb->query( 'DELETE FROM ' . Stringbook_DB::strings_table() ); // phpcs:ignore WordPress.DB
-$wpdb->query( 'DELETE FROM ' . Stringbook_DB::catalogs_table() ); // phpcs:ignore WordPress.DB
+Stringbook\Plugin::activate();
+$wpdb->query( 'DELETE FROM ' . Stringbook\Database::strings_table() ); // phpcs:ignore WordPress.DB
+$wpdb->query( 'DELETE FROM ' . Stringbook\Database::catalogs_table() ); // phpcs:ignore WordPress.DB
 
 // Load the base test case.
 require __DIR__ . '/class-stringbook-testcase.php';

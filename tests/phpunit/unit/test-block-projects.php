@@ -1,12 +1,12 @@
 <?php
 /**
- * Tests for Stringbook_Block_Projects: which posts use which project.
+ * Tests for Stringbook\Block_Projects: which posts use which project.
  *
  * @package Stringbook
  */
 
 /**
- * Stringbook_Block_Projects tests.
+ * Stringbook\Block_Projects tests.
  */
 class Test_Stringbook_Block_Projects extends Stringbook_Unit_Test_Case {
 
@@ -17,23 +17,23 @@ class Test_Stringbook_Block_Projects extends Stringbook_Unit_Test_Case {
 		$manual  = array( 'core' => self::project() );
 		$theme   = self::project( array( 'path' => 'wp-themes/twentytwentyfive' ) );
 		$changed = false;
-		$block   = Stringbook_Block_Projects::adopt(
+		$block   = Stringbook\Block_Projects::adopt(
 			array(),
 			array(
-				Stringbook_Projects::key( self::project() ) => self::project() + array( 'include' => array() ),
-				Stringbook_Projects::key( $theme ) => $theme + array( 'include' => array( 'x' ) ),
+				Stringbook\Projects::key( self::project() ) => self::project() + array( 'include' => array() ),
+				Stringbook\Projects::key( $theme ) => $theme + array( 'include' => array( 'x' ) ),
 			),
 			$manual,
 			$changed
 		);
 		$this->assertTrue( $changed );
-		$this->assertSame( array( Stringbook_Block_Projects::block_id( Stringbook_Projects::key( $theme ) ) ), array_keys( $block ) );
+		$this->assertSame( array( Stringbook\Block_Projects::block_id( Stringbook\Projects::key( $theme ) ) ), array_keys( $block ) );
 		$added = reset( $block );
 		$this->assertArrayNotHasKey( 'include', $added );
 		$this->assertSame( array(), $added['used_in'] );
 
 		$changed = false;
-		Stringbook_Block_Projects::adopt( $block, array( Stringbook_Projects::key( $theme ) => $theme ), $manual, $changed );
+		Stringbook\Block_Projects::adopt( $block, array( Stringbook\Projects::key( $theme ) => $theme ), $manual, $changed );
 		$this->assertFalse( $changed );
 	}
 
@@ -42,17 +42,17 @@ class Test_Stringbook_Block_Projects extends Stringbook_Unit_Test_Case {
 	 */
 	public function test_apply_usage() {
 		$project = self::project( array( 'used_in' => array( 3, 1 ) ) );
-		$key     = Stringbook_Projects::key( $project );
+		$key     = Stringbook\Projects::key( $project );
 		$changed = false;
-		$block   = Stringbook_Block_Projects::apply_usage( array( 'b' => $project ), array( $key => array( 1, 3, 3 ) ), $changed );
+		$block   = Stringbook\Block_Projects::apply_usage( array( 'b' => $project ), array( $key => array( 1, 3, 3 ) ), $changed );
 		$this->assertFalse( $changed );
 
-		$block = Stringbook_Block_Projects::apply_usage( $block, array( $key => array( 5 ) ), $changed );
+		$block = Stringbook\Block_Projects::apply_usage( $block, array( $key => array( 5 ) ), $changed );
 		$this->assertTrue( $changed );
 		$this->assertSame( array( 5 ), $block['b']['used_in'] );
 
 		$changed = false;
-		$block   = Stringbook_Block_Projects::apply_usage( $block, array(), $changed );
+		$block   = Stringbook\Block_Projects::apply_usage( $block, array(), $changed );
 		$this->assertTrue( $changed );
 		$this->assertSame( array(), $block['b']['used_in'] );
 	}
@@ -62,7 +62,7 @@ class Test_Stringbook_Block_Projects extends Stringbook_Unit_Test_Case {
 	 */
 	public function test_forget_post() {
 		$changed = false;
-		$block   = Stringbook_Block_Projects::forget_post(
+		$block   = Stringbook\Block_Projects::forget_post(
 			array(
 				'a' => array( 'used_in' => array( '2', 3 ) ),
 				'b' => array( 'used_in' => array( 4 ) ),
@@ -72,16 +72,16 @@ class Test_Stringbook_Block_Projects extends Stringbook_Unit_Test_Case {
 		);
 		$this->assertTrue( $changed );
 		$this->assertSame( array( 3 ), $block['a']['used_in'] );
-		$this->assertSame( array( 4 ), Stringbook_Block_Projects::used_in( $block['b'] ) );
-		$this->assertSame( array(), Stringbook_Block_Projects::used_in( array() ) );
+		$this->assertSame( array( 4 ), Stringbook\Block_Projects::used_in( $block['b'] ) );
+		$this->assertSame( array(), Stringbook\Block_Projects::used_in( array() ) );
 	}
 
 	/**
 	 * Test block_id() and new_project().
 	 */
 	public function test_ids_and_new_project() {
-		$this->assertSame( 'blk_0123456789ab', Stringbook_Block_Projects::block_id( '0123456789abcdef' ) );
-		$project = Stringbook_Block_Projects::new_project( self::project( array( 'include' => array( 'wp/dev' ) ) ) );
+		$this->assertSame( 'blk_0123456789ab', Stringbook\Block_Projects::block_id( '0123456789abcdef' ) );
+		$project = Stringbook\Block_Projects::new_project( self::project( array( 'include' => array( 'wp/dev' ) ) ) );
 		$this->assertArrayNotHasKey( 'include', $project );
 		$this->assertSame( array(), $project['used_in'] );
 		$this->assertIsInt( $project['added'] );
@@ -92,7 +92,7 @@ class Test_Stringbook_Block_Projects extends Stringbook_Unit_Test_Case {
 	 */
 	public function test_definitions_in() {
 		$this->allow_hosts( null );
-		$this->assertSame( array(), Stringbook_Block_Projects::definitions_in( '<p>No block</p>' ) );
+		$this->assertSame( array(), Stringbook\Block_Projects::definitions_in( '<p>No block</p>' ) );
 
 		$definition = array(
 			'path'   => 'wp/dev',
@@ -105,7 +105,7 @@ class Test_Stringbook_Block_Projects extends Stringbook_Unit_Test_Case {
 					'attrs'       => array(),
 					'innerBlocks' => array(
 						array(
-							'blockName'   => Stringbook_Block::NAME,
+							'blockName'   => Stringbook\Block::NAME,
 							'attrs'       => array( 'projects' => array( $definition, array( 'path' => '' ) ) ),
 							'innerBlocks' => array(),
 						),
@@ -113,9 +113,9 @@ class Test_Stringbook_Block_Projects extends Stringbook_Unit_Test_Case {
 				),
 			)
 		);
-		$found = Stringbook_Block_Projects::definitions_in( '<!-- wp:' . Stringbook_Block::NAME . ' /-->' );
+		$found = Stringbook\Block_Projects::definitions_in( '<!-- wp:' . Stringbook\Block::NAME . ' /-->' );
 		$this->assertCount( 1, $found );
 		$this->assertSame( 'wp/dev', reset( $found )['path'] );
-		$this->assertSame( Stringbook_Projects::key( reset( $found ) ), key( $found ) );
+		$this->assertSame( Stringbook\Projects::key( reset( $found ) ), key( $found ) );
 	}
 }

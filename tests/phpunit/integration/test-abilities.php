@@ -37,7 +37,7 @@ class Test_Stringbook_Abilities_Integration extends Stringbook_TestCase {
 	 * Test every ability is registered.
 	 */
 	public function test_registered() {
-		foreach ( array_keys( Stringbook_Abilities::abilities() ) as $name ) {
+		foreach ( array_keys( Stringbook\Abilities::abilities() ) as $name ) {
 			$this->assertInstanceOf( 'WP_Ability', wp_get_ability( 'stringbook/' . $name ) );
 		}
 	}
@@ -118,6 +118,6 @@ class Test_Stringbook_Abilities_Integration extends Stringbook_TestCase {
 				)
 			)
 		);
-		$this->assertSame( array(), Stringbook_Projects::get_manual() );
+		$this->assertSame( array(), Stringbook\Projects::get_manual() );
 	}
 }

@@ -6,6 +6,13 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -20,10 +27,10 @@ defined( 'ABSPATH' ) || exit;
  * Each takes the provider (default: GlotPress) and the install's address
  * (default: the provider's best-known one); the provider does the work.
  *
- * @phpstan-import-type Project from Stringbook_Projects
- * @phpstan-import-type Catalog_Info from Stringbook_Provider
+ * @phpstan-import-type Project from Projects
+ * @phpstan-import-type Catalog_Info from Provider
  */
-class Stringbook_REST_Editor {
+class REST_Editor {
 
 	/**
 	 * How long the sub-project trees are cached.
@@ -69,7 +76,7 @@ class Stringbook_REST_Editor {
 		);
 
 		register_rest_route(
-			Stringbook_REST::NAMESPACE_V1,
+			REST::NAMESPACE_V1,
 			'/editor/projects',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -78,7 +85,7 @@ class Stringbook_REST_Editor {
 			)
 		);
 		register_rest_route(
-			Stringbook_REST::NAMESPACE_V1,
+			REST::NAMESPACE_V1,
 			'/editor/search',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -95,7 +102,7 @@ class Stringbook_REST_Editor {
 			)
 		);
 		register_rest_route(
-			Stringbook_REST::NAMESPACE_V1,
+			REST::NAMESPACE_V1,
 			'/editor/languages',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -105,7 +112,7 @@ class Stringbook_REST_Editor {
 			)
 		);
 		register_rest_route(
-			Stringbook_REST::NAMESPACE_V1,
+			REST::NAMESPACE_V1,
 			'/editor/tree',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -137,17 +144,17 @@ class Stringbook_REST_Editor {
 	 */
 	public static function get_projects() {
 		$catalogs = array();
-		foreach ( Stringbook_DB::get_catalogs() as $catalog ) {
+		foreach ( Database::get_catalogs() as $catalog ) {
 			$catalogs[ $catalog->project_id ][] = array(
 				'path'    => $catalog->path,
 				'name'    => $catalog->name,
 				'strings' => (int) $catalog->string_count,
-				'percent' => Stringbook_Block::percent_translated( array( $catalog ) ),
+				'percent' => Block::percent_translated( array( $catalog ) ),
 			);
 		}
 
 		$projects = array();
-		foreach ( Stringbook_Projects::get_all() as $id => $project ) {
+		foreach ( Projects::get_all() as $id => $project ) {
 			$list       = isset( $catalogs[ $id ] ) ? $catalogs[ $id ] : array();
 			$projects[] = array(
 				'id'          => $id,
@@ -166,8 +173,8 @@ class Stringbook_REST_Editor {
 
 		return rest_ensure_response(
 			array(
-				'canAdd'     => Stringbook_Block_Projects::current_user_can_add(),
-				'hosts'      => Stringbook_Projects::allowed_hosts(),
+				'canAdd'     => Block_Projects::current_user_can_add(),
+				'hosts'      => Projects::allowed_hosts(),
 				'providers'  => self::providers(),
 				'siteLocale' => get_locale(),
 				'projects'   => $projects,
@@ -182,7 +189,7 @@ class Stringbook_REST_Editor {
 	 */
 	public static function providers() {
 		$list = array();
-		foreach ( Stringbook_Provider::providers() as $id => $class_name ) {
+		foreach ( Provider::providers() as $id => $class_name ) {
 			$list[] = array(
 				'id'      => $id,
 				'name'    => $class_name::name(),
@@ -205,7 +212,7 @@ class Stringbook_REST_Editor {
 		if ( is_wp_error( $provider ) ) {
 			return $provider;
 		}
-		$query = trim( sanitize_text_field( Stringbook_Input::to_string( $request['q'] ) ) );
+		$query = trim( sanitize_text_field( Input::to_string( $request['q'] ) ) );
 		$local = self::search_local( $provider, $query );
 		$found = $provider->search( $query );
 
@@ -229,15 +236,15 @@ class Stringbook_REST_Editor {
 	 * Projects on the site already that match: one result per project, with
 	 * its language.
 	 *
-	 * @param Stringbook_Provider $provider Provider and install searched.
-	 * @param string              $query    Search.
+	 * @param Provider $provider Provider and install searched.
+	 * @param string   $query    Search.
 	 * @return array[]
 	 * @phpstan-return list<array{path: string, name: string, type: string, local: string, locale: string, options: object, subprojects: bool}>
 	 */
-	protected static function search_local( Stringbook_Provider $provider, $query ) {
+	protected static function search_local( Provider $provider, $query ) {
 		$local = array();
-		foreach ( Stringbook_Projects::get_all() as $id => $project ) {
-			if ( ! $provider->is_install_of( $project ) || ! ( Stringbook_Provider::matches( $project['label'], $query ) || Stringbook_Provider::matches( $project['path'], $query ) ) ) {
+		foreach ( Projects::get_all() as $id => $project ) {
+			if ( ! $provider->is_install_of( $project ) || ! ( Provider::matches( $project['label'], $query ) || Provider::matches( $project['path'], $query ) ) ) {
 				continue;
 			}
 			$local[] = array(
@@ -288,7 +295,7 @@ class Stringbook_REST_Editor {
 			return rest_ensure_response( $cached );
 		}
 
-		$provider = Stringbook_Projects::provider( $project );
+		$provider = Projects::provider( $project );
 		$catalogs = is_wp_error( $provider ) ? $provider : $provider->resolve_catalogs();
 		if ( is_wp_error( $catalogs ) ) {
 			return new WP_Error( $catalogs->get_error_code(), $catalogs->get_error_message(), array( 'status' => 404 ) );
@@ -310,7 +317,7 @@ class Stringbook_REST_Editor {
 		return array(
 			'path'    => $catalog['path'],
 			'name'    => '' !== $catalog['name'] ? html_entity_decode( $catalog['name'], ENT_QUOTES, 'UTF-8' ) : $catalog['path'],
-			'percent' => Stringbook_Block::percent_translated(
+			'percent' => Block::percent_translated(
 				array(
 					(object) array(
 						'translated_count' => $catalog['translated_count'],
@@ -327,11 +334,11 @@ class Stringbook_REST_Editor {
 	 * The provider a request names, on an allowed install.
 	 *
 	 * @param WP_REST_Request $request Request with provider and base.
-	 * @return Stringbook_Provider|WP_Error
+	 * @return Provider|WP_Error
 	 */
 	protected static function provider( WP_REST_Request $request ) {
 		$project = self::request_project( $request, '' );
-		return is_wp_error( $project ) ? $project : Stringbook_Projects::provider( $project );
+		return is_wp_error( $project ) ? $project : Projects::provider( $project );
 	}
 
 	/**
@@ -343,13 +350,13 @@ class Stringbook_REST_Editor {
 	 * @phpstan-return Project|WP_Error
 	 */
 	protected static function request_project( WP_REST_Request $request, $path ) {
-		$project = Stringbook_Projects::clean(
+		$project = Projects::clean(
 			array(
-				'provider'    => Stringbook_Input::to_string( $request['provider'] ),
-				'base_url'    => Stringbook_Input::to_string( $request['base'] ),
+				'provider'    => Input::to_string( $request['provider'] ),
+				'base_url'    => Input::to_string( $request['base'] ),
 				// clean() needs a path; the searches have none.
 				'path'        => '' !== $path ? $path : '-',
-				'locale'      => Stringbook_Input::to_string( $request['locale'] ),
+				'locale'      => Input::to_string( $request['locale'] ),
 				'options'     => is_array( $request['options'] ) ? $request['options'] : array(),
 				'subprojects' => true,
 			)
@@ -357,7 +364,7 @@ class Stringbook_REST_Editor {
 		if ( null === $project ) {
 			return new WP_Error( 'stringbook_provider', __( 'Unknown translation platform.', 'stringbook' ), array( 'status' => 400 ) );
 		}
-		if ( ! Stringbook_Projects::is_allowed_url( $project['base_url'] ) ) {
+		if ( ! Projects::is_allowed_url( $project['base_url'] ) ) {
 			return new WP_Error( 'stringbook_host', __( 'This address is not allowed. An administrator can add it in Settings › Stringbook › Advanced.', 'stringbook' ), array( 'status' => 400 ) );
 		}
 		$project['path'] = $path;
@@ -371,8 +378,8 @@ class Stringbook_REST_Editor {
 	 * @return string|WP_Error
 	 */
 	protected static function check_path( $path ) {
-		$path = strtolower( trim( Stringbook_Input::to_string( $path ), '/ ' ) );
-		if ( ! Stringbook_Projects::is_valid_path( $path ) ) {
+		$path = strtolower( trim( Input::to_string( $path ), '/ ' ) );
+		if ( ! Projects::is_valid_path( $path ) ) {
 			return new WP_Error( 'stringbook_path', __( 'Invalid project path.', 'stringbook' ), array( 'status' => 400 ) );
 		}
 		return $path;

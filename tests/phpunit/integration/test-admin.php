@@ -19,7 +19,7 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 
 		$this->assertSame( 403, rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/stringbook/v1/admin/projects/core/sync' ) )->get_status() );
 		$this->assertSame( 403, rest_get_server()->dispatch( new WP_REST_Request( 'DELETE', '/stringbook/v1/admin/projects/core' ) )->get_status() );
-		$this->assertNotNull( Stringbook_Projects::get( 'core' ) );
+		$this->assertNotNull( Stringbook\Projects::get( 'core' ) );
 	}
 
 	/**
@@ -32,12 +32,12 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 		$response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/stringbook/v1/admin/projects/core/sync' ) );
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertTrue( $response->get_data()['completed'] );
-		$this->assertCount( 2, Stringbook_DB::get_catalogs( array( 'core' ) ) );
+		$this->assertCount( 2, Stringbook\Database::get_catalogs( array( 'core' ) ) );
 
 		$response = rest_get_server()->dispatch( new WP_REST_Request( 'DELETE', '/stringbook/v1/admin/projects/core' ) );
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertNull( Stringbook_Projects::get( 'core' ) );
-		$this->assertSame( array(), Stringbook_DB::get_catalogs( array( 'core' ) ) );
+		$this->assertNull( Stringbook\Projects::get( 'core' ) );
+		$this->assertSame( array(), Stringbook\Database::get_catalogs( array( 'core' ) ) );
 
 		$this->assertSame( 404, rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/stringbook/v1/admin/projects/core/sync' ) )->get_status() );
 	}
@@ -46,7 +46,7 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 	 * Test the settings sanitizer refuses addresses that are not allowed.
 	 */
 	public function test_sanitize() {
-		$saved = Stringbook_Projects::sanitize(
+		$saved = Stringbook\Projects::sanitize(
 			array(
 				array(
 					'base_url' => self::BASE_URL,
@@ -92,7 +92,7 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 	protected function render_tab( $tab ) {
 		$_GET['tab'] = $tab;
 		ob_start();
-		Stringbook_Admin::render();
+		Stringbook\Admin::render();
 		unset( $_GET['tab'] );
 		return ob_get_clean();
 	}
@@ -106,7 +106,7 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$post_id = self::factory()->post->create( array( 'post_title' => 'Glossary' ) );
 		update_option(
-			Stringbook_Projects::BLOCK_OPTION,
+			Stringbook\Projects::BLOCK_OPTION,
 			array(
 				'blk_core' => self::definition(
 					array(
@@ -145,7 +145,7 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 		$this->assertStringNotContainsString( 'Last run:', $this->render_tab( 'sync' ) );
 
 		update_option(
-			Stringbook_Sync::LOG_OPTION,
+			Stringbook\Sync::LOG_OPTION,
 			array(
 				'time'      => time(),
 				'completed' => true,
@@ -161,13 +161,13 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 	 * Test the settings are registered with their sanitizers and defaults.
 	 */
 	public function test_register_settings() {
-		Stringbook_Admin::register_settings();
+		Stringbook\Admin::register_settings();
 		$settings = get_registered_settings();
-		foreach ( array( Stringbook_Projects::OPTION, Stringbook_Projects::HOSTS_OPTION, Stringbook_Sync::FREQUENCY_OPTION, 'stringbook_keep_settings' ) as $option ) {
+		foreach ( array( Stringbook\Projects::OPTION, Stringbook\Projects::HOSTS_OPTION, Stringbook\Sync::FREQUENCY_OPTION, 'stringbook_keep_settings' ) as $option ) {
 			$this->assertArrayHasKey( $option, $settings );
 		}
-		$this->assertSame( 'stringbook_sync', $settings[ Stringbook_Sync::FREQUENCY_OPTION ]['group'] );
-		$this->assertSame( 'daily', sanitize_option( Stringbook_Sync::FREQUENCY_OPTION, 'every minute' ) );
+		$this->assertSame( 'stringbook_sync', $settings[ Stringbook\Sync::FREQUENCY_OPTION ]['group'] );
+		$this->assertSame( 'daily', sanitize_option( Stringbook\Sync::FREQUENCY_OPTION, 'every minute' ) );
 		$this->assertTrue( sanitize_option( 'stringbook_keep_settings', '1' ) );
 	}
 
@@ -175,10 +175,10 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 	 * Test the script and styles load on the settings page only.
 	 */
 	public function test_enqueue() {
-		Stringbook_Admin::enqueue( 'index.php' );
+		Stringbook\Admin::enqueue( 'index.php' );
 		$this->assertFalse( wp_script_is( 'stringbook-admin' ) );
 
-		Stringbook_Admin::enqueue( 'settings_page_' . Stringbook_Admin::PAGE );
+		Stringbook\Admin::enqueue( 'settings_page_' . Stringbook\Admin::PAGE );
 		$this->assertTrue( wp_script_is( 'stringbook-admin' ) );
 		$this->assertTrue( wp_style_is( 'stringbook-admin' ) );
 		// WordPress before 6.9 escapes the slashes.
@@ -190,7 +190,7 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 	 * Test the Settings link on the plugins screen comes first.
 	 */
 	public function test_action_links() {
-		$links = Stringbook_Admin::action_links( array( 'deactivate' => '<a>Deactivate</a>' ) );
+		$links = Stringbook\Admin::action_links( array( 'deactivate' => '<a>Deactivate</a>' ) );
 		$this->assertStringContainsString( 'options-general.php?page=stringbook', $links[0] );
 		$this->assertCount( 2, $links );
 	}
@@ -204,17 +204,17 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 
 		$_REQUEST['_wpnonce'] = wp_create_nonce( 'stringbook_sync' );
-		$this->assertStringContainsString( 'tab=sync&stringbook_synced=1', $this->redirect_of( array( 'Stringbook_Admin', 'handle_sync' ) ) );
-		$this->assertCount( 2, Stringbook_DB::get_catalogs( array( 'core' ) ) );
+		$this->assertStringContainsString( 'tab=sync&stringbook_synced=1', $this->redirect_of( array( Stringbook\Admin::class, 'handle_sync' ) ) );
+		$this->assertCount( 2, Stringbook\Database::get_catalogs( array( 'core' ) ) );
 
 		$_GET['project']      = 'core';
 		$_REQUEST['_wpnonce'] = wp_create_nonce( 'stringbook_sync_project_core' );
-		$this->assertStringContainsString( 'stringbook_synced=1', $this->redirect_of( array( 'Stringbook_Admin', 'handle_sync_project' ) ) );
+		$this->assertStringContainsString( 'stringbook_synced=1', $this->redirect_of( array( Stringbook\Admin::class, 'handle_sync_project' ) ) );
 
 		$_REQUEST['_wpnonce'] = wp_create_nonce( 'stringbook_remove_project_core' );
-		$this->assertStringContainsString( 'stringbook_removed=1', $this->redirect_of( array( 'Stringbook_Admin', 'handle_remove_project' ) ) );
-		$this->assertNull( Stringbook_Projects::get( 'core' ) );
-		$this->assertStringContainsString( 'stringbook_removed=0', $this->redirect_of( array( 'Stringbook_Admin', 'handle_remove_project' ) ) );
+		$this->assertStringContainsString( 'stringbook_removed=1', $this->redirect_of( array( Stringbook\Admin::class, 'handle_remove_project' ) ) );
+		$this->assertNull( Stringbook\Projects::get( 'core' ) );
+		$this->assertStringContainsString( 'stringbook_removed=0', $this->redirect_of( array( Stringbook\Admin::class, 'handle_remove_project' ) ) );
 
 		unset( $_GET['project'], $_REQUEST['_wpnonce'] );
 	}
@@ -226,7 +226,7 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		foreach ( array( 'handle_sync', 'handle_sync_project', 'handle_remove_project' ) as $handler ) {
 			try {
-				call_user_func( array( 'Stringbook_Admin', $handler ) );
+				call_user_func( array( Stringbook\Admin::class, $handler ) );
 				$this->fail( $handler . ' did not stop.' );
 			} catch ( WPDieException $e ) {
 				$this->assertSame( 'You are not allowed to do this.', $e->getMessage() );

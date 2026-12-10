@@ -5,11 +5,15 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use WP_Error;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * A project is a project on a translation platform (see
- * Stringbook_Provider), optionally with its sub-projects, in one
+ * Provider), optionally with its sub-projects, in one
  * language, on an install whose address is allowed.
  *
  * Its fields, for example:
@@ -25,8 +29,8 @@ defined( 'ABSPATH' ) || exit;
  * Projects come from two places: the settings page ("manual", option
  * stringbook_projects) and the blocks that use them ("block", option
  * stringbook_block_projects, managed by
- * Stringbook_Block_Projects). Each is downloaded as one catalog, or
- * one per sub-project; see Stringbook_Sync.
+ * Block_Projects). Each is downloaded as one catalog, or
+ * one per sub-project; see Sync.
  *
  * Projects added by blocks also have used_in (post ids) and added (time); a
  * project from get_all() has its origin; a block's definition, from
@@ -34,7 +38,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @phpstan-type Project array{label: string, provider: string, base_url: string, path: string, locale: string, options: array<string>, subprojects: bool, origin?: string, include?: list<string>, used_in?: list<int>, added?: int}
  */
-class Stringbook_Projects {
+class Projects {
 
 	const OPTION       = 'stringbook_projects';
 	const BLOCK_OPTION = 'stringbook_block_projects';
@@ -84,32 +88,32 @@ class Stringbook_Projects {
 	 */
 	public static function typed( array $raw ) {
 		$project = array(
-			'label'       => Stringbook_Input::to_string( $raw['label'] ?? '' ),
-			'provider'    => Stringbook_Input::to_string( $raw['provider'] ?? '' ),
-			'base_url'    => Stringbook_Input::to_string( $raw['base_url'] ?? '' ),
-			'path'        => Stringbook_Input::to_string( $raw['path'] ?? '' ),
-			'locale'      => Stringbook_Input::to_string( $raw['locale'] ?? '' ),
-			'options'     => is_array( $raw['options'] ?? null ) ? array_map( array( 'Stringbook_Input', 'to_string' ), $raw['options'] ) : array(),
+			'label'       => Input::to_string( $raw['label'] ?? '' ),
+			'provider'    => Input::to_string( $raw['provider'] ?? '' ),
+			'base_url'    => Input::to_string( $raw['base_url'] ?? '' ),
+			'path'        => Input::to_string( $raw['path'] ?? '' ),
+			'locale'      => Input::to_string( $raw['locale'] ?? '' ),
+			'options'     => is_array( $raw['options'] ?? null ) ? array_map( array( Input::class, 'to_string' ), $raw['options'] ) : array(),
 			'subprojects' => ! empty( $raw['subprojects'] ),
 		);
 		if ( isset( $raw['origin'] ) ) {
-			$project['origin'] = Stringbook_Input::to_string( $raw['origin'] );
+			$project['origin'] = Input::to_string( $raw['origin'] );
 		}
 		if ( isset( $raw['include'] ) ) {
-			$project['include'] = array_values( array_filter( Stringbook_Input::to_list( $raw['include'] ) ) );
+			$project['include'] = array_values( array_filter( Input::to_list( $raw['include'] ) ) );
 		}
 		if ( isset( $raw['used_in'] ) ) {
-			$project['used_in'] = array_values( array_filter( array_map( 'absint', Stringbook_Input::to_list( $raw['used_in'] ) ) ) );
+			$project['used_in'] = array_values( array_filter( array_map( 'absint', Input::to_list( $raw['used_in'] ) ) ) );
 		}
 		if ( isset( $raw['added'] ) ) {
-			$project['added'] = absint( Stringbook_Input::to_string( $raw['added'] ) );
+			$project['added'] = absint( Input::to_string( $raw['added'] ) );
 		}
 		return $project;
 	}
 
 	/**
 	 * Removes a settings page project. Its strings go with it (through the
-	 * option's update hook, Stringbook_Sync::manual_projects_updated()).
+	 * option's update hook, Sync::manual_projects_updated()).
 	 *
 	 * @param string $id Project id.
 	 * @return bool Whether it existed.
@@ -175,11 +179,11 @@ class Stringbook_Projects {
 	 * The provider of a project.
 	 *
 	 * @param array $project Project.
-	 * @return Stringbook_Provider|WP_Error
+	 * @return Provider|WP_Error
 	 * @phpstan-param Project $project
 	 */
 	public static function provider( array $project ) {
-		return Stringbook_Provider::for_project( $project );
+		return Provider::for_project( $project );
 	}
 
 	/**
@@ -208,7 +212,7 @@ class Stringbook_Projects {
 			implode(
 				'|',
 				array(
-					'' !== $project['provider'] ? $project['provider'] : Stringbook_Provider::default_id(),
+					'' !== $project['provider'] ? $project['provider'] : Provider::default_id(),
 					$project['base_url'],
 					$project['path'],
 					$project['locale'],
@@ -232,7 +236,7 @@ class Stringbook_Projects {
 			implode(
 				'|',
 				array(
-					'' !== $project['provider'] ? $project['provider'] : Stringbook_Provider::default_id(),
+					'' !== $project['provider'] ? $project['provider'] : Provider::default_id(),
 					$project['base_url'],
 					$project['locale'],
 					wp_json_encode( self::sorted_options( $project ) ),
@@ -270,20 +274,20 @@ class Stringbook_Projects {
 	 * @phpstan-return Project|null
 	 */
 	public static function clean( array $definition ) {
-		$provider   = sanitize_key( Stringbook_Input::to_string( $definition['provider'] ?? '' ) );
-		$provider   = '' !== $provider ? $provider : Stringbook_Provider::default_id();
-		$class_name = Stringbook_Provider::class_of( $provider );
-		$path       = strtolower( trim( Stringbook_Input::to_string( $definition['path'] ?? '' ), "/ \t\n\r" ) );
+		$provider   = sanitize_key( Input::to_string( $definition['provider'] ?? '' ) );
+		$provider   = '' !== $provider ? $provider : Provider::default_id();
+		$class_name = Provider::class_of( $provider );
+		$path       = strtolower( trim( Input::to_string( $definition['path'] ?? '' ), "/ \t\n\r" ) );
 		if ( null === $class_name || '' === $path ) {
 			return null;
 		}
-		$base_url = self::base_url( Stringbook_Input::to_string( $definition['base_url'] ?? '' ) );
+		$base_url = self::base_url( Input::to_string( $definition['base_url'] ?? '' ) );
 		return array(
-			'label'       => sanitize_text_field( Stringbook_Input::to_string( $definition['label'] ?? '' ) ),
+			'label'       => sanitize_text_field( Input::to_string( $definition['label'] ?? '' ) ),
 			'provider'    => $provider,
 			'base_url'    => '' !== $base_url ? $base_url : $class_name::default_base_url(),
 			'path'        => $path,
-			'locale'      => strtolower( trim( Stringbook_Input::to_string( $definition['locale'] ?? '' ) ) ),
+			'locale'      => strtolower( trim( Input::to_string( $definition['locale'] ?? '' ) ) ),
 			'options'     => $class_name::sanitize_options( $definition ),
 			'subprojects' => ! empty( $definition['subprojects'] ),
 		);
@@ -306,7 +310,7 @@ class Stringbook_Projects {
 		if ( ! preg_match( '/^[a-z0-9_-]+$/', $project['locale'] ) ) {
 			return __( 'invalid locale.', 'stringbook' );
 		}
-		$class_name = Stringbook_Provider::class_of( $project['provider'] );
+		$class_name = Provider::class_of( $project['provider'] );
 		return null === $class_name ? __( 'Unknown translation platform.', 'stringbook' ) : $class_name::validate_options( $project['options'] );
 	}
 
@@ -330,7 +334,7 @@ class Stringbook_Projects {
 		if ( '' === $project['label'] ) {
 			$project['label'] = $project['path'];
 		}
-		$project['include'] = self::included_paths( $project['path'], Stringbook_Input::to_list( $definition['include'] ?? array() ) );
+		$project['include'] = self::included_paths( $project['path'], Input::to_list( $definition['include'] ?? array() ) );
 		return $project;
 	}
 
@@ -416,7 +420,7 @@ class Stringbook_Projects {
 	 * @phpstan-param Project $project
 	 */
 	public static function row_id( array $row, $key, array $project ) {
-		$id = sanitize_key( Stringbook_Input::to_string( $row['id'] ?? ( is_string( $key ) ? $key : '' ) ) );
+		$id = sanitize_key( Input::to_string( $row['id'] ?? ( is_string( $key ) ? $key : '' ) ) );
 		if ( '' !== $id ) {
 			return $id;
 		}
@@ -465,7 +469,7 @@ class Stringbook_Projects {
 	 */
 	public static function default_hosts() {
 		$hosts = array();
-		foreach ( Stringbook_Provider::providers() as $class_name ) {
+		foreach ( Provider::providers() as $class_name ) {
 			$hosts[] = self::address( $class_name::default_base_url() );
 		}
 		return array_values( array_unique( array_filter( $hosts ) ) );
@@ -479,7 +483,7 @@ class Stringbook_Projects {
 	 */
 	public static function allowed_hosts() {
 		$hosts = get_option( self::HOSTS_OPTION, null );
-		$hosts = null === $hosts ? self::default_hosts() : Stringbook_Input::to_list( $hosts );
+		$hosts = null === $hosts ? self::default_hosts() : Input::to_list( $hosts );
 		/**
 		 * Filters the addresses the plugin may download translations from.
 		 *
@@ -517,13 +521,13 @@ class Stringbook_Projects {
 	 * @return string[]
 	 */
 	public static function sanitize_hosts( $value ) {
-		$lines = is_array( $value ) ? $value : preg_split( '/[\s,]+/', Stringbook_Input::to_string( $value ) );
+		$lines = is_array( $value ) ? $value : preg_split( '/[\s,]+/', Input::to_string( $value ) );
 		if ( false === $lines ) {
 			$lines = array();
 		}
 		$addresses = array();
 		foreach ( $lines as $line ) {
-			$address = self::address( Stringbook_Input::to_string( $line ) );
+			$address = self::address( Input::to_string( $line ) );
 			if ( '' !== $address ) {
 				$addresses[] = $address;
 			}

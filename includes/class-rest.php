@@ -5,16 +5,25 @@
  * @package Stringbook
  */
 
+namespace Stringbook;
+
+use Exception;
+use Plural_Forms;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * GET /wp-json/stringbook/v1/strings
  *
- * @phpstan-import-type String_Row from Stringbook_DB
- * @phpstan-import-type Search_Args from Stringbook_DB
- * @phpstan-import-type Project from Stringbook_Projects
+ * @phpstan-import-type String_Row from Database
+ * @phpstan-import-type Search_Args from Database
+ * @phpstan-import-type Project from Projects
  */
-class Stringbook_REST {
+class REST {
 
 	const NAMESPACE_V1 = 'stringbook/v1';
 	const MAX_PER_PAGE = 100;
@@ -132,7 +141,7 @@ class Stringbook_REST {
 	 * @return string
 	 */
 	public static function sanitize_search( $value ) {
-		return trim( wp_check_invalid_utf8( Stringbook_Input::to_string( $value ) ) );
+		return trim( wp_check_invalid_utf8( Input::to_string( $value ) ) );
 	}
 
 	/**
@@ -142,7 +151,7 @@ class Stringbook_REST {
 	 * @return string
 	 */
 	public static function sanitize_scope( $value ) {
-		$value = sanitize_key( Stringbook_Input::to_string( $value ) );
+		$value = sanitize_key( Input::to_string( $value ) );
 		return in_array( $value, self::SCOPES, true ) ? $value : 'any';
 	}
 
@@ -154,7 +163,7 @@ class Stringbook_REST {
 	 * @phpstan-return list<string>
 	 */
 	public static function sanitize_with( $value ) {
-		$list = array_map( 'sanitize_key', Stringbook_Input::to_list( $value ) );
+		$list = array_map( 'sanitize_key', Input::to_list( $value ) );
 		return array_values( array_intersect( self::WITH, $list ) );
 	}
 
@@ -219,7 +228,7 @@ class Stringbook_REST {
 	public static function get_strings( WP_REST_Request $request ) {
 		$projects = self::parse_projects( $request['projects'] );
 		$allowed  = self::parse_include( $request['include'], $projects );
-		if ( ( '' !== trim( implode( ',', Stringbook_Input::to_list( $request['projects'] ) ) ) && ! $projects ) || array() === $allowed ) {
+		if ( ( '' !== trim( implode( ',', Input::to_list( $request['projects'] ) ) ) && ! $projects ) || array() === $allowed ) {
 			// Asked for projects that no longer exist: nothing, rather than everything.
 			$result = array(
 				'total' => 0,
@@ -258,8 +267,8 @@ class Stringbook_REST {
 	 * @return string[]
 	 */
 	public static function parse_projects( $value ) {
-		$ids = array_filter( array_map( 'sanitize_key', Stringbook_Input::to_list( $value ) ) );
-		return array_values( array_intersect( $ids, array_keys( Stringbook_Projects::get_all() ) ) );
+		$ids = array_filter( array_map( 'sanitize_key', Input::to_list( $value ) ) );
+		return array_values( array_intersect( $ids, array_keys( Projects::get_all() ) ) );
 	}
 
 	/**
@@ -270,12 +279,12 @@ class Stringbook_REST {
 	 * @return int[]|null Catalog ids, or null when no pairs were given.
 	 */
 	public static function parse_include( $value, array $projects ) {
-		$pairs = array_filter( array_map( 'trim', explode( ',', Stringbook_Input::to_string( $value ) ) ) );
+		$pairs = array_filter( array_map( 'trim', explode( ',', Input::to_string( $value ) ) ) );
 		if ( ! $pairs ) {
 			return null;
 		}
 		$ids = array();
-		foreach ( Stringbook_DB::get_catalogs( $projects ) as $catalog ) {
+		foreach ( Database::get_catalogs( $projects ) as $catalog ) {
 			if ( in_array( $catalog->project_id . '|' . $catalog->path, $pairs, true ) ) {
 				$ids[] = (int) $catalog->id;
 			}
@@ -295,11 +304,11 @@ class Stringbook_REST {
 		$search   = self::search_args( $args );
 		$per_page = $search['per_page'];
 		$page     = $search['page'];
-		$result   = Stringbook_DB::search( $search );
+		$result   = Database::search( $search );
 
 		$providers = array();
-		foreach ( Stringbook_Projects::get_all() as $id => $project ) {
-			$providers[ $id ] = Stringbook_Projects::provider( $project );
+		foreach ( Projects::get_all() as $id => $project ) {
+			$providers[ $id ] = Projects::provider( $project );
 		}
 		$items = array();
 		foreach ( $result['items'] as $row ) {
@@ -315,7 +324,7 @@ class Stringbook_REST {
 	}
 
 	/**
-	 * Arguments for Stringbook_DB::search(), with defaults and limits.
+	 * Arguments for Database::search(), with defaults and limits.
 	 *
 	 * @param array $args search, scope, with, case, orderby, order, catalog,
 	 *                    allowed, projects, page, per_page.
@@ -336,29 +345,29 @@ class Stringbook_REST {
 			'per_page' => 50,
 		);
 		return array(
-			'search'   => Stringbook_Input::to_string( $args['search'] ),
-			'scope'    => Stringbook_Input::to_string( $args['scope'] ),
+			'search'   => Input::to_string( $args['search'] ),
+			'scope'    => Input::to_string( $args['scope'] ),
 			'with'     => self::sanitize_with( $args['with'] ),
 			'case'     => ! empty( $args['case'] ),
-			'orderby'  => Stringbook_Input::to_string( $args['orderby'] ),
-			'order'    => Stringbook_Input::to_string( $args['order'] ),
+			'orderby'  => Input::to_string( $args['orderby'] ),
+			'order'    => Input::to_string( $args['order'] ),
 			'catalogs' => self::catalog_filter( $args ),
-			'projects' => array_values( array_filter( Stringbook_Input::to_list( $args['projects'] ) ) ),
-			'page'     => max( 1, (int) Stringbook_Input::to_string( $args['page'] ) ),
-			'per_page' => min( self::MAX_PER_PAGE, max( 1, (int) Stringbook_Input::to_string( $args['per_page'] ) ) ),
+			'projects' => array_values( array_filter( Input::to_list( $args['projects'] ) ) ),
+			'page'     => max( 1, (int) Input::to_string( $args['page'] ) ),
+			'per_page' => min( self::MAX_PER_PAGE, max( 1, (int) Input::to_string( $args['per_page'] ) ) ),
 		);
 	}
 
 	/**
 	 * A string row as the REST API and the block give it.
 	 *
-	 * @param object                       $row      String row, joined with its catalog.
-	 * @param Stringbook_Provider|WP_Error $provider Provider of its project; null or an error for no link.
+	 * @param object            $row      String row, joined with its catalog.
+	 * @param Provider|WP_Error $provider Provider of its project; null or an error for no link.
 	 * @return array
 	 * @phpstan-param String_Row $row
 	 */
 	public static function format_row( $row, $provider = null ) {
-		$has_link = $provider instanceof Stringbook_Provider;
+		$has_link = $provider instanceof Provider;
 		// $wpdb->prepare() stores NULL as '', so empty means none.
 		$or_null      = function ( ?string $value ) {
 			return '' !== (string) $value ? $value : null;
@@ -393,7 +402,7 @@ class Stringbook_REST {
 	 */
 	public static function catalog_filter( array $args ) {
 		$allowed = isset( $args['allowed'] ) && is_array( $args['allowed'] ) ? $args['allowed'] : null;
-		$catalog = (int) Stringbook_Input::to_string( $args['catalog'] ?? 0 );
+		$catalog = (int) Input::to_string( $args['catalog'] ?? 0 );
 		if ( $catalog ) {
 			// A catalog outside the allowed ones matches nothing (id 0).
 			return null === $allowed || in_array( $catalog, $allowed, true ) ? array( $catalog ) : array( 0 );
