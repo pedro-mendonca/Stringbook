@@ -559,9 +559,12 @@ class Abilities {
 	 * @param mixed $input    Input.
 	 * @param array $defaults Defaults.
 	 * @return array
+	 * @phpstan-param array<string, mixed> $defaults
+	 * @phpstan-return array<mixed>
 	 */
 	protected static function args( $input, array $defaults ) {
-		return wp_parse_args( is_array( $input ) ? $input : array(), $defaults );
+		// What wp_parse_args() does with two arrays, without its string and object input.
+		return array_merge( $defaults, is_array( $input ) ? $input : array() );
 	}
 
 	/**
