@@ -110,7 +110,15 @@ class Stringbook_Sync {
 	 */
 	public static function manual_projects_updated( $old_value, $value ) {
 		// Blocks keep showing projects just removed from the settings page.
-		Stringbook_Block_Projects::rebuild_usage( true );
+		$kept    = array_map( array( 'Stringbook_Projects', 'key' ), Stringbook_Projects::typed_list( $value ) );
+		$removed = array();
+		foreach ( Stringbook_Projects::typed_list( $old_value ) as $project ) {
+			$key = Stringbook_Projects::key( $project );
+			if ( ! in_array( $key, $kept, true ) ) {
+				$removed[] = $key;
+			}
+		}
+		Stringbook_Block_Projects::rebuild_usage( $removed );
 		$block = Stringbook_Projects::get_block();
 		self::projects_updated(
 			Stringbook_Projects::merge( Stringbook_Projects::typed_list( $old_value ), $block ),

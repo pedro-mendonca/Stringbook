@@ -183,4 +183,35 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 		self::factory()->post->create( array( 'post_content' => self::markup() ) );
 		$this->assertSame( array(), Stringbook_Projects::get_block() );
 	}
+
+	/**
+	 * Test a block keeps a project an administrator removes from the settings
+	 * page: it becomes a block project.
+	 */
+	public function test_removed_settings_project_is_kept() {
+		$this->add_projects( array( 'core' => self::definition() ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$post_id = self::factory()->post->create( array( 'post_content' => self::markup() ) );
+
+		Stringbook_Projects::remove_manual( 'core' );
+		$block = Stringbook_Projects::get_block();
+		$this->assertCount( 1, $block );
+		$project = reset( $block );
+		$this->assertSame( array( $post_id ), $project['used_in'] );
+	}
+
+	/**
+	 * Test a project only an editor's block uses is not added when an
+	 * administrator later changes the settings page's projects.
+	 */
+	public function test_editor_project_not_adopted() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		self::factory()->post->create( array( 'post_content' => self::markup( array( 'projects' => array( self::definition( array( 'path' => 'wp/dev/admin' ) ) ) ) ) ) );
+		$this->assertSame( array(), Stringbook_Projects::get_block() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->add_projects( array( 'core' => self::definition() ) );
+		$this->add_projects( array( 'other' => self::definition( array( 'locale' => 'es' ) ) ) );
+		$this->assertSame( array(), Stringbook_Projects::get_block() );
+	}
 }

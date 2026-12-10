@@ -179,7 +179,7 @@ class Stringbook_REST {
 		if ( ! preg_match( '/nplurals\s*=\s*(\d+)\s*;\s*plural\s*=\s*(.+?)\s*;?\s*$/', $header, $match ) ) {
 			return null;
 		}
-		require_once ABSPATH . WPINC . '/pomo/plural-forms.php';
+		// Plural_Forms is loaded by WordPress, with its translation classes.
 		try {
 			$rule = new Plural_Forms( $match[2] );
 		} catch ( Exception $e ) {

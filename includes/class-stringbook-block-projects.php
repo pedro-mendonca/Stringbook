@@ -164,12 +164,15 @@ class Stringbook_Block_Projects {
 	 * scheduled sync, so the list stays right even after imports or direct
 	 * database changes.
 	 *
-	 * @param bool $adopt Also add, as block projects, projects that blocks use
-	 *                    but no project covers. Used when an administrator
-	 *                    removes a settings project that blocks still show.
+	 * @param string[] $adopt Keys (Stringbook_Projects::key()) of projects an
+	 *                        administrator just removed from the settings page.
+	 *                        Blocks that still show one of them keep it as a
+	 *                        block project. Other projects that blocks use but
+	 *                        no project covers are never added here: they were
+	 *                        saved by users who may not add projects.
 	 * @return void
 	 */
-	public static function rebuild_usage( $adopt = false ) {
+	public static function rebuild_usage( array $adopt = array() ) {
 		$block = Stringbook_Projects::get_block();
 		if ( ! $block && ! $adopt ) {
 			return;
@@ -179,7 +182,7 @@ class Stringbook_Block_Projects {
 
 		$changed = false;
 		if ( $adopt ) {
-			$block = self::adopt( $block, $definitions, Stringbook_Projects::get_manual(), $changed );
+			$block = self::adopt( $block, array_intersect_key( $definitions, array_flip( $adopt ) ), Stringbook_Projects::get_manual(), $changed );
 		}
 		$block = self::apply_usage( $block, $usage, $changed );
 		$block = self::without_unused( $block, $changed );
