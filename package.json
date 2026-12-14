@@ -20,13 +20,13 @@
 		"url": "https://github.com/pedro-mendonca/Stringbook/issues"
 	},
 	"devDependencies": {
-		"@playwright/test": "^1.65.1",
+		"@playwright/test": "^1.66.0",
 		"@vitest/coverage-v8": "^5.1.2",
 		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
 		"@wordpress/env": "^12.2.0",
 		"@wordpress/scripts": "^37.2.0",
 		"globals": "^17.15.0",
-		"jsdom": "^31.0.1",
+		"jsdom": "^31.2.0",
 		"monocart-coverage-reports": "^3.3.1",
 		"vite": "^8.4.0",
 		"vitest": "^5.1.2"
