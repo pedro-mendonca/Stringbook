@@ -40,6 +40,7 @@ class Admin {
 		add_action( 'admin_post_stringbook_sync_project', array( __CLASS__, 'handle_sync_project' ) );
 		add_action( 'admin_post_stringbook_remove_project', array( __CLASS__, 'handle_remove_project' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( STRINGBOOK_FILE ), array( __CLASS__, 'action_links' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'install_notice' ) );
 	}
 
 	/**
@@ -66,6 +67,31 @@ class Admin {
 	public static function action_links( $links ) {
 		array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'Settings', 'stringbook' ) . '</a>' );
 		return $links;
+	}
+
+	/**
+	 * Explains, on the plugins screen and the settings page, that the tables
+	 * could not be created, with the database's error.
+	 *
+	 * @return void
+	 */
+	public static function install_notice() {
+		$error = get_option( Database::ERROR_OPTION );
+		if ( ! is_string( $error ) || '' === $error || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$screen = get_current_screen();
+		if ( ! $screen || ! in_array( $screen->id, array( 'plugins', 'settings_page_' . self::PAGE ), true ) ) {
+			return;
+		}
+		wp_admin_notice(
+			sprintf(
+				/* translators: %s: The database's error message. */
+				esc_html__( 'Stringbook could not create its database tables, so it cannot store translations. The database said: %s', 'stringbook' ),
+				'<code>' . esc_html( $error ) . '</code>'
+			) . '<br>' . esc_html__( 'Once the database is fixed, deactivate and activate the plugin to try again.', 'stringbook' ),
+			array( 'type' => 'error' )
+		);
 	}
 
 	/**

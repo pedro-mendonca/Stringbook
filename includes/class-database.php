@@ -36,12 +36,17 @@ class Database {
 	const INSERT_BATCH = 200;
 
 	/**
+	 * Option with the database's error when the tables could not be created.
+	 */
+	const ERROR_OPTION = 'stringbook_install_error';
+
+	/**
 	 * Hooks.
 	 *
 	 * @return void
 	 */
 	public static function init() {
-		add_action( 'plugins_loaded', array( __CLASS__, 'maybe_upgrade' ) );
+		add_action( 'admin_init', array( __CLASS__, 'maybe_upgrade' ) );
 	}
 
 	/**
@@ -80,7 +85,10 @@ class Database {
 	}
 
 	/**
-	 * Runs the installer when the schema version changed.
+	 * Runs the installer when the schema version changed, or when the tables
+	 * could not be created before. In the admin only, as core upgrades its
+	 * own tables: a site whose database refuses the tables does not try again
+	 * on every visit.
 	 *
 	 * @return void
 	 */
@@ -98,7 +106,15 @@ class Database {
 	 * The site's default collation (utf8mb4_unicode_ci or _520_ci) makes LIKE
 	 * searches case and accent insensitive: "accao" finds "acção".
 	 *
-	 * @return void
+	 * Indexes stay within 1000 bytes in utf8mb4, so that they work on MyISAM
+	 * too: varchar(191) for a single column, as in core, and project_id
+	 * (Projects::ID_LENGTH) and path together for the unique key.
+	 *
+	 * The database version is saved only once both tables exist. Otherwise
+	 * the database's error is kept for the admin notice, and maybe_upgrade()
+	 * tries again on the next admin page.
+	 *
+	 * @return bool Whether both tables exist.
 	 */
 	public static function install() {
 		$wpdb = self::wpdb();
@@ -108,10 +124,10 @@ class Database {
 		$catalogs = self::catalogs_table();
 		$strings  = self::strings_table();
 
-		dbDelta(
-			"CREATE TABLE {$catalogs} (
+		$tables = array(
+			$catalogs => "CREATE TABLE {$catalogs} (
 	id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-	project_id varchar(64) NOT NULL,
+	project_id varchar(" . Projects::ID_LENGTH . ") NOT NULL,
 	path varchar(191) NOT NULL,
 	name varchar(255) NOT NULL DEFAULT '',
 	fingerprint char(32) NOT NULL DEFAULT '',
@@ -125,8 +141,8 @@ class Database {
 	synced_at datetime DEFAULT NULL,
 	PRIMARY KEY  (id),
 	UNIQUE KEY project_path (project_id,path)
-) {$collate};
-CREATE TABLE {$strings} (
+) {$collate};",
+			$strings  => "CREATE TABLE {$strings} (
 	id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 	catalog_id bigint(20) unsigned NOT NULL,
 	position int(10) unsigned NOT NULL DEFAULT 0,
@@ -139,14 +155,49 @@ CREATE TABLE {$strings} (
 	refs text DEFAULT NULL,
 	PRIMARY KEY  (id),
 	KEY catalog_position (catalog_id,position)
-) {$collate};"
+) {$collate};",
 		);
 
+		// One table at a time: $wpdb->last_error only holds the last query's
+		// error. Errors are kept, not printed: output during the activation
+		// makes WordPress report "unexpected output".
+		$errors   = array();
+		$suppress = $wpdb->suppress_errors();
+		foreach ( $tables as $table => $sql ) {
+			dbDelta( $sql );
+			$error = $wpdb->last_error;
+			if ( ! self::table_exists( $table ) ) {
+				$errors[] = '' !== $error ? $error : $table;
+			}
+		}
+		$wpdb->suppress_errors( $suppress );
+
+		if ( $errors ) {
+			update_option( self::ERROR_OPTION, implode( ' ', $errors ), false );
+			return false;
+		}
+
+		delete_option( self::ERROR_OPTION );
 		update_option( 'stringbook_db_version', STRINGBOOK_DB_VERSION, false );
+		return true;
 	}
 
 	/**
-	 * Drops both tables.
+	 * Whether a table exists. A query rather than SHOW TABLES, which does not
+	 * list temporary tables (the test suite makes every table temporary).
+	 *
+	 * Call it with errors suppressed: a missing table is an error.
+	 *
+	 * @param string $table Table name, from catalogs_table() or strings_table().
+	 * @return bool
+	 */
+	protected static function table_exists( $table ) {
+		$wpdb = self::wpdb();
+		return false !== $wpdb->query( "SELECT 1 FROM {$table} LIMIT 1" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	}
+
+	/**
+	 * Drops both tables, and removes the options about them.
 	 *
 	 * @return void
 	 */
@@ -155,6 +206,7 @@ CREATE TABLE {$strings} (
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::strings_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::catalogs_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		delete_option( 'stringbook_db_version' );
+		delete_option( self::ERROR_OPTION );
 	}
 
 	/**
