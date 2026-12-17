@@ -220,8 +220,14 @@ class Test_Stringbook_Projects extends Stringbook_Unit_Test_Case {
 		$this->assertSame( 'key', Stringbook\Projects::row_id( array(), 'key', $project ) );
 		$this->assertSame( 'wp-plugins-akismet-pt-default', Stringbook\Projects::row_id( array(), 3, $project ) );
 		$this->assertSame( 56, strlen( Stringbook\Projects::row_id( array(), 3, self::project( array( 'path' => str_repeat( 'a', 80 ) ) ) ) ) );
+		$this->assertSame( str_repeat( 'b', 56 ), Stringbook\Projects::row_id( array( 'id' => str_repeat( 'b', 80 ) ), 0, $project ) );
 
 		$this->assertSame( 'a', Stringbook\Projects::unique_id( 'a', array() ) );
+
+		// Within the id length, with the suffix too.
+		$long = str_repeat( 'c', 56 );
+		$this->assertSame( $long, Stringbook\Projects::unique_id( $long . 'cc', array() ) );
+		$this->assertSame( str_repeat( 'c', 54 ) . '-2', Stringbook\Projects::unique_id( $long, array( $long => 1 ) ) );
 		$this->assertSame(
 			'a-3',
 			Stringbook\Projects::unique_id(

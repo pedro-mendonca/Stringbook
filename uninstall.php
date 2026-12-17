@@ -27,7 +27,7 @@ $stringbook_uninstall = function () {
 	wp_clear_scheduled_hook( 'stringbook_sync', array( false ) ); // The sync soon after projects change.
 	delete_transient( 'stringbook_sync_lock' ); // Also from a persistent object cache.
 
-	// The downloaded translations: a cache, always removed. Also drops stringbook_db_version.
+	// The downloaded translations: a cache, always removed. Also drops stringbook_db_version and stringbook_install_error.
 	Stringbook\Database::uninstall();
 	delete_option( 'stringbook_sync_log' );
 

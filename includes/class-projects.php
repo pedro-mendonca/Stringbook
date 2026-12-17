@@ -45,6 +45,12 @@ class Projects {
 	const HOSTS_OPTION = 'stringbook_allowed_hosts';
 
 	/**
+	 * Longest project id. The catalogs table's unique index on the project id
+	 * and the path must fit in 1000 bytes, MyISAM's limit: (56 + 191) × 4.
+	 */
+	const ID_LENGTH = 56;
+
+	/**
 	 * Every project, keyed by id: the settings page's first, in their order,
 	 * then those added by blocks. Each has an "origin" of manual or block.
 	 *
@@ -421,24 +427,26 @@ class Projects {
 	 */
 	public static function row_id( array $row, $key, array $project ) {
 		$id = sanitize_key( Input::to_string( $row['id'] ?? ( is_string( $key ) ? $key : '' ) ) );
-		if ( '' !== $id ) {
-			return $id;
+		if ( '' === $id ) {
+			$parts = array_merge( array( str_replace( '/', '-', $project['path'] ), $project['locale'] ), array_values( $project['options'] ) );
+			$id    = sanitize_key( implode( '-', $parts ) );
 		}
-		$parts = array_merge( array( str_replace( '/', '-', $project['path'] ), $project['locale'] ), array_values( $project['options'] ) );
-		return (string) substr( sanitize_key( implode( '-', $parts ) ), 0, 56 );
+		return (string) substr( $id, 0, self::ID_LENGTH );
 	}
 
 	/**
-	 * An id not used yet: the one given, or it with -2, -3, … appended.
+	 * An id not used yet: the one given, or it with -2, -3, … appended, cut
+	 * so that it stays within ID_LENGTH.
 	 *
 	 * @param string $id    Wanted id.
 	 * @param array  $taken Rows keyed by id.
 	 * @return string
 	 */
 	public static function unique_id( $id, array $taken ) {
-		$unique = $id;
+		$unique = (string) substr( $id, 0, self::ID_LENGTH );
 		for ( $i = 2; isset( $taken[ $unique ] ); $i++ ) {
-			$unique = $id . '-' . $i;
+			$suffix = '-' . $i;
+			$unique = (string) substr( $id, 0, self::ID_LENGTH - strlen( $suffix ) ) . $suffix;
 		}
 		return $unique;
 	}

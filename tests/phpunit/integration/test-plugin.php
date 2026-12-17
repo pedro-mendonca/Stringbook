@@ -50,6 +50,9 @@ class Test_Stringbook_Plugin extends Stringbook_TestCase {
 	 */
 	public function test_hooks() {
 		$this->assertTrue( WP_Block_Type_Registry::get_instance()->is_registered( 'stringbook/stringbook' ) );
+		// Tables are upgraded in the admin, as core does, not on every request.
+		$this->assertSame( 10, has_action( 'admin_init', array( Stringbook\Database::class, 'maybe_upgrade' ) ) );
+		$this->assertFalse( has_action( 'plugins_loaded', array( Stringbook\Database::class, 'maybe_upgrade' ) ) );
 		$routes = rest_get_server()->get_routes();
 		$this->assertArrayHasKey( '/stringbook/v1/strings', $routes );
 		$this->assertArrayHasKey( '/stringbook/v1/editor/tree', $routes );

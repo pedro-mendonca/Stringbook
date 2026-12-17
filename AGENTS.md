@@ -206,13 +206,19 @@ Options:
 | `stringbook_allowed_hosts` | Addresses the site may download from (default: the providers' `default_base_url()` hosts, `translate.wordpress.org`): a host, or a host and folder such as `translate.example.com/glotpress`. `Stringbook\Projects::address()` turns a pasted URL into one, `base_url()` a project's URL; a host allows every folder on it. |
 | `stringbook_sync_log` | Last run: `time, completed, messages[{level, message}]`. |
 | `stringbook_sync_frequency` | `hourly`, `twicedaily`, `daily` (default), `weekly` or `manual` (no automatic sync). Saving it calls `Stringbook\Sync::reschedule()`. |
-| `stringbook_db_version` | Schema version (`STRINGBOOK_DB_VERSION`). |
-| `stringbook_keep_settings` | Off by default. `uninstall.php` always removes the cron, the tables, the sync log, `stringbook_db_version` and the `stringbook_*` transients (all of it can be downloaded again). It also deletes the settings (projects, block projects, allowed hosts, sync frequency, this option) unless this is on. |
+| `stringbook_db_version` | Schema version (`STRINGBOOK_DB_VERSION`), saved only once both tables exist. |
+| `stringbook_install_error` | The database's error when `Stringbook\Database::install()` could not create a table; shown to administrators on the plugins screen and the settings page. Removed by the next successful install. |
+| `stringbook_keep_settings` | Off by default. `uninstall.php` always removes the cron, the tables, the sync log, `stringbook_db_version`, `stringbook_install_error` and the `stringbook_*` transients (all of it can be downloaded again). It also deletes the settings (projects, block projects, allowed hosts, sync frequency, this option) unless this is on. |
 
 The transient `stringbook_sync_lock` prevents two syncs from running
 at once. The cron hook is `stringbook_sync`, which runs at the chosen
 frequency. A sync "soon" after projects change is a separate single event with
 the argument `false`, so rescheduling does not remove it.
+
+`Stringbook\Database::maybe_upgrade()` runs on `admin_init`, as core
+upgrades its own tables: when the schema version changed, or after an install
+that failed, the next admin page installs the tables, never a visitor's
+request.
 
 `Stringbook\Projects::get_all()` merges both lists. Settings projects
 come first and each project gets `origin` set to `manual` or `block`. A
@@ -244,6 +250,15 @@ Tables (`{$wpdb->prefix}stringbook_catalogs` and
 **Schema changes:** bump `STRINGBOOK_DB_VERSION` and adjust
 `install()`, since dbDelta adds columns. If old rows need new data, handle it
 in `maybe_upgrade()`.
+
+**Index length:** every index must fit in 1000 bytes in utf8mb4 (4 bytes a
+character), MyISAM's limit on MySQL; InnoDB on MySQL 5.5 and 5.6 also limits
+each column of an index to 767 bytes. A single text column uses
+`varchar(191)`, as in core. The unique key `project_path` is
+`project_id` (`varchar(56)`, `Stringbook\Projects::ID_LENGTH`, which
+`row_id()` and `unique_id()` enforce) plus `path` (`varchar(191)`): 988 bytes.
+MariaDB 10.4 and later hide the problem (`USING HASH`), so test a new index
+on MySQL with `default_storage_engine=MyISAM`.
 
 ## Sync (class-sync.php)
 
