@@ -157,6 +157,10 @@ which you can set in Additional CSS: `--stringbook-highlight` (search terms), `-
 `--stringbook-space` and `--stringbook-border-color`. For example:
 `.stringbook { --stringbook-highlight: #ffe58a; }`
 
+= How can I translate Stringbook into my language? =
+
+On [translate.wordpress.org](https://translate.wordpress.org/projects/wp-plugins/stringbook/), with a WordPress.org account: pick your language and suggest translations, which your language's translation team reviews.
+
 = What is removed when I delete the plugin? =
 
 The downloaded translations and their cache, always: they are downloaded again if you install the
