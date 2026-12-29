@@ -3,7 +3,7 @@
  * Plugin Name:       Stringbook – Translation Catalog
  * Plugin URI:        https://wordpress.org/plugins/stringbook/
  * Description:       Search translations from translate.wordpress.org, or any GlotPress install, on your site: a local copy, kept in sync, shown in a block with search.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Pedro Mendonça
@@ -19,7 +19,7 @@ namespace Stringbook;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'STRINGBOOK_VERSION', '1.0.0' );
+define( 'STRINGBOOK_VERSION', '1.1.0' );
 define( 'STRINGBOOK_DB_VERSION', '1' );
 define( 'STRINGBOOK_FILE', __FILE__ );
 define( 'STRINGBOOK_DIR', plugin_dir_path( __FILE__ ) );

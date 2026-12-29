@@ -5,7 +5,7 @@ Tags: translation, glotpress, glossary, localization, search
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ Stringbook keeps a local copy of the translations of projects on a translation p
 
 1. Settings › Stringbook › Projects: add projects (address, project path, language, sub-projects), or add them from the block itself.
 2. The plugin downloads each project's translations (one PO export per project and sub-project), then checks again as often as set in the settings (once a day by default) and only downloads what changed.
-3. Add the "Stringbook" block to a page.
+3. Add the "Stringbook" block to a page, or the `[stringbook]` shortcode where there are no blocks, such as the Classic Editor.
 
 = Search =
 
@@ -30,6 +30,35 @@ The search is kept in the page URL (?stringbook_s=…, and stringbook2_s=… for
 = Block heading =
 
 The block can show the project title (its name on the translation platform, at the heading level you choose), the language, the share of strings translated (with a progress bar) and the date its translations last changed. The language and the progress are on by default; the title and the date are off (Display panel).
+
+= Shortcode =
+
+Where there are no blocks, such as the Classic Editor, the shortcode shows the same table:
+
+`[stringbook path="wp/dev" locale="pt"]`
+
+Add the project in Settings › Stringbook › Projects first. The info icon next to its name has its shortcode, ready to copy.
+
+These attributes choose the project. Without any, the table shows the site's project, if there is only one:
+
+* `path` and `locale`: the project path and the first part of its language, such as `pt` in pt/default.
+* `set`: the translation set, the second part of the language. Only needed when the site has the project in more than one set.
+* `subprojects`: `true` or `false`, for the project with or without its sub-projects.
+* `address`: the address of the translation platform.
+* `project`: the project id, instead of all the above.
+
+These choose what the table shows:
+
+* `include`: only these sub-projects, by path, comma separated.
+* `per_page`, `title_level`, `width` (such as `800px`) and `align` (`left`, `center`, `right`, `wide` or `full`).
+* `scopes` (`original`, `translation`, `context`, `references`, `comments`, `both`, `any`) and `with_options` (`comment`, `context`, `plural`): the search options offered, comma separated.
+* `true` or `false`: `show_title`, `link_title`, `show_language`, `show_progress`, `show_updated`, `show_comments`, `show_references`, `show_links`, `show_project_filter`, `show_per_page`, `allow_case` and `allow_sorting`.
+
+For example:
+
+`[stringbook path="wp/dev" locale="pt" show_title=true allow_case=false per_page=25]`
+
+Settings › Stringbook › Help explains each attribute.
 
 = Automatic updates =
 
@@ -80,7 +109,7 @@ GlotPress is the translation platform of WordPress.org. The plugin connects to t
 * When it syncs (automatically at the frequency set in Settings › Stringbook › Synchronisation, with "Sync now", or soon after a project is added or changed), to read the project, its sub-projects and their languages from the GlotPress API (`/api/projects/…`), and to download the translations as a PO file (`/projects/…/export-translations/`).
 * When someone who can edit posts looks for a project or a language in the block editor or on the settings page, or an AI agent does through the plugin's abilities.
 
-Each request sends the project path, its language and translation set, and a user agent with the plugin's version and your site's address, such as `Stringbook/1.0.0; https://example.com/`.
+Each request sends the project path, its language and translation set, and a user agent with the plugin's version and your site's address, such as `Stringbook/1.1.0; https://example.com/`.
 
 translate.wordpress.org is run by WordPress.org: [privacy policy](https://wordpress.org/about/privacy/). Another GlotPress install is run by whoever hosts it, under their own terms and privacy policy.
 
@@ -100,6 +129,10 @@ No. Each project is downloaded with one request per sub-project, only when it ch
 = Can I use another GlotPress install? =
 
 Yes. Add its address in Settings › Stringbook › Advanced, then pick it when you add a project.
+
+= Can I use it with the Classic Editor? =
+
+Yes, with the `[stringbook]` shortcode. Copy it from the info icon of the project in Settings › Stringbook › Projects, and paste it in a post or page.
 
 = Does it show translator names or warnings? =
 
@@ -124,10 +157,16 @@ The downloaded translations and their cache, always: they are downloaded again i
 1. The table on the front end, here with Twenty Twenty-Five: search terms are highlighted, plural forms, placeholders, comments and references are shown.
 2. On phones, each string is a card.
 3. The block in the editor: pick a project on translate.wordpress.org or another GlotPress install, its language and sub-projects. The preview is the real table.
-4. Settings › Stringbook: the projects administrators added.
+4. Settings › Stringbook: the projects administrators added, each with its shortcode ready to copy.
 5. Synchronisation: how often to check for new translations, Sync now, and the status of each catalog.
 
 == Changelog ==
+
+= 1.1.0 =
+* New `[stringbook]` shortcode, to show the table where there are no blocks, such as the Classic Editor.
+* The settings page shows the shortcode of each project, ready to copy.
+* New Help tab on the settings page: how to find projects, and the shortcode's attributes.
+* Fixed: with more than one table on a page, opening a shared link could lose the chosen Term scope.
 
 = 1.0.0 =
 * First release.

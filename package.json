@@ -1,6 +1,6 @@
 {
 	"name": "stringbook",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"description": "Search translations from translate.wordpress.org, or any GlotPress install, on your site: a local copy, kept in sync, shown in a block with search.",
 	"author": "Pedro Mendonça",
 	"license": "GPL-2.0-or-later",
