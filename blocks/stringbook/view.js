@@ -222,8 +222,11 @@
 		// Search options, under their renamed parameters.
 		var scope = query.get( prefix + '_scope' );
 		var withs = ( query.get( prefix + '_with' ) || '' ).split( ',' );
+		// All the names first: a checked radio unchecks the group it joins.
 		Array.prototype.forEach.call( this.scopes, function ( radio ) {
 			radio.name = prefix + '_scope';
+		} );
+		Array.prototype.forEach.call( this.scopes, function ( radio ) {
 			radio.checked =
 				radio.value === ( scope || self.config.defaultScope || 'any' );
 		} );

@@ -35,6 +35,48 @@ function lastUrl( fetch ) {
 	return new URL( fetch.mock.calls[ fetch.mock.calls.length - 1 ][ 0 ] );
 }
 
+/**
+ * Submits the search form, which searches without the pause of typing.
+ *
+ * @param {HTMLElement} root Block.
+ */
+function submit( root ) {
+	root.querySelector( '.stringbook-form' ).dispatchEvent(
+		new Event( 'submit', { bubbles: true, cancelable: true } )
+	);
+}
+
+/**
+ * Shows only one string, the first of the fixture with some values changed.
+ *
+ * @param {HTMLElement} root   Block.
+ * @param {Object}      values Values to change.
+ */
+function renderString( root, values ) {
+	const [ item ] = initialData().items;
+	root.stringbookTable.render( {
+		total: 1,
+		page: 1,
+		pages: 1,
+		items: [ { ...item, ...values } ],
+	} );
+}
+
+/**
+ * The texts of the elements that match a selector.
+ *
+ * @param {HTMLElement} root     Block.
+ * @param {string}      selector Selector.
+ *
+ * @return {string[]} Texts.
+ */
+function texts( root, selector ) {
+	return Array.from(
+		root.querySelectorAll( selector ),
+		( node ) => node.textContent
+	);
+}
+
 describe( 'Stringbook table', () => {
 	let fetch;
 
@@ -305,5 +347,410 @@ describe( 'Stringbook table', () => {
 		expect( fetch ).toHaveBeenCalled();
 		expect( window.location.search ).toBe( '' );
 		expect( window.stringbookTable.mount( null ) ).toBeNull();
+	} );
+
+	it( 'searches when an option changes', async () => {
+		const root = await loadTable( { include: 'core|wp/dev' } );
+		const scope = root.querySelector(
+			'.stringbook-input-scope[value="original"]'
+		);
+		scope.checked = true;
+		scope.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		await flush();
+
+		const { searchParams } = lastUrl( fetch );
+		expect( searchParams.get( 'scope' ) ).toBe( 'original' );
+		expect( searchParams.get( 'include' ) ).toBe( 'core|wp/dev' );
+		expect(
+			new URL( window.location.href ).searchParams.get(
+				'stringbook_scope'
+			)
+		).toBe( 'original' );
+	} );
+
+	it( 'asks for a longer search instead of sending a short one', async () => {
+		const root = await loadTable();
+		type( root, 'p' );
+		submit( root );
+		await flush();
+
+		expect( root.querySelector( '.stringbook-status' ).textContent ).toBe(
+			'Type at least 2 characters.'
+		);
+		expect( fetch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'drops the answer of a search that a newer one replaced', async () => {
+		const root = await loadTable();
+		const signals = [];
+		fetch.mockImplementation( ( url, { signal } ) => {
+			signals.push( signal );
+			if ( signals.length > 1 ) {
+				return jsonResponse( { ...initialData(), total: 2 } );
+			}
+			return new Promise( ( resolve, reject ) =>
+				signal.addEventListener( 'abort', () =>
+					reject( signal.reason )
+				)
+			);
+		} );
+
+		submit( root );
+		await flush();
+		submit( root );
+		await flush();
+
+		expect( signals[ 0 ].aborted ).toBe( true );
+		expect( signals[ 1 ].aborted ).toBe( false );
+		expect( root.querySelector( '.stringbook-status' ).textContent ).toBe(
+			'2 strings'
+		);
+	} );
+
+	it( 'sorts by a column: A to Z, Z to A, then the default order', async () => {
+		const root = await loadTable();
+		const button = () =>
+			root.querySelector( '.stringbook-sort[data-sort="original"]' );
+		const steps = [
+			[ 'Sort by Original, A to Z', 'original', 'asc', 'ascending' ],
+			[ 'Sort by Original, Z to A', 'original', 'desc', 'descending' ],
+			[ 'Back to the default order', null, null, 'none' ],
+		];
+
+		for ( const [ title, orderby, order, ariaSort ] of steps ) {
+			expect( button().title ).toBe( title );
+			button().click();
+			await flush();
+
+			const { searchParams } = lastUrl( fetch );
+			expect( searchParams.get( 'orderby' ) ).toBe( orderby );
+			expect( searchParams.get( 'order' ) ).toBe( order );
+			expect( button().closest( 'th' ).getAttribute( 'aria-sort' ) ).toBe(
+				ariaSort
+			);
+			// The table is new, but the keyboard stays on the same header.
+			expect( document.activeElement ).toBe( button() );
+		}
+	} );
+
+	it( 'has plain headers when sorting is off', async () => {
+		const root = await loadTable( { sortable: false } );
+
+		expect( root.querySelector( '.stringbook-sort' ) ).toBeNull();
+		expect( texts( root, 'th' ) ).toEqual( [
+			'Original',
+			'Translation',
+			'Project',
+		] );
+	} );
+
+	it( 'gives a repeated table its own parameters, and restores its search', async () => {
+		window.history.replaceState(
+			null,
+			'',
+			'/glossary/?stringbook2_s=post&stringbook2_scope=translation' +
+				'&stringbook2_with=comment,plural&stringbook2_case=1' +
+				'&stringbook2_project=2&stringbook2_per_page=25' +
+				'&stringbook2_sort=original&stringbook2_order=desc&stringbook2_page=3'
+		);
+		fetch.mockImplementation( () =>
+			jsonResponse( { ...initialData(), page: 3 } )
+		);
+		await loadTable( {}, 2 );
+		await flush();
+		const [ first, second ] = document.querySelectorAll( '.stringbook' );
+
+		// Only the second table had a search.
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+		expect( Object.fromEntries( lastUrl( fetch ).searchParams ) ).toEqual(
+			expect.objectContaining( {
+				s: 'post',
+				scope: 'translation',
+				with: 'comment,plural',
+				case: '1',
+				catalog: '2',
+				per_page: '25',
+				orderby: 'original',
+				order: 'desc',
+				page: '3',
+			} )
+		);
+		expect( first.querySelector( '.stringbook-input-search' ).value ).toBe(
+			''
+		);
+		expect( first.querySelector( '.stringbook-input-search' ).name ).toBe(
+			'stringbook_s'
+		);
+		expect( second.querySelector( '.stringbook-input-search' ).name ).toBe(
+			'stringbook2_s'
+		);
+		// The address still has the whole search.
+		expect(
+			Object.fromEntries( new URL( window.location.href ).searchParams )
+		).toEqual( {
+			stringbook2_s: 'post',
+			stringbook2_scope: 'translation',
+			stringbook2_with: 'comment,plural',
+			stringbook2_case: '1',
+			stringbook2_project: '2',
+			stringbook2_per_page: '25',
+			stringbook2_sort: 'original',
+			stringbook2_order: 'desc',
+			stringbook2_page: '3',
+		} );
+	} );
+
+	it( 'leaves a repeated table without a search as the server sent it', async () => {
+		await loadTable( {}, 3 );
+		await flush();
+
+		expect( fetch ).not.toHaveBeenCalled();
+		expect(
+			Array.from(
+				document.querySelectorAll( '.stringbook-input-search' ),
+				( input ) => input.name
+			)
+		).toEqual( [ 'stringbook_s', 'stringbook2_s', 'stringbook3_s' ] );
+	} );
+
+	it( 'links each string when there is no project column', async () => {
+		const root = await loadTable( { showProjects: false } );
+		const link = root.querySelector( '.stringbook-original a' );
+
+		expect( root.querySelector( '.stringbook-project' ) ).toBeNull();
+		expect( link.getAttribute( 'aria-label' ) ).toBe( 'Open in GlotPress' );
+		expect( link.href ).toBe( initialData().items[ 0 ].link );
+		expect( link.rel ).toBe( 'noopener' );
+	} );
+
+	it( 'names the project without a link when links are off', async () => {
+		const root = await loadTable( { showLinks: false } );
+		const project = root.querySelector( '.stringbook-project' );
+
+		expect( project.textContent ).toBe( 'Development' );
+		expect( project.querySelector( 'span' ).title ).toBe(
+			'WordPress - 7.2.x - Development'
+		);
+		expect( root.querySelector( '.stringbook-results a' ) ).toBeNull();
+	} );
+
+	it( 'labels the plural forms with the numbers they are for', async () => {
+		const root = await loadTable();
+		const plural = {
+			singular: '%s post',
+			plural: '%s posts',
+			translations: [ '%s wpis', '%s wpisy', '%s wpisów' ],
+		};
+		const labels = '.stringbook-translation .stringbook-form-label';
+
+		renderString( root, {
+			...plural,
+			catalog: {
+				id: 1,
+				name: 'Development',
+				plurals: [ '1', '2, 3, 4…', '0, 5, 6…' ],
+			},
+		} );
+		expect( texts( root, labels ) ).toEqual( [
+			'1',
+			'2, 3, 4…',
+			'0, 5, 6…',
+		] );
+		expect( root.querySelector( labels ).title ).toBe(
+			'Used for numbers like these'
+		);
+		// The plural faces the second and third forms.
+		expect(
+			root.querySelector( '.stringbook-original.stringbook-cont' ).rowSpan
+		).toBe( 2 );
+
+		// Without the language's rule, only their order is known.
+		renderString( root, {
+			...plural,
+			catalog: { id: 1, name: 'Development', plurals: null },
+		} );
+		expect( texts( root, labels ) ).toEqual( [
+			'Form 1',
+			'Form 2',
+			'Form 3',
+		] );
+	} );
+
+	it( 'shows a plural string without a translation', async () => {
+		const root = await loadTable();
+		renderString( root, { plural: 'Posts', translations: [] } );
+
+		expect( texts( root, '.stringbook-translation' ) ).toHaveLength( 1 );
+		expect( root.querySelector( '.stringbook-translation' ).rowSpan ).toBe(
+			2
+		);
+		expect(
+			root.querySelector( '.stringbook-translation .stringbook-text' )
+				.textContent
+		).toBe( '' );
+	} );
+
+	it( 'lists the references below the original', async () => {
+		const root = await loadTable( { showRefs: true } );
+		renderString( root, {
+			references: [ 'wp-admin/edit.php:20', 'wp-includes/post.php:10' ],
+		} );
+
+		const references = root.querySelector(
+			'.stringbook-original .stringbook-references'
+		);
+		expect( references.open ).toBe( false );
+		expect( texts( references, 'li code' ) ).toEqual( [
+			'wp-admin/edit.php:20',
+			'wp-includes/post.php:10',
+		] );
+
+		// Below the plural, when there is one.
+		renderString( root, {
+			plural: 'Posts',
+			translations: [ 'Artigo', 'Artigos' ],
+		} );
+		expect(
+			root.querySelector(
+				'.stringbook-original.stringbook-cont .stringbook-references'
+			)
+		).not.toBeNull();
+	} );
+
+	it.each( [
+		[ 'references', 'edit.php', '.stringbook-references' ],
+		[ 'comments', 'Number', '.stringbook-comment' ],
+	] )(
+		'opens the %s when the search is in them',
+		async ( scope, term, selector ) => {
+			const root = await loadTable( {
+				showRefs: false,
+				showComments: false,
+			} );
+			expect( root.querySelector( selector ) ).toBeNull();
+
+			root.querySelector(
+				'.stringbook-input-scope[value="' + scope + '"]'
+			).checked = true;
+			type( root, term );
+			submit( root );
+			await flush();
+
+			const open = Array.from( root.querySelectorAll( selector ) );
+			expect( open.length ).toBeGreaterThan( 0 );
+			expect( open.every( ( details ) => details.open ) ).toBe( true );
+			expect( texts( root, selector + ' mark' ) ).toEqual( [ term ] );
+		}
+	);
+
+	it( 'marks spaces, tabs and line breaks that nothing would show', async () => {
+		const root = await loadTable();
+		renderString( root, {
+			singular: '\tOne two\nthree ',
+			translations: [ 'Um' ],
+		} );
+
+		const text = root.querySelector(
+			'.stringbook-original .stringbook-text'
+		);
+		expect( text.textContent ).toBe( '→One two↵three·' );
+		expect(
+			Array.from(
+				text.querySelectorAll( '.stringbook-invisible' ),
+				( node ) => node.title
+			)
+		).toEqual( [ 'tab', 'line break', 'space' ] );
+		expect( text.querySelectorAll( 'br' ) ).toHaveLength( 1 );
+	} );
+
+	describe( 'pagination', () => {
+		let root;
+
+		beforeEach( async () => {
+			fetch.mockImplementation( ( url ) =>
+				jsonResponse( {
+					...initialData(),
+					total: 50,
+					pages: 5,
+					page: Number( new URL( url ).searchParams.get( 'page' ) ),
+				} )
+			);
+			root = await loadTable();
+			root.stringbookTable.render( {
+				...initialData(),
+				total: 50,
+				pages: 5,
+				page: 2,
+			} );
+		} );
+
+		const input = () => root.querySelector( '.stringbook-page-input' );
+		const disabled = () =>
+			Array.from(
+				root.querySelectorAll( '.stringbook-pagination button' ),
+				( button ) => button.disabled
+			);
+
+		it( 'goes to the first and last pages, and stops there', async () => {
+			expect( disabled() ).toEqual( [ false, false, false, false ] );
+
+			root.querySelector( '.stringbook-last' ).click();
+			await flush();
+			expect( input().value ).toBe( '5' );
+			expect( disabled() ).toEqual( [ false, false, true, true ] );
+
+			root.querySelector( '.stringbook-first' ).click();
+			await flush();
+			expect( input().value ).toBe( '1' );
+			expect( disabled() ).toEqual( [ true, true, false, false ] );
+		} );
+
+		it( 'goes to a typed page with Enter', async () => {
+			const press = ( key ) =>
+				input().dispatchEvent(
+					new window.KeyboardEvent( 'keydown', {
+						key,
+						cancelable: true,
+					} )
+				);
+			input().value = '4';
+			press( '4' );
+			await flush();
+			expect( fetch ).not.toHaveBeenCalled();
+
+			press( 'Enter' );
+			await flush();
+			expect( lastUrl( fetch ).searchParams.get( 'page' ) ).toBe( '4' );
+		} );
+
+		it.each( [
+			[ '99', '5' ],
+			[ '-3', '1' ],
+		] )( 'takes page %s as page %s', async ( typed, page ) => {
+			input().value = typed;
+			input().dispatchEvent( new Event( 'change' ) );
+			await flush();
+
+			expect( lastUrl( fetch ).searchParams.get( 'page' ) ).toBe( page );
+		} );
+
+		it( 'stays on the page when what is typed is not a number', async () => {
+			input().value = '';
+			input().dispatchEvent( new Event( 'change' ) );
+			await flush();
+
+			expect( input().value ).toBe( '2' );
+			expect( fetch ).not.toHaveBeenCalled();
+		} );
+
+		it( 'scrolls back to the top of the table only when it is out of view', async () => {
+			root.scrollIntoView = vi.fn();
+			root.querySelector( '.stringbook-next' ).click();
+			expect( root.scrollIntoView ).not.toHaveBeenCalled();
+
+			root.getBoundingClientRect = () => ( { top: -200 } );
+			root.querySelector( '.stringbook-next' ).click();
+			expect( root.scrollIntoView ).toHaveBeenCalledTimes( 1 );
+		} );
 	} );
 } );
