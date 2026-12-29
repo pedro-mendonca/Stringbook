@@ -35,6 +35,7 @@ require_once STRINGBOOK_DIR . 'includes/class-sync.php';
 require_once STRINGBOOK_DIR . 'includes/class-rest.php';
 require_once STRINGBOOK_DIR . 'includes/class-rest-editor.php';
 require_once STRINGBOOK_DIR . 'includes/class-block.php';
+require_once STRINGBOOK_DIR . 'includes/class-shortcode.php';
 require_once STRINGBOOK_DIR . 'includes/class-abilities.php';
 require_once STRINGBOOK_DIR . 'includes/class-admin.php';
 
@@ -50,6 +51,7 @@ Block_Projects::init();
 REST::init();
 REST_Editor::init();
 Block::init();
+Shortcode::init();
 Abilities::init();
 
 register_activation_hook( __FILE__, array( Plugin::class, 'activate' ) );

@@ -107,6 +107,7 @@ includes/
   class-rest-editor.php                    REST for the editor and settings page: projects, search, languages, tree.
   class-block.php                          Block registration and server render (form, first page, config JSON).
   class-admin.php                          Settings page: tabs Projects, Synchronisation, Advanced; admin REST routes.
+  class-shortcode.php                      The [stringbook] shortcode: finds the project, renders the block.
   class-abilities.php                      Abilities API registrations (MCP).
 blocks/stringbook/
   block.json                               Attributes, supports (align, etc.), scripts and styles.
@@ -341,6 +342,13 @@ The attributes live in `block.json`:
 - **Display:** `showComments`, `showReferences`, `showLinks`, `showTitle`,
   `linkTitle` (the title links to the project on its platform), `titleLevel`,
   `showUpdated`, `showLanguage` and `showProgress` (both on by default).
+
+**Shortcode** (`class-shortcode.php`). `[stringbook]` renders the block with
+`render_block()`, never `do_blocks()`, which turns `wpautop()` off for the next
+post when it runs inside `the_content`. It only finds projects already on the
+site (`find_project()`) and never adds one. Its options are the block's
+registered attributes in snake case (`block_attributes()`), so a new block
+attribute works in the shortcode without more code: list it in README.md.
 
 **URL state.** Each table has a parameter prefix: `stringbook`, `stringbook2`, …. The
 prefix comes from `Stringbook\Block::param_prefix()` on the server and
