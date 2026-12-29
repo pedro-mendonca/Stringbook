@@ -25,12 +25,15 @@ function read( file ) {
  * The fixture is the block's real output: regenerate it from the
  * integration tests' fake data when the markup changes.
  *
- * @param {Object} [config] Values to change in the table's config.
+ * @param {Object} [config] Values to change in the (first) table's config.
+ * @param {number} [copies] How many times the page has the table.
  *
- * @return {Promise<HTMLElement>} The block's root.
+ * @return {Promise<HTMLElement>} The (first) block's root.
  */
-async function loadTable( config ) {
-	document.body.innerHTML = read( 'tests/js/fixtures/table.html' );
+async function loadTable( config, copies = 1 ) {
+	document.body.innerHTML = read( 'tests/js/fixtures/table.html' ).repeat(
+		copies
+	);
 	const root = document.querySelector( '.stringbook' );
 	if ( config ) {
 		const script = root.querySelector( '.stringbook-config' );

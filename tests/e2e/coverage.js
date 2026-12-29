@@ -37,12 +37,44 @@ const options = {
 	sourceFilter: ( sourcePath ) => ! sourcePath.includes( 'node_modules' ),
 };
 
+/**
+ * Starts recording the coverage of a page.
+ *
+ * @param {import('@playwright/test').Page} page Page.
+ */
+async function start( page ) {
+	await page.coverage.startJSCoverage( { resetOnNavigation: false } );
+}
+
+/**
+ * Stops recording, and adds what the page ran to the report.
+ *
+ * @param {import('@playwright/test').Page} page Page.
+ */
+async function save( page ) {
+	const coverage = await page.coverage.stopJSCoverage();
+	if ( coverage.length ) {
+		await new CoverageReport( options ).add( coverage );
+	}
+}
+
 const test = base.extend( {
 	page: async ( { page }, run ) => {
-		await page.coverage.startJSCoverage( { resetOnNavigation: false } );
+		await start( page );
+
+		// Chromium forgets what a page ran when it leaves it, whatever
+		// resetOnNavigation says: save it before.
+		[ 'goto', 'reload' ].forEach( ( name ) => {
+			const navigate = page[ name ].bind( page );
+			page[ name ] = async ( ...args ) => {
+				await save( page );
+				await start( page );
+				return navigate( ...args );
+			};
+		} );
+
 		await run( page );
-		const coverage = await page.coverage.stopJSCoverage();
-		await new CoverageReport( options ).add( coverage );
+		await save( page );
 	},
 } );
 
