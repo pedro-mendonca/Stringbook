@@ -283,6 +283,34 @@ class Admin {
 	}
 
 	/**
+	 * The info icon of a project, which opens its shortcode, ready to copy.
+	 * It holds a button, so it opens on click, not on hover, and works with the
+	 * keyboard, on touch screens and, but for the button, without JavaScript.
+	 *
+	 * @param string $id    Project id.
+	 * @param string $label Project name.
+	 * @return void
+	 */
+	protected static function shortcode_tip( $id, $label ) {
+		$shortcode = Shortcode::for_project( $id, Projects::get_all() );
+		if ( '' === $shortcode ) {
+			return;
+		}
+		?>
+		<details class="stringbook-tip">
+			<?php /* translators: %s: project name. */ ?>
+			<summary aria-label="<?php echo esc_attr( sprintf( __( 'Shortcode of %s', 'stringbook' ), $label ) ); ?>" title="<?php esc_attr_e( 'Shortcode', 'stringbook' ); ?>"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span></summary>
+			<div class="stringbook-tip-content">
+				<p><?php esc_html_e( 'To show this project where there are no blocks, such as the Classic Editor:', 'stringbook' ); ?></p>
+				<code><?php echo esc_html( $shortcode ); ?></code>
+				<button type="button" class="button button-small stringbook-copy" hidden data-clipboard-text="<?php echo esc_attr( $shortcode ); ?>"><?php esc_html_e( 'Copy', 'stringbook' ); ?></button>
+				<a href="<?php echo esc_url( self::help_url( 'shortcode' ) ); ?>"><?php esc_html_e( 'All the attributes', 'stringbook' ); ?></a>
+			</div>
+		</details>
+		<?php
+	}
+
+	/**
 	 * Loads the script and styles of the settings page.
 	 *
 	 * @param string $hook Admin page hook.
@@ -294,7 +322,7 @@ class Admin {
 		}
 		wp_enqueue_style( 'dashicons' );
 		wp_enqueue_style( 'stringbook-admin', plugins_url( 'assets/admin.css', STRINGBOOK_FILE ), array(), STRINGBOOK_VERSION );
-		wp_enqueue_script( 'stringbook-admin', plugins_url( 'assets/admin.js', STRINGBOOK_FILE ), array( 'jquery', 'jquery-ui-autocomplete', 'wp-api-fetch', 'wp-a11y' ), STRINGBOOK_VERSION, true );
+		wp_enqueue_script( 'stringbook-admin', plugins_url( 'assets/admin.js', STRINGBOOK_FILE ), array( 'jquery', 'jquery-ui-autocomplete', 'clipboard', 'wp-api-fetch', 'wp-a11y' ), STRINGBOOK_VERSION, true );
 		wp_localize_script(
 			'stringbook-admin',
 			'stringbookAdmin',
@@ -312,6 +340,7 @@ class Admin {
 					'onSite'    => __( 'on this site', 'stringbook' ),
 					'unchanged' => __( 'Updated: no changes since the last download.', 'stringbook' ),
 					'failed'    => __( 'The action failed. Please try again.', 'stringbook' ),
+					'copied'    => __( 'Copied!', 'stringbook' ),
 					'dismiss'   => __( 'Dismiss this notice.', 'stringbook' ),
 					/* translators: %s: project name. */
 					'confirm'   => __( "Remove \"%s\" and its downloaded translations now?\n\nBlocks that show it will be empty until it is added again.", 'stringbook' ),
@@ -335,10 +364,15 @@ class Admin {
 		$label = $saved ? $row['label'] : __( 'New project', 'stringbook' );
 		?>
 		<tr>
-			<td>
+			<td class="column-name">
 				<input type="hidden" name="<?php echo esc_attr( $name ); ?>[id]" value="<?php echo esc_attr( $row['id'] ); ?>" />
 				<input type="hidden" name="<?php echo esc_attr( $name ); ?>[provider]" value="<?php echo esc_attr( $row['provider'] ); ?>" />
 				<input type="text" name="<?php echo esc_attr( $name ); ?>[label]" value="<?php echo esc_attr( $row['label'] ); ?>" placeholder="<?php echo $saved ? '' : esc_attr__( 'New project', 'stringbook' ); ?>" aria-label="<?php esc_attr_e( 'Name', 'stringbook' ); ?>" />
+				<?php
+				if ( $saved ) {
+					self::shortcode_tip( $row['id'], $label );
+				}
+				?>
 			</td>
 			<td>
 				<select name="<?php echo esc_attr( $name ); ?>[base_url]" aria-label="<?php esc_attr_e( 'Address', 'stringbook' ); ?>">
@@ -417,6 +451,7 @@ class Admin {
 			'projects' => __( 'Projects', 'stringbook' ),
 			'sync'     => __( 'Synchronisation', 'stringbook' ),
 			'advanced' => __( 'Advanced', 'stringbook' ),
+			'help'     => __( 'Help', 'stringbook' ),
 		);
 		$tab  = self::current_tab( $tabs );
 		?>
@@ -436,6 +471,8 @@ class Admin {
 				self::render_sync_tab();
 			} elseif ( 'advanced' === $tab ) {
 				self::render_advanced_tab();
+			} elseif ( 'help' === $tab ) {
+				self::render_help_tab();
 			} else {
 				self::render_projects_tab();
 			}
@@ -509,14 +546,9 @@ class Admin {
 
 				<h2 class="screen-reader-text"><?php esc_html_e( 'Projects', 'stringbook' ); ?></h2>
 				<p>
-					<?php esc_html_e( 'Each project is a project on a translation platform, in one language, optionally with its sub-projects. Examples on translate.wordpress.org, a GlotPress install:', 'stringbook' ); ?>
+					<?php esc_html_e( 'The projects whose translations are on this site.', 'stringbook' ); ?>
+					<a href="<?php echo esc_url( self::help_url( 'projects' ) ); ?>"><?php esc_html_e( 'How to find and add projects', 'stringbook' ); ?></a>
 				</p>
-				<ul class="ul-disc">
-					<li><?php echo wp_kses( __( 'WordPress core: <code>wp/dev</code> with sub-projects (Administration, Network Admin, Continents &amp; Cities).', 'stringbook' ), array( 'code' => array() ) ); ?></li>
-					<li><?php echo wp_kses( __( 'A plugin: <code>wp-plugins/akismet/stable</code>, or <code>wp-plugins/akismet</code> with sub-projects for every version and readme.', 'stringbook' ), array( 'code' => array() ) ); ?></li>
-					<li><?php echo wp_kses( __( 'A theme: <code>wp-themes/twentytwentyfive</code>.', 'stringbook' ), array( 'code' => array() ) ); ?></li>
-					<li><?php echo wp_kses( __( 'Locale and set: <code>pt</code> + <code>default</code> for Portuguese (Portugal), <code>pt</code> + <code>ao90</code> for AO90. They are the last two parts of the translation set URL.', 'stringbook' ), array( 'code' => array() ) ); ?></li>
-				</ul>
 
 				<table class="widefat striped stringbook-projects">
 					<thead>
@@ -547,13 +579,99 @@ class Admin {
 				<p class="stringbook-projects-actions">
 					<button type="button" class="button stringbook-add-project" hidden><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span><?php esc_html_e( 'Add project', 'stringbook' ); ?></button>
 				</p>
-				<p class="description"><?php esc_html_e( 'Project path: on translate.wordpress.org, search by the name, slug or author (WordPress.org username) of a plugin or theme, or by the name of a core project; on other GlotPress installs, by project name or path. You can also type a path, such as wp/dev.', 'stringbook' ); ?></p>
 				<p class="description"><?php esc_html_e( 'Strings are downloaded in the background shortly after saving, then as often as set in the Synchronisation tab. You can also add projects from the block itself.', 'stringbook' ); ?></p>
 
 				<?php submit_button( __( 'Save projects', 'stringbook' ) ); ?>
 			</form>
 
 				<?php self::render_block_projects(); ?>
+		<?php
+	}
+
+	/**
+	 * Address of a section of the Help tab.
+	 *
+	 * @param string $section projects or shortcode.
+	 * @return string
+	 */
+	protected static function help_url( $section ) {
+		return admin_url( 'options-general.php?page=' . self::PAGE . '&tab=help#stringbook-help-' . $section );
+	}
+
+	/**
+	 * Help tab: how to find projects, and the shortcode.
+	 *
+	 * @return void
+	 */
+	protected static function render_help_tab() {
+		?>
+			<div class="stringbook-section stringbook-help" id="stringbook-help-projects">
+				<h2><?php esc_html_e( 'Projects', 'stringbook' ); ?></h2>
+				<p>
+					<?php esc_html_e( 'Each project is a project on a translation platform, in one language, optionally with its sub-projects. Examples on translate.wordpress.org, a GlotPress install:', 'stringbook' ); ?>
+				</p>
+				<ul class="ul-disc">
+					<li><?php echo wp_kses( __( 'WordPress core: <code>wp/dev</code> with sub-projects (Administration, Network Admin, Continents &amp; Cities).', 'stringbook' ), array( 'code' => array() ) ); ?></li>
+					<li><?php echo wp_kses( __( 'A plugin: <code>wp-plugins/akismet/stable</code>, or <code>wp-plugins/akismet</code> with sub-projects for every version and readme.', 'stringbook' ), array( 'code' => array() ) ); ?></li>
+					<li><?php echo wp_kses( __( 'A theme: <code>wp-themes/twentytwentyfive</code>.', 'stringbook' ), array( 'code' => array() ) ); ?></li>
+					<li><?php echo wp_kses( __( 'Locale and set: <code>pt</code> + <code>default</code> for Portuguese (Portugal), <code>pt</code> + <code>ao90</code> for AO90. They are the last two parts of the translation set URL.', 'stringbook' ), array( 'code' => array() ) ); ?></li>
+				</ul>
+				<p><?php esc_html_e( 'Project path: on translate.wordpress.org, search by the name, slug or author (WordPress.org username) of a plugin or theme, or by the name of a core project; on other GlotPress installs, by project name or path. You can also type a path, such as wp/dev.', 'stringbook' ); ?></p>
+			</div>
+			<?php self::render_shortcode_help(); ?>
+		<?php
+	}
+
+	/**
+	 * How to use the shortcode, and its attributes.
+	 *
+	 * @return void
+	 */
+	protected static function render_shortcode_help() {
+		$groups = array(
+			__( 'Choose the project', 'stringbook' ) => array(
+				'path, locale' => __( 'The project path, and the first part of its language: pt in pt/default.', 'stringbook' ),
+				'set'          => __( 'The translation set, the second part of the language: default in pt/default. Only needed when the site has the project in more than one set.', 'stringbook' ),
+				'subprojects'  => __( 'true or false: the project with, or without, its sub-projects.', 'stringbook' ),
+				'address'      => __( 'The address of the translation platform.', 'stringbook' ),
+				'project'      => __( 'The project id, instead of all the above.', 'stringbook' ),
+			),
+			__( 'Choose what the table shows', 'stringbook' ) => array(
+				'include'                             => __( 'Only these sub-projects: their paths, comma separated.', 'stringbook' ),
+				'show_title, link_title, title_level' => __( 'The project title, its link (true or false) and its heading level (a number).', 'stringbook' ),
+				'show_language, show_progress, show_updated' => __( 'true or false: the language, the progress and the date of the last change.', 'stringbook' ),
+				'show_comments, show_references, show_links' => __( 'true or false: the comments, the references and the links to each string.', 'stringbook' ),
+				'per_page'                            => __( 'Strings per page. Default: 50.', 'stringbook' ),
+				'width, align'                        => __( 'The maximum width, such as 800px, and the alignment: left, center, right, wide or full.', 'stringbook' ),
+			),
+			__( 'Choose the search options', 'stringbook' ) => array(
+				'scopes'                             => __( 'Where visitors can search, comma separated: original, translation, context, references, comments, both, any.', 'stringbook' ),
+				'with_options'                       => __( 'The filters offered, comma separated: comment, context, plural.', 'stringbook' ),
+				'allow_case, allow_sorting'          => __( 'true or false: case-sensitive search and sorting by column.', 'stringbook' ),
+				'show_project_filter, show_per_page' => __( 'true or false: the Project and the strings per page fields.', 'stringbook' ),
+			),
+		);
+		?>
+				<div class="stringbook-section stringbook-help" id="stringbook-help-shortcode">
+					<h2><?php esc_html_e( 'Shortcode', 'stringbook' ); ?></h2>
+					<p><?php esc_html_e( 'Where there are no blocks, such as the Classic Editor, a shortcode shows the same table. Copy it from the info icon next to the name of a saved project, in the Projects tab, and paste it in a post or page.', 'stringbook' ); ?></p>
+					<p><?php esc_html_e( 'Add attributes to change what it shows. For example:', 'stringbook' ); ?></p>
+					<p><code>[stringbook path="wp/dev" locale="pt" show_title=true per_page=25]</code></p>
+					<p><?php esc_html_e( 'All the attributes are optional. Values with spaces need quotes.', 'stringbook' ); ?></p>
+					<?php foreach ( $groups as $title => $attributes ) : ?>
+						<h3><?php echo esc_html( $title ); ?></h3>
+						<table class="widefat striped">
+							<tbody>
+								<?php foreach ( $attributes as $names => $description ) : ?>
+									<tr>
+										<th scope="row"><code><?php echo wp_kses( str_replace( ', ', '</code> <code>', $names ), array( 'code' => array() ) ); ?></code></th>
+										<td><?php echo esc_html( $description ); ?></td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
+					<?php endforeach; ?>
+				</div>
 		<?php
 	}
 

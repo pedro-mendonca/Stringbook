@@ -65,7 +65,9 @@ The plugin, its options, REST API and abilities use the same words:
 [stringbook path="wp/dev" locale="pt"]
 ```
 
-A shortcode never adds a project to the site: add it first in Settings › Stringbook › Projects.
+A shortcode never adds a project to the site: add it first in Settings › Stringbook › Projects. There, the info icon
+next to each project's name has its shortcode, ready to copy, and the Help tab lists the
+attributes.
 
 These attributes pick the project, with the values of the Projects table. All are optional, and the first project
 that matches all those given is shown. Without any, the table shows the site's project, if there is only one.

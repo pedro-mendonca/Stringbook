@@ -106,7 +106,7 @@ includes/
   class-rest.php                           Public REST: GET /strings, query(), sanitizers, plural examples.
   class-rest-editor.php                    REST for the editor and settings page: projects, search, languages, tree.
   class-block.php                          Block registration and server render (form, first page, config JSON).
-  class-admin.php                          Settings page: tabs Projects, Synchronisation, Advanced; admin REST routes.
+  class-admin.php                          Settings page: tabs Projects, Synchronisation, Advanced, Help; admin REST routes.
   class-shortcode.php                      The [stringbook] shortcode: finds the project, renders the block.
   class-abilities.php                      Abilities API registrations (MCP).
 blocks/stringbook/
@@ -430,6 +430,9 @@ Settings › Stringbook, with core `nav-tab` tabs chosen by `?tab=`:
 - **Synchronisation** (`tab=sync`): Automatic updates (frequency), Sync now,
   and `#stringbook-sync-status` (next run, catalogs, last run log).
 - **Advanced** (`tab=advanced`): allowed addresses and the uninstall option.
+- **Help** (`tab=help`): how to find projects, and the shortcode's attributes (a
+  test fails when a block attribute is missing). Long explanations go here,
+  linked with `help_url()`; a field's short description stays next to it.
 
 Each tab's form saves its own settings group (`stringbook_projects`,
 `stringbook_sync`, `stringbook_advanced`). Keep them apart:
@@ -444,6 +447,8 @@ option, and a "Remove" checkbox in `<noscript>`). Each row has hidden
 - a project path combobox that uses `/editor/search`;
 - a language combobox that uses `/editor/languages` and fills the hidden
   locale and option inputs (`data-option`, defaults in `data-default`);
+- a Copy button in each saved project's shortcode tip (a `<details>`, from
+  `Shortcode::for_project()`: its path and locale, and what tells it apart);
 - a trash button: a new row just goes away; a saved project asks with
   `window.confirm()` and then calls `DELETE /admin/projects/{id}`;
 - an "Add project" button that clones

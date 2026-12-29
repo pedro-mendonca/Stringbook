@@ -50,6 +50,62 @@ test.describe( 'Settings page', () => {
 		await attachScreenshot( 'Sync status', status );
 	} );
 
+	test( 'copies the shortcode of a project', async ( {
+		admin,
+		context,
+		page,
+	} ) => {
+		await context.grantPermissions( [ 'clipboard-read' ] );
+		syncProjects();
+		await admin.visitAdminPage( 'options-general.php', 'page=stringbook' );
+
+		const row = coreRow( page );
+		const tip = row.locator( '.stringbook-tip-content' );
+		await expect( tip ).toBeHidden();
+		await row.locator( 'summary' ).click();
+		await expect( tip ).toBeVisible();
+		await attachScreenshot(
+			'Shortcode of a project',
+			page.locator( 'body' )
+		);
+
+		await tip.getByRole( 'button', { name: 'Copy' } ).click();
+		await expect(
+			tip.getByRole( 'button', { name: 'Copied!' } )
+		).toBeFocused();
+		expect(
+			await page.evaluate( () => window.navigator.clipboard.readText() )
+		).toBe( '[stringbook path="wp/dev" locale="pt"]' );
+
+		await page.keyboard.press( 'Escape' );
+		await expect( tip ).toBeHidden();
+		await expect( row.locator( 'summary' ) ).toBeFocused();
+
+		await page.keyboard.press( 'Enter' );
+		await expect( tip ).toBeVisible();
+		await page.locator( 'h1' ).click();
+		await expect( tip ).toBeHidden();
+	} );
+
+	test( 'opens the help of the shortcode from its tip', async ( {
+		admin,
+		page,
+	} ) => {
+		syncProjects();
+		await admin.visitAdminPage( 'options-general.php', 'page=stringbook' );
+		await coreRow( page ).locator( 'summary' ).click();
+		await page.getByRole( 'link', { name: 'All the attributes' } ).click();
+
+		await expect(
+			page.getByRole( 'link', { name: 'Help', exact: true } )
+		).toHaveAttribute( 'aria-current', 'page' );
+		const help = page.locator( '#stringbook-help-shortcode' );
+		await expect( help ).toBeInViewport();
+		await expect(
+			help.getByRole( 'row', { name: 'with_options' } )
+		).toBeVisible();
+	} );
+
 	test( 'updates a project at once', async ( { admin, page } ) => {
 		syncProjects();
 		await admin.visitAdminPage( 'options-general.php', 'page=stringbook' );

@@ -26,6 +26,71 @@
 	}
 }
 
+.stringbook-projects .column-name:has(.stringbook-tip) {
+	position: relative;
+	padding-inline-end: 38px;
+}
+
+/* A project's shortcode: opens below its info icon, over the table. */
+.stringbook-tip {
+	position: absolute;
+	inset-block-start: calc(50% - 14px);
+	inset-inline-end: 6px;
+
+	& summary {
+		padding: 4px;
+		border-radius: 2px;
+		color: #2271b1;
+		line-height: 1;
+		list-style: none;
+		cursor: pointer;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		&:hover {
+			color: #135e96;
+		}
+
+		&:focus-visible {
+			outline: 2px solid currentcolor;
+		}
+	}
+
+	& .stringbook-tip-content {
+		position: absolute;
+		z-index: 10;
+		inset-block-start: 100%;
+		inset-inline-start: 0;
+		box-sizing: border-box;
+		width: max-content;
+		max-width: min(26em, 70vw);
+		margin-block-start: 4px;
+		padding: 12px;
+		border: 1px solid #c3c4c7;
+		border-radius: 4px;
+		background: #fff;
+		box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+
+		& p {
+			margin: 0 0 8px;
+		}
+
+		& .stringbook-copy {
+			margin-inline-end: 8px;
+		}
+
+		& code {
+			display: block;
+			margin-block-end: 8px;
+			padding: 6px 8px;
+			overflow-wrap: anywhere;
+			user-select: all;
+		}
+	}
+}
+
 .stringbook-update {
 	display: inline-block;
 	padding: 4px;
@@ -124,6 +189,14 @@
 		& td > .description {
 			max-width: 40em;
 		}
+	}
+}
+
+.stringbook-help {
+	max-width: 60em;
+
+	& th {
+		width: 35%;
 	}
 }
 
