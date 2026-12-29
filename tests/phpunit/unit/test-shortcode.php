@@ -105,4 +105,29 @@ class Test_Stringbook_Shortcode extends Stringbook_Unit_Test_Case {
 			)
 		);
 	}
+
+	/**
+	 * Test find_project() by address, typed as any page of the install.
+	 */
+	public function test_find_project_by_address() {
+		$projects = array(
+			'core'  => self::project(),
+			'other' => self::project( array( 'base_url' => 'https://translate.example.com/glotpress' ) ),
+		);
+		$this->assertSame( $projects['other'], Stringbook\Shortcode::find_project( array( 'address' => 'https://translate.example.com/glotpress/' ), $projects ) );
+		$this->assertSame( $projects['core'], Stringbook\Shortcode::find_project( array( 'address' => 'https://translate.wordpress.org' ), $projects ) );
+		$this->assertNull( Stringbook\Shortcode::find_project( array( 'address' => 'https://example.org' ), $projects ) );
+	}
+
+	/**
+	 * Test the shortcode is registered on init.
+	 */
+	public function test_init_and_register() {
+		WP_Mock::expectActionAdded( 'init', array( Stringbook\Shortcode::class, 'register' ) );
+		Stringbook\Shortcode::init();
+
+		WP_Mock::userFunction( 'add_shortcode' )->once()->with( 'stringbook', array( Stringbook\Shortcode::class, 'render' ) );
+		Stringbook\Shortcode::register();
+		$this->assertConditionsMet();
+	}
 }

@@ -253,4 +253,17 @@ class Test_Stringbook_REST_Integration extends Stringbook_TestCase {
 		$this->assertCount( 2, $items );
 		$this->assertSame( array( 'WordPress - 7.2.x - Development - Administration' ), array_values( array_unique( array_column( array_column( $items, 'catalog' ), 'name' ) ) ) );
 	}
+
+	/**
+	 * Test plural_examples() of a language with three forms, and of headers
+	 * that are missing or cannot be read.
+	 */
+	public function test_plural_examples() {
+		$this->assertSame(
+			array( '1, 21, 31…', '2, 3, 4…', '0, 5, 6…' ),
+			Stringbook\REST::plural_examples( 'nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);' )
+		);
+		$this->assertNull( Stringbook\REST::plural_examples( 'no rule' ) );
+		$this->assertNull( Stringbook\REST::plural_examples( 'nplurals=2; plural=n $ 1;' ) );
+	}
 }
