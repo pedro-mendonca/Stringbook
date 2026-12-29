@@ -24,7 +24,7 @@ Translation teams use it as a glossary: how was this string translated in WordPr
    sub-projects), or add them from the block itself.
 2. The plugin downloads each project's translations (one PO export per project and sub-project), then
    checks again as often as set in the settings (once a day by default) and only downloads what changed.
-3. Add the **Stringbook** block to a page.
+3. Add the **Stringbook** block to a page, or the [`[stringbook]` shortcode](#shortcode) where there are no blocks.
 
 Visitors search with GlotPress's options: case-sensitive search, the term scope (originals,
 translations, context, references, comments, both, or any) and "with comment", "with context",
@@ -56,6 +56,46 @@ The plugin, its options, REST API and abilities use the same words:
   sub-project. Each string belongs to one catalog.
 * **Provider:** a translation platform, a PHP class extending `Stringbook\Provider`. GlotPress
   is built in; others can be added with a filter.
+
+## Shortcode
+
+`[stringbook]` shows the block's table where there are no blocks, such as the Classic Editor:
+
+```text
+[stringbook path="wp/dev" locale="pt"]
+```
+
+A shortcode never adds a project to the site: add it first in Settings › Stringbook › Projects.
+
+These attributes pick the project, with the values of the Projects table. All are optional, and the first project
+that matches all those given is shown. Without any, the table shows the site's project, if there is only one.
+
+| Attribute | Description |
+| --- | --- |
+| `path` | Project path, such as `wp/dev` or `wp-plugins/akismet`. |
+| `locale` | Locale, such as `pt`. |
+| `set` | GlotPress's translation set, such as `default`. Other platforms' options work the same way. |
+| `address` | Address of the install, such as `https://translate.wordpress.org`. |
+| `subprojects` | `true` or `false`: the project with, or without, its sub-projects. |
+| `project` | Project id, as in the REST API and the abilities. |
+
+`include` limits the table to some sub-projects: their paths, comma separated.
+
+The other attributes are the block's, in snake case, with the same defaults:
+
+* `true` or `false`: `show_title`, `link_title`, `show_language`, `show_progress`, `show_updated`, `show_comments`,
+  `show_references`, `show_links`, `show_project_filter`, `show_per_page`, `allow_case`, `allow_sorting`.
+* Comma separated: `scopes` (`original`, `translation`, `context`, `references`, `comments`, `both`, `any`) and
+  `with_options` (`comment`, `context`, `plural`).
+* Values: `per_page`, `title_level`, `width` (such as `800px`) and `align` (`left`, `center`, `right`, `wide`, `full`).
+
+```text
+[stringbook path="wp/dev" locale="pt" include="wp/dev/admin" per_page=25 show_title=true]
+```
+
+Quotes are only needed around values with spaces. `1` and `0`, or `yes` and `no`, work too.
+
+In a theme template, use `echo do_shortcode( '[stringbook path="wp/dev" locale="pt"]' );`.
 
 ## Styling
 
