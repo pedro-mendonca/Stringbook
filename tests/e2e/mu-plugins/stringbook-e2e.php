@@ -10,6 +10,8 @@
  * Fixture files, by URL path on translate.wordpress.org.
  */
 const STRINGBOOK_E2E_ANSWERS = array(
+	'/api/projects/'                                   => 'root.json',
+	'/api/projects/wp/'                                => 'wp.json',
 	'/api/projects/wp/dev/'                            => 'wp-dev.json',
 	'/api/projects/wp/dev/admin/'                      => 'wp-dev-admin.json',
 	'/projects/wp/dev/pt/default/export-translations/' => 'wp-dev-pt.po',

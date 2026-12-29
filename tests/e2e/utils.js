@@ -85,6 +85,23 @@ function tableBlock( attributes = {} ) {
 }
 
 /**
+ * Answer a route of the plugin's REST API in place of the site, for what the
+ * fixtures cannot give, such as failures.
+ *
+ * @param {import('@playwright/test').Page} page   Page.
+ * @param {string}                          route  Route, such as "editor/search".
+ * @param {Object}                          json   Answer.
+ * @param {number}                          status HTTP status.
+ */
+async function answerRoute( page, route, json, status = 200 ) {
+	await page.route(
+		( url ) =>
+			decodeURIComponent( url.href ).includes( 'stringbook/v1/' + route ),
+		( request ) => request.fulfill( { status, json } )
+	);
+}
+
+/**
  * Attach a screenshot of a page part to the test, shown in the HTML report.
  *
  * @param {string}                             name    Screenshot name.
@@ -103,5 +120,6 @@ module.exports = {
 	syncProjects,
 	removeProjects,
 	tableBlock,
+	answerRoute,
 	attachScreenshot,
 };

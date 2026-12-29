@@ -558,7 +558,8 @@ Install the tools once with `composer install` and `npm install`. Then:
    Specs import `test` from `tests/e2e/coverage.js`, which records
    Chromium's coverage of the plugin's scripts; the run writes
    `artifacts/coverage/lcov.info` (flag `e2e` on Codecov). It is the only
-   coverage of `editor.js` and `admin.js`.
+   coverage of `editor.js` and `admin.js`. Leave a page with `page.goto()` or
+   `page.reload()`: Chromium forgets the coverage of a page left by a click.
 5. By hand, on a WordPress test site with the plugin folder symlinked into
    `wp-content/plugins/`:
    - the front end: search, quotes, scopes, sorting, paging, two blocks on one
