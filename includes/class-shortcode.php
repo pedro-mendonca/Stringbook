@@ -86,25 +86,93 @@ class Shortcode {
 	 * @phpstan-return Project|null
 	 */
 	public static function find_project( array $atts, array $projects ) {
-		$wanted = self::wanted( $atts );
-		foreach ( $projects as $id => $project ) {
-			$fields = array(
-				'project'     => (string) $id,
-				'address'     => $project['base_url'],
-				'path'        => $project['path'],
-				'locale'      => $project['locale'],
-				'subprojects' => $project['subprojects'] ? '1' : '0',
-			) + $project['options'];
+		$matches = self::matching( $atts, $projects );
+		$first   = reset( $matches );
+		return false === $first ? null : $first;
+	}
 
-			$given = array_intersect_key( $wanted, $fields );
+	/**
+	 * A short shortcode that shows a project and no other: its path and locale,
+	 * then only what tells it apart from similar projects of the site.
+	 *
+	 * @param string  $id       Project id.
+	 * @param array[] $projects Projects, keyed by id.
+	 * @return string '' when there is no such project.
+	 * @phpstan-param array<Project> $projects
+	 */
+	public static function for_project( $id, array $projects ) {
+		if ( ! isset( $projects[ $id ] ) ) {
+			return '';
+		}
+		$fields = self::fields( $id, $projects[ $id ] );
+		$atts   = array(
+			'path'   => $fields['path'],
+			'locale' => $fields['locale'],
+		);
+		$left   = self::matching( $atts, $projects );
+		foreach ( array_merge( array_keys( $projects[ $id ]['options'] ), array( 'subprojects', 'address' ) ) as $name ) {
+			$fewer = self::matching( array( $name => $fields[ $name ] ), $left );
+			if ( count( $fewer ) < count( $left ) ) {
+				$atts[ $name ] = $fields[ $name ];
+				$left          = $fewer;
+			}
+		}
+		if ( count( $left ) > 1 ) {
+			$atts = array( 'project' => $id );
+		}
+		if ( isset( $atts['subprojects'] ) ) {
+			$atts['subprojects'] = '1' === $atts['subprojects'] ? 'true' : 'false';
+		}
+
+		$shortcode = '[' . self::TAG;
+		foreach ( $atts as $name => $value ) {
+			$shortcode .= ' ' . $name . '="' . $value . '"';
+		}
+		return $shortcode . ']';
+	}
+
+	/**
+	 * The projects that match every attribute given.
+	 *
+	 * @param array   $atts     Shortcode attributes.
+	 * @param array[] $projects Projects, keyed by id.
+	 * @return array[] Keyed by id.
+	 * @phpstan-param array<mixed> $atts
+	 * @phpstan-param array<Project> $projects
+	 * @phpstan-return array<Project>
+	 */
+	protected static function matching( array $atts, array $projects ) {
+		$wanted  = self::wanted( $atts );
+		$matches = array();
+		foreach ( $projects as $id => $project ) {
+			$fields = self::fields( (string) $id, $project );
+			$given  = array_intersect_key( $wanted, $fields );
 			if ( ! $given && count( $projects ) > 1 ) {
 				continue; // Nothing says which one.
 			}
 			if ( ! array_diff_assoc( $given, $fields ) ) {
-				return $project;
+				$matches[ $id ] = $project;
 			}
 		}
-		return null;
+		return $matches;
+	}
+
+	/**
+	 * What a shortcode can find a project by.
+	 *
+	 * @param string $id      Project id.
+	 * @param array  $project Project.
+	 * @return array<string>
+	 * @phpstan-param Project $project
+	 */
+	protected static function fields( $id, array $project ) {
+		return array(
+			'project'     => $id,
+			'address'     => $project['base_url'],
+			'path'        => $project['path'],
+			'locale'      => $project['locale'],
+			'subprojects' => $project['subprojects'] ? '1' : '0',
+		) + $project['options'];
 	}
 
 	/**

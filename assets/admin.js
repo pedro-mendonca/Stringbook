@@ -5,7 +5,8 @@
  * - project path: search on the chosen install, as in the block;
  * - language: searchable list of the project's languages, which fills the
  *   hidden locale and option fields (on GlotPress, the translation set);
- * - a trash button per row and an "Add project" button.
+ * - a trash button per row and an "Add project" button;
+ * - a Copy button for each project's shortcode.
  *
  * The Update and trash actions run through the REST API, without reloading
  * the page, and end with an admin notice at the top. Their links and the
@@ -192,6 +193,60 @@
 			updateSource( link );
 		}
 	} );
+
+	/**
+	 * Closes the open shortcode tips, but for the one an element is in.
+	 *
+	 * @param {?Element} except Element.
+	 */
+	function closeTips( except ) {
+		document
+			.querySelectorAll( '.stringbook-tip[open]' )
+			.forEach( function ( tip ) {
+				if ( ! except || ! tip.contains( except ) ) {
+					tip.open = false;
+				}
+			} );
+	}
+
+	document.addEventListener( 'click', function ( event ) {
+		closeTips( event.target );
+	} );
+	document.addEventListener( 'focusin', function ( event ) {
+		closeTips( event.target );
+	} );
+	document.addEventListener( 'keydown', function ( event ) {
+		var tip = document.querySelector( '.stringbook-tip[open]' );
+		if ( tip && 'Escape' === event.key ) {
+			if ( tip.contains( event.target ) ) {
+				tip.querySelector( 'summary' ).focus();
+			}
+			closeTips();
+		}
+	} );
+
+	// Copy buttons, with the clipboard library that WordPress bundles.
+	if ( window.ClipboardJS ) {
+		table
+			.querySelectorAll( '.stringbook-copy' )
+			.forEach( function ( button ) {
+				var label = button.textContent;
+				var timer;
+				button.hidden = false;
+				new window.ClipboardJS( button, {
+					container: button.parentNode,
+				} ).on( 'success', function ( event ) {
+					event.clearSelection();
+					button.focus();
+					button.textContent = t.copied;
+					wp.a11y.speak( t.copied );
+					clearTimeout( timer );
+					timer = setTimeout( function () {
+						button.textContent = label;
+					}, 3000 );
+				} );
+			} );
+	}
 
 	function field( row, key ) {
 		return row.querySelector( '[name$="[' + key + ']"]' );

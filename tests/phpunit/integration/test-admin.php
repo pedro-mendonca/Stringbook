@@ -76,11 +76,34 @@ class Test_Stringbook_Admin_Integration extends Stringbook_TestCase {
 		$this->add_and_sync();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 
-		$this->assertStringContainsString( 'stringbook-projects', $this->render_tab( 'projects' ) );
+		$projects = $this->render_tab( 'projects' );
+		$this->assertStringContainsString( 'stringbook-projects', $projects );
+		// The saved project's shortcode; the row of a new project has none.
+		$this->assertStringContainsString( '<code>[stringbook path=&quot;wp/dev&quot; locale=&quot;pt&quot;]</code>', $projects );
+		$this->assertSame( 1, substr_count( $projects, 'class="stringbook-tip"' ) );
+		$this->assertStringContainsString( 'tab=help#stringbook-help-projects"', $projects );
+		$this->assertStringContainsString( 'tab=help#stringbook-help-shortcode"', $projects );
 		$sync = $this->render_tab( 'sync' );
 		$this->assertStringContainsString( 'stringbook-sync-status', $sync );
 		$this->assertStringContainsString( 'Administration', $sync );
 		$this->assertStringContainsString( 'translate.wordpress.org', $this->render_tab( 'advanced' ) );
+	}
+
+	/**
+	 * Test the shortcode's help lists every option of the block.
+	 */
+	public function test_shortcode_help() {
+		require_once ABSPATH . 'wp-admin/includes/template.php';
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$page     = $this->render_tab( 'help' );
+		$metadata = wp_json_file_decode( STRINGBOOK_DIR . 'blocks/stringbook/block.json', array( 'associative' => true ) );
+		$this->assertStringContainsString( 'wp-plugins/akismet/stable', $page );
+		foreach ( array_diff( array_keys( $metadata['attributes'] ), array( 'projects', 'key' ) ) as $name ) {
+			$this->assertStringContainsString( '<code>' . strtolower( preg_replace( '/[A-Z]/', '_$0', $name ) ) . '</code>', $page );
+		}
+		foreach ( array( 'path', 'locale', 'set', 'subprojects', 'address', 'project', 'include', 'align' ) as $name ) {
+			$this->assertStringContainsString( '<code>' . $name . '</code>', $page );
+		}
 	}
 
 	/**
