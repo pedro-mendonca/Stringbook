@@ -233,4 +233,69 @@ class Test_Stringbook_Block_Integration extends Stringbook_TestCase {
 		wp_delete_post( $other, true );
 		$this->assertSame( array(), Stringbook\Projects::get_block() );
 	}
+
+	/**
+	 * Test who can add the project is told to save the page, and an invalid
+	 * project shows a message, not an error.
+	 */
+	public function test_empty_messages() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertStringContainsString( 'Save the page to download them.', do_blocks( self::markup() ) );
+
+		wp_set_current_user( 0 );
+		$html = do_blocks( self::markup( array( 'projects' => array( array( 'path' => '../wp' ) ) ) ) );
+		$this->assertStringContainsString( 'An administrator needs to save this page', $html );
+	}
+
+	/**
+	 * Test the heading without its link, and no heading or search options at
+	 * all when every part is off.
+	 */
+	public function test_parts_turned_off() {
+		$this->add_and_sync();
+		$html = do_blocks(
+			self::markup(
+				array(
+					'showTitle' => true,
+					'linkTitle' => false,
+				)
+			)
+		);
+		$this->assertStringContainsString( 'WordPress - 7.2.x - Development', $html );
+		$this->assertStringContainsString( 'stringbook-title', $html );
+		$this->assertStringNotContainsString( '/locale/pt/default/wp/dev/"', $html );
+
+		$html = do_blocks(
+			self::markup(
+				array(
+					'showLanguage' => false,
+					'showProgress' => false,
+					'allowCase'    => false,
+					'scopes'       => array( 'any' ),
+					'withOptions'  => array(),
+				)
+			)
+		);
+		$this->assertStringContainsString( 'stringbook-form', $html );
+		$this->assertStringNotContainsString( 'stringbook-header', $html );
+		$this->assertStringNotContainsString( '_scope"', $html );
+		$this->assertStringNotContainsString( '_with[]"', $html );
+	}
+
+	/**
+	 * Test only administrators get the settings page's address in the editor.
+	 */
+	public function test_editor_data() {
+		$handle = generate_block_asset_handle( Stringbook\Block::NAME, 'editorScript' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		Stringbook\Block::editor_data();
+		$data = wp_scripts()->get_data( $handle, 'before' );
+		$this->assertStringContainsString( '"settingsUrl":""', end( $data ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Stringbook\Block::editor_data();
+		$data = wp_scripts()->get_data( $handle, 'before' );
+		$this->assertStringContainsString( 'page=stringbook', end( $data ) );
+	}
 }

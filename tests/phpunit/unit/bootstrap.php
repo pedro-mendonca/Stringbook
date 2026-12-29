@@ -35,3 +35,4 @@ foreach ( glob( dirname( __DIR__, 3 ) . '/includes/class-*.php' ) as $stringbook
 }
 
 require_once __DIR__ . '/class-stringbook-test-glotpress.php';
+require_once __DIR__ . '/class-stringbook-test-provider.php';

@@ -81,4 +81,14 @@ class Test_Stringbook_Shortcode_Integration extends Stringbook_TestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
 		$this->assertStringContainsString( 'No project matches this shortcode.', do_shortcode( '[stringbook path="wp/dev" locale="fr"]' ) );
 	}
+
+	/**
+	 * Test a project not downloaded yet says so.
+	 */
+	public function test_not_downloaded() {
+		$this->add_projects( array( 'core' => self::definition() ) );
+		$html = do_shortcode( '[stringbook]' );
+		$this->assertStringContainsString( 'The translations for this table are being downloaded.', $html );
+		$this->assertStringNotContainsString( 'stringbook-config', $html );
+	}
 }

@@ -172,4 +172,65 @@ class Test_Stringbook_Sync_Integration extends Stringbook_TestCase {
 		$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK ) );
 		$this->assertFalse( wp_next_scheduled( Stringbook\Sync::HOOK, array( false ) ) );
 	}
+
+	/**
+	 * Test a platform that gives no dates: the file's hash tells whether the
+	 * catalog changed.
+	 */
+	public function test_unchanged_without_dates() {
+		add_filter(
+			'pre_http_request',
+			function ( $response ) {
+				if ( is_array( $response ) ) {
+					$response['body'] = preg_replace( '/"last_modified": "[^"]*"/', '"last_modified": ""', $response['body'] );
+				}
+				return $response;
+			},
+			20
+		);
+		$this->add_and_sync();
+		$catalogs = Stringbook\Database::get_catalogs( array( 'core' ) );
+		$this->assertStringStartsWith( 'md5:', $catalogs[0]->last_modified );
+
+		$this->requests = array();
+		$log            = Stringbook\Sync::run();
+		$this->assertCount( 2, preg_grep( '/export-translations/', $this->requests ) );
+		$this->assertSame( array(), $log['messages'] );
+		$this->assertEquals( $catalogs, Stringbook\Database::get_catalogs( array( 'core' ) ) );
+	}
+
+	/**
+	 * Test a file that is not a PO file is an error, and keeps the strings.
+	 */
+	public function test_unreadable_file() {
+		$this->add_and_sync();
+		$this->answers['/projects/wp/dev/pt/default/export-translations/'] = 'wp-dev.json';
+
+		$log = Stringbook\Sync::run( true );
+		$this->assertSame( array( 'error', 'success' ), array_column( $log['messages'], 'level' ) );
+		$this->assertStringContainsString( 'could not read the PO file.', $log['messages'][0]['message'] );
+		$this->assertSame( 3, (int) Stringbook\Database::get_catalogs( array( 'core' ) )[0]->string_count );
+	}
+
+	/**
+	 * Test strings the database refuses are an error, and are tried again by
+	 * the next sync.
+	 */
+	public function test_database_error() {
+		global $wpdb;
+		$fail = function ( $query ) {
+			return 0 === strpos( $query, 'INSERT INTO ' . Stringbook\Database::strings_table() ) ? 'INVALID' : $query;
+		};
+		add_filter( 'query', $fail, 20 );
+		$suppress = $wpdb->suppress_errors();
+		$log      = $this->add_and_sync();
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $fail, 20 );
+
+		$this->assertSame( array( 'error', 'error' ), array_column( $log['messages'], 'level' ) );
+		$this->assertSame( '', Stringbook\Database::get_catalogs( array( 'core' ) )[0]->last_modified );
+
+		$log = Stringbook\Sync::run();
+		$this->assertSame( array( 'success', 'success' ), array_column( $log['messages'], 'level' ) );
+	}
 }
